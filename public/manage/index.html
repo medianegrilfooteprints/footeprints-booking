@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Your Day Pass · Negril FootePrints Hotel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..400&display=swap">
+<style>
+:root{--ocean:#0f3d44;--deep:#0a2c32;--sand:#efebe3;--shell:#fdfcfa;--seafoam:#7dd3bc;--seafoam-ink:#0c4a3f;--ink:#16343a;--soft:#4a5f63;--line:#ddd6c9;--err:#a9432c;
+  --serif:"Fraunces",Georgia,serif;--sans:"Figtree",-apple-system,"Segoe UI",Roboto,sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--shell);color:var(--ink);font:400 17px/1.55 var(--sans)}
+header{background:var(--ocean);padding:22px 16px;text-align:center}
+header img{width:112px}
+main{max-width:620px;margin:0 auto;padding:22px 16px 50px;display:grid;gap:16px}
+.card{background:#fff;border:1px solid var(--line);border-radius:28px;padding:22px 20px}
+.eyebrow{font:600 11px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--seafoam-ink);margin:0 0 10px}
+h1{font:300 34px/1.1 var(--serif);margin:0 0 8px}
+.code{display:inline-block;font:600 14px/1 var(--sans);letter-spacing:.12em;background:var(--sand);border-radius:999px;padding:8px 14px;margin:4px 0 12px}
+.muted{color:var(--soft)}
+label{display:block;font-weight:500;margin:6px 0}
+input{width:100%;font:400 17px/1.4 var(--sans);color:var(--ink);background:var(--shell);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+.btn{width:100%;min-height:52px;border-radius:999px;font:600 17px/1 var(--sans);cursor:pointer;margin-top:12px}
+.main{background:var(--seafoam);color:var(--deep);border:0}
+.line{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.btn:disabled{opacity:.5;cursor:default}
+.err{color:var(--err);min-height:1em;margin:10px 0 0}
+.ok{color:var(--seafoam-ink);font-weight:600}
+a{color:var(--seafoam-ink)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><a href="https://visit.negrilfooteprints.com/"><img src="https://visit.negrilfooteprints.com/img/logo-white.png" alt="Negril FootePrints Hotel"></a></header>
+<main>
+  <section class="card" id="box">
+    <p class="eyebrow">Your Day Pass</p>
+    <h1 id="title">Loading your booking…</h1>
+    <span class="code" id="code" hidden></span>
+    <p id="line"></p>
+    <p class="muted" id="state"></p>
+  </section>
+
+  <section class="card" id="change" hidden>
+    <p class="eyebrow">Move to another date</p>
+    <label for="newdate">New date</label>
+    <input id="newdate" type="date">
+    <button class="btn main" id="move" type="button">Move my Day Pass</button>
+    <p class="eyebrow" style="margin-top:26px">Can’t come?</p>
+    <button class="btn line" id="cancel" type="button">Cancel my Day Pass</button>
+    <p class="err" id="err" role="alert"></p>
+  </section>
+
+  <p class="muted" style="text-align:center">Questions? WhatsApp <a href="https://wa.me/18558223591">+1 (855) 822-3591</a> · <a href="/daypass/">Book another day</a></p>
+</main>
+<script>
+(function(){
+  var q = new URLSearchParams(location.search), c = q.get('c'), t = q.get('t'), $ = function(id){ return document.getElementById(id); };
+  var MSG = { full:'That day is fully booked. Please try another date.', closed:'That day is closed to day visitors. Please try another date.',
+    past:'Please choose a future date.', too_late:'It’s too close to your visit to change it online. Please message us on WhatsApp.',
+    too_far:'That date isn’t open yet.', same_date:'That’s already your date.', not_found:'We couldn’t find this booking. Please use the link from your email.' };
+  var fmt = function(d){ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone:'UTC', weekday:'long', month:'long', day:'numeric', year:'numeric' }); };
+  function show(b){
+    $('title').textContent = b.status === 'cancelled' ? 'This Day Pass is cancelled' : 'See you soon, ' + b.name.split(' ')[0] + '.';
+    $('code').textContent = 'Booking ' + b.code; $('code').hidden = false;
+    $('line').textContent = fmt(b.date) + ' · 9 AM – 5 PM · ' + b.guests + ' · ' + (b.due ? '$' + b.due + ' to pay at the hotel by card' : 'free');
+    $('state').textContent = b.status === 'cancelled' ? 'If you’d like to come another day, you’re welcome to book again.'
+      : b.status !== 'confirmed' ? '' : b.canChange ? 'You can move or cancel your Day Pass here until one hour before 9 AM on the day.'
+      : 'It’s too close to your visit to change it online. Please message us on WhatsApp.';
+    $('change').hidden = !(b.status === 'confirmed' && b.canChange);
+    var min = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0,10); $('newdate').min = min;
+  }
+  function call(path, body){
+    return fetch('/api/booking' + path, { method: body ? 'POST' : 'GET', headers: body ? { 'content-type':'application/json' } : {},
+      body: body ? JSON.stringify(Object.assign({ c:c, t:t }, body)) : undefined }).then(function(r){ return r.json(); });
+  }
+  if (!c || !t){ $('title').textContent = MSG.not_found; return; }
+  fetch('/api/booking?c=' + encodeURIComponent(c) + '&t=' + encodeURIComponent(t)).then(function(r){ return r.json(); }).then(function(j){
+    if (!j.ok){ $('title').textContent = MSG.not_found; return; } show(j.booking);
+  }).catch(function(){ $('title').textContent = 'Couldn’t load your booking. Please refresh.'; });
+
+  $('move').onclick = function(){
+    var d = $('newdate').value; if (!d){ $('err').textContent = 'Please choose the new date.'; return; }
+    $('move').disabled = true; $('err').textContent = '';
+    call('/move', { date:d }).then(function(j){
+      $('move').disabled = false;
+      if (!j.ok){ $('err').textContent = MSG[j.error] || 'Something went wrong. Please try again.'; return; }
+      show(j.booking); $('state').innerHTML = '<span class="ok">Done. Your Day Pass is now on the new date, and we’ve emailed you the details.</span>';
+    });
+  };
+  $('cancel').onclick = function(){
+    $('cancel').disabled = true; $('err').textContent = '';
+    if ($('cancel').dataset.sure !== '1'){ $('cancel').dataset.sure = '1'; $('cancel').disabled = false; $('cancel').textContent = 'Tap again to cancel'; return; }
+    call('/cancel', {}).then(function(j){
+      if (!j.ok){ $('cancel').disabled = false; $('err').textContent = MSG[j.error] || 'Something went wrong. Please try again.'; return; }
+      $('change').hidden = true; $('title').textContent = 'Your Day Pass is cancelled'; $('state').textContent = 'We’ve emailed you a confirmation. We hope to see you another day.';
+    });
+  };
+})();
+</script>
+</body>
+</html>

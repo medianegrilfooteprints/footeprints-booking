@@ -8,14 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..400&display=swap">
+<link rel="stylesheet" href="/assets/shell.css">
 <style>
 :root{--ocean:#0f3d44;--deep:#0a2c32;--sand:#efebe3;--shell:#fdfcfa;--seafoam:#7dd3bc;--seafoam-ink:#0c4a3f;--ink:#16343a;--soft:#4a5f63;--line:#ddd6c9;--err:#a9432c;
   --serif:"Fraunces",Georgia,serif;--sans:"Figtree",-apple-system,"Segoe UI",Roboto,sans-serif}
 *{box-sizing:border-box}
 body{margin:0;background:var(--shell);color:var(--ink);font:400 17px/1.55 var(--sans)}
-header{background:var(--ocean);padding:22px 16px;text-align:center}
-header img{width:112px}
-main{max-width:620px;margin:0 auto;padding:22px 16px 50px;display:grid;gap:16px}
+main{max-width:620px;margin:0 auto;min-height:52vh;align-content:start;padding:28px 16px 50px;display:grid;gap:16px}
 .card{background:#fff;border:1px solid var(--line);border-radius:28px;padding:22px 20px}
 .eyebrow{font:600 11px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--seafoam-ink);margin:0 0 10px}
 h1{font:300 34px/1.1 var(--serif);margin:0 0 8px}
@@ -29,12 +28,15 @@ input{width:100%;font:400 17px/1.4 var(--sans);color:var(--ink);background:var(-
 .btn:disabled{opacity:.5;cursor:default}
 .err{color:var(--err);min-height:1em;margin:10px 0 0}
 .ok{color:var(--seafoam-ink);font-weight:600}
-a{color:var(--seafoam-ink)}
+main a{color:var(--seafoam-ink)}
+p{text-wrap:pretty}
+#line{white-space:pre-line;line-height:1.7}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
-<header><a href="https://visit.negrilfooteprints.com/"><img src="https://visit.negrilfooteprints.com/img/logo-white.png" alt="Negril FootePrints Hotel"></a></header>
+<!--TOP--><div class="topbar"><div class="tb-in"><button class="mb" type="button" aria-haspopup="dialog" aria-controls="fp-menu" aria-label="Menu"><i class="ham" aria-hidden="true"><b></b><b></b><b></b></i><span class="mb-l">Menu</span></button><a class="brand" href="https://full.footeprints.pages.dev/"><img src="/img/logo-horiz-ocean.png" alt="Negril FootePrints Hotel" width="152" height="34"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div></div>
+<div class="ov" id="fp-menu" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="ov-top"><button class="x" type="button"><svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Close</button><a class="ov-logo" href="https://full.footeprints.pages.dev/"><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="118"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div><nav class="ov-nav" aria-label="Pages"><a href="https://full.footeprints.pages.dev/"><span class="n">Home</span><span class="d">Back to the main page</span></a><a href="https://full.footeprints.pages.dev/stay/"><span class="n">Stay</span><span class="d">Rooms by the sea, breakfast included</span></a><a href="https://full.footeprints.pages.dev/day-pass/" aria-current=page><span class="n">Day Pass</span><span class="d">Beach, infinity pool and loungers, 9 AM – 5 PM</span></a><a href="https://full.footeprints.pages.dev/dining/"><span class="n">Dining</span><span class="d">Blushy’s on the sand, Gatsby’s for dinner</span></a><a href="https://full.footeprints.pages.dev/spa/"><span class="n">Spa</span><span class="d">Audrey’s Spa, open to everyone</span></a><a href="https://full.footeprints.pages.dev/soundscape/"><span class="n">Soundscape</span><span class="d">Music, wellness and food by the sea</span></a><a href="https://full.footeprints.pages.dev/celebrations/"><span class="n">Celebrations</span><span class="d">Weddings, birthdays, private dinners</span></a><a href="https://full.footeprints.pages.dev/retreats/"><span class="n">Retreats</span><span class="d">Wellness, corporate and group stays</span></a><a href="https://full.footeprints.pages.dev/work-with-us/"><span class="n">Work with us</span><span class="d">Creators, press and careers</span></a></nav><div class="ov-c"><a href="https://wa.me/18558223591" target="_blank" rel="noopener">WhatsApp +1 855 822-3591</a><a href="tel:+17187850558">Call +1 718 785-0558</a></div></div><!--/TOP-->
 <main>
   <section class="card" id="box">
     <p class="eyebrow">Your Day Pass</p>
@@ -56,6 +58,8 @@ a{color:var(--seafoam-ink)}
 
   <p class="muted" style="text-align:center">Questions? WhatsApp <a href="https://wa.me/18558223591">+1 (855) 822-3591</a> · <a href="/daypass/">Book another day</a></p>
 </main>
+<!--FOOT--><footer><div class="foot"><div class="pills"><a class="pill" href="https://www.instagram.com/negrilfooteprintshotel/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg><span>Hotel</span></a><a class="pill" href="https://www.instagram.com/footeprints_dining/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg><span>Dining</span></a><a class="pill" href="https://www.tiktok.com/@negrilfooteprintshotel" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.4 2.3 1.8 3.8 4.1 4.1v3.2c-1.5 0-2.9-.4-4.1-1.2v6.4a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.3a2.4 2.4 0 1 0 1.5 2.2V3h3.2z"/></svg><span>TikTok</span></a><a class="pill" href="https://www.facebook.com/footeprintsnegril" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.6 21v-7.6h2.6l.4-3.1h-3V8.4c0-.9.3-1.5 1.5-1.5h1.6V4.1c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.3H7.9v3.1h2.6V21h3.1z"/></svg><span>Facebook</span></a></div><p>Family-owned on Seven Mile Beach since 1985<br>Owned and operated by <span class="nw">Foote Prints on the Sands Hotel Limited</span><br>Norman Manley Boulevard, Negril, Jamaica<br>AAA Three Diamond · All prices in US dollars (USD)</p><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="140"><div class="credit"><span>© 2026 Negril FootePrints Hotel. All rights reserved. <a class="nw" href="https://full.footeprints.pages.dev/privacy-policy/">Privacy policy</a></span><span>Website design &amp; development by <a href="https://www.instagram.com/kari_gall_ja/" target="_blank" rel="noopener">Karina Galliamova</a></span></div></div></footer>
+<script src="/assets/shell.js"></script><!--/FOOT-->
 <script>
 (function(){
   var q = new URLSearchParams(location.search), c = q.get('c'), t = q.get('t'), $ = function(id){ return document.getElementById(id); };
@@ -66,7 +70,7 @@ a{color:var(--seafoam-ink)}
   function show(b){
     $('title').textContent = b.status === 'cancelled' ? 'This Day Pass is cancelled' : 'See you soon, ' + b.name.split(' ')[0] + '.';
     $('code').textContent = 'Booking ' + b.code; $('code').hidden = false;
-    $('line').textContent = fmt(b.date) + ' · 9 AM – 5 PM · ' + b.guests + ' · ' + (b.due ? '$' + b.due + ' to pay at the hotel by card' : 'free');
+    $('line').textContent = fmt(b.date) + '\n9 AM – 5 PM\n' + b.guests + '\n' + (b.due ? '$' + b.due + ' to pay at the hotel by card' : 'free');
     $('state').textContent = b.status === 'cancelled' ? 'If you’d like to come another day, you’re welcome to book again.'
       : b.status !== 'confirmed' ? '' : b.canChange ? 'You can move or cancel your Day Pass here until one hour before 9 AM on the day.'
       : 'It’s too close to your visit to change it online. Please message us on WhatsApp.';

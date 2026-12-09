@@ -55,7 +55,5 @@ html = f'''<div style="display:none;max-height:0;overflow:hidden;">{{{{data.date
 '''
 os.makedirs(OUT, exist_ok=True)
 open(os.path.join(OUT, 'daypass.html'), 'w', encoding='utf-8').write(html)
-open(os.path.join(OUT, 'subjects.txt'), 'w', encoding='utf-8').write(
-  'Day Pass bookings:\n{{#if data.cancelled}}Your Day Pass is cancelled{{else}}{{#if data.moved}}Your Day Pass has a new date: {{data.date}}{{else}}Your Day Pass is booked: {{data.date}}{{/if}}{{/if}}\n\n'
-  'Day Pass reminders:\nSee you tomorrow at Negril FootePrints Hotel\n')
+open(os.path.join(OUT, 'subjects.txt'), 'w', encoding='utf-8').write('Subject of both guest emails (the service writes the text):\n{{data.update}}\n')
 print(len(html), 'characters')

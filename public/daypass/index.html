@@ -332,7 +332,8 @@ p,li{text-wrap:pretty}
         $('d-title').textContent = 'You’re booked, ' + name.split(' ')[0] + '.';
         $('d-code').textContent = 'Booking ' + j.code;
         $('d-line').textContent = fmt(j.date, { weekday:'long', month:'long', day:'numeric', year:'numeric' }) + '\n9 AM – 5 PM\n' + j.guests + '\n' + (j.due ? money(j.due) + ' to pay at the hotel' : 'free');
-        $('d-mail').textContent = 'We’ve emailed your confirmation to ' + email + '. If it isn’t there in a few minutes, please check spam.';
+        $('d-mail').textContent = j.emailed === false ? 'Your booking is saved, but we couldn’t send the email. Please take a screenshot of this page.'
+          : 'We’ve emailed your confirmation to ' + email + '. If it isn’t there in a few minutes, please check spam.';
         $('d-manage').href = j.manage;
         $('form-area').hidden = true; $('done-area').hidden = false; window.scrollTo(0, 0);
       }).catch(function(){ $('err').textContent = MSG.server; $('go').disabled = false; $('go').textContent = 'Reserve my day'; });

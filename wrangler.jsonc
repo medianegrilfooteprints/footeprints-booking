@@ -1,0 +1,25 @@
+{
+  // FootePrints booking: Day Pass (tables at Gatsby's next). Deployed by Cloudflare from GitHub.
+  "name": "footeprints-booking",
+  "main": "src/worker.js",
+  "compatibility_date": "2025-09-01",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": true },
+  "d1_databases": [
+    { "binding": "DB", "database_name": "footeprints-booking", "database_id": "9fc924c6-5709-444b-ae4e-04cfd9638822" }
+  ],
+  "triggers": { "crons": ["0 23 * * *", "0 12 * * *", "0 9 1 * *"] },
+  "workers_dev": true,
+  "vars": {
+    // Address the guest links in emails point to. Changes when the booking moves to the hotel's domain.
+    "PUBLIC_URL": "https://footeprints-booking.media-negrilfooteprints.workers.dev",
+    // Formspark form ids (submit-form.com/<id>); empty = that email is not sent yet.
+    "FS_CONFIRM": "",
+    "FS_CANCEL": "",
+    "FS_REMINDER": "",
+    "FS_SUMMARY": ""
+  }
+  // Secrets, set in the Cloudflare dashboard (Settings -> Variables and secrets), never in this file:
+  //   DESK_PASSWORD   the front desk password (Karina sets it)
+  //   SESSION_SECRET  optional extra key for the desk sign-in
+  //   TURNSTILE_SECRET  optional, spam check on the booking form
+}

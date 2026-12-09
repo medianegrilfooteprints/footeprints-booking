@@ -4,8 +4,8 @@
 // Guest:  /daypass/          booking page        -> POST /api/daypass/book
 //         /manage/?c=&t=     the guest's booking  -> GET /api/booking, POST /api/booking/cancel, /move
 // Desk:   /desk/             front desk screen (password in the secret DESK_PASSWORD)
-// Emails: Formspark forms (vars FS_CONFIRM, FS_CANCEL, FS_REMINDER, FS_SUMMARY). Formspark sends the guest
-//         confirmation (autoresponder) and notifies the hotel inbox for every booking and cancellation.
+// Emails: three Formspark forms (vars FS_BOOKING, FS_REMINDER, FS_SUMMARY). Formspark emails the guest
+//         (autoresponder, template in emails/daypass.html) and notifies the hotel inbox.
 // Cron:   23:00 UTC = 6 PM Jamaica  reminders for tomorrow
 //         12:00 UTC = 7 AM Jamaica  today's list to the hotel
 //         09:00 UTC on the 1st      remove guest details older than 12 months
@@ -88,25 +88,38 @@ async function log(env, booking, action, who, detail) {
 }
 
 // ---------- emails through Formspark ----------
-async function formspark(env, formId, data) {
-  if (!formId) { console.log('formspark: no form id, skipped', data._kind); return false; }
-  try {
-    const r = await fetch('https://submit-form.com/' + formId, {
-      method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, body: JSON.stringify(data),
-    });
-    if (!r.ok) console.log('formspark', formId, r.status, await r.text());
-    return r.ok;
-  } catch (e) { console.log('formspark error', e.message); return false; }
+// Returns true when Formspark accepted it. A failure never breaks a booking: it is written to the log table.
+async function formspark(env, formId, subject, data, booking) {
+  let why = 'no form id';
+  if (formId) {
+    try {
+      const r = await fetch('https://submit-form.com/' + formId, {
+        method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, signal: AbortSignal.timeout(8000),
+        body: JSON.stringify({ ...data, _email: { subject, from: 'Day Pass booking', template: { title: subject } } }),
+      });
+      if (r.ok) return true;
+      why = r.status + ' ' + (await r.text()).slice(0, 200);
+    } catch (e) { why = e.message; }
+  }
+  console.log('email not sent', subject, why);
+  await log(env, booking || null, 'email_failed', 'service', { why }).catch(() => {});
+  return false;
+}
+// One email about a booking. extra: { moved, previous_date } | { cancelled } | {}
+function sendBooking(env, b, S, subject, extra) {
+  return formspark(env, env.FS_BOOKING, `${subject}: ${b.name}, ${prettyDate(b.date)}, ${b.guests} ${b.guests === 1 ? 'person' : 'people'}`,
+    { ...mailFields(env, b, S), ...extra }, b.id);
 }
 function manageLink(env, b) { return (env.PUBLIC_URL || '') + '/manage/?c=' + b.code + '&t=' + b.token; }
 function mailFields(env, b, S) {
   const due = totalDue(b, S);
   return {
-    name: b.name, email: b.email, phone: b.phone || '',
-    booking: b.code, date: prettyDate(b.date), hours: '9 AM – 5 PM',
+    booking: b.code, name: b.name, first_name: b.name.split(/\s+/)[0], email: b.email, phone: b.phone || '',
+    date: prettyDate(b.date).replace(/ (\d+), (\d{4})$/, '\u00a0$1,\u00a0$2'), hours: '9 AM – 5 PM',
     guests: guestsText(b),
-    pay_at_hotel: due ? money(due) + ', paid at the hotel by card on the day' : 'Free',
-    manage: manageLink(env, b),
+    pay_at_hotel: due ? money(due) + ', by card on the day' : 'Free',
+    notes: b.notes || '', heard: b.heard || '',
+    manage: manageLink(env, b), book_again: (env.PUBLIC_URL || '') + '/daypass/',
   };
 }
 
@@ -213,11 +226,12 @@ async function book(env, request) {
     const left = await placesLeft(env, S, date);
     return bad(left ? 'not_enough' : 'full', 409, { left });
   }
+  let emailed = true;
   if (!saved.repeat) {
     await log(env, saved.id, 'booked', 'guest', { guests: saved.guests });
-    await formspark(env, env.FS_CONFIRM, { _kind: 'confirm', ...mailFields(env, saved, S), heard: saved.heard || '', notes: saved.notes || '' });
+    emailed = await sendBooking(env, saved, S, 'New Day Pass', {});
   }
-  return json({ ok: true, code: saved.code, manage: manageLink(env, saved), date: saved.date, guests: guestsText(saved), due: totalDue(saved, S) });
+  return json({ ok: true, emailed, code: saved.code, manage: manageLink(env, saved), date: saved.date, guests: guestsText(saved), due: totalDue(saved, S) });
 }
 
 async function findByToken(env, url, body) {
@@ -244,8 +258,8 @@ async function guestCancel(env, request, url) {
   await env.DB.prepare(`UPDATE bookings SET status = 'cancelled', cancelled_at = ?, cancelled_by = 'guest', updated_at = ? WHERE id = ?`)
     .bind(nowIso(), nowIso(), b.id).run();
   await log(env, b.id, 'cancelled', 'guest');
-  await formspark(env, env.FS_CANCEL, { _kind: 'cancel', ...mailFields(env, b, S), cancelled_by: 'Guest' });
-  return json({ ok: true });
+  const emailed = await sendBooking(env, b, S, 'Day Pass cancelled', { cancelled: 'By the guest' });
+  return json({ ok: true, emailed });
 }
 async function guestMove(env, request, url) {
   let body; try { body = await request.json(); } catch (e) { return bad('format'); }
@@ -265,8 +279,8 @@ async function guestMove(env, request, url) {
   if (r.meta.changes !== 1) return bad('full', 409);
   await log(env, b.id, 'moved', 'guest', { from: b.date, to: date });
   const moved = { ...b, date };
-  await formspark(env, env.FS_CONFIRM, { _kind: 'confirm', ...mailFields(env, moved, S), note: 'Your Day Pass has moved to the new date above.' });
-  return json({ ok: true, booking: publicView(moved, S) });
+  const emailed = await sendBooking(env, moved, S, 'Day Pass moved', { moved: 'Yes', previous_date: prettyDate(b.date) });
+  return json({ ok: true, emailed, booking: publicView(moved, S) });
 }
 
 // ---------- desk: password -> signed cookie ----------
@@ -340,7 +354,7 @@ async function deskApi(env, request, url, path) {
       cancelled_by = CASE WHEN ? = 'cancelled' THEN 'desk' ELSE cancelled_by END WHERE id = ?`)
       .bind(status, nowIso(), status, nowIso(), status, id).run();
     await log(env, id, 'status:' + status, 'desk');
-    if (status === 'cancelled' && b.email && body.notify) await formspark(env, env.FS_CANCEL, { _kind: 'cancel', ...mailFields(env, b, S), cancelled_by: 'Front desk' });
+    if (status === 'cancelled' && b.email && body.notify) await sendBooking(env, b, S, 'Day Pass cancelled', { cancelled: 'By the front desk' });
     return json({ ok: true });
   }
   if (path === '/api/desk/add' && method === 'POST') {
@@ -354,7 +368,7 @@ async function deskApi(env, request, url, path) {
     if (!saved) { const left = await placesLeft(env, S, date); return bad(left ? 'not_enough' : 'full', 409, { left }); }
     if (!saved.repeat) {
       await log(env, saved.id, 'booked', 'desk', { guests: saved.guests, override: !!body.override });
-      if (saved.email && body.notify) await formspark(env, env.FS_CONFIRM, { _kind: 'confirm', ...mailFields(env, saved, S) });
+      if (saved.email && body.notify) await sendBooking(env, saved, S, 'New Day Pass', {});
     }
     return json({ ok: true, code: saved.code });
   }
@@ -404,7 +418,7 @@ async function reminders(env) {
   const r = await env.DB.prepare(`SELECT * FROM bookings WHERE product = 'daypass' AND date = ? AND status = 'confirmed'
     AND reminder_at IS NULL AND email IS NOT NULL AND purged_at IS NULL`).bind(tomorrow).all();
   for (const b of r.results) {
-    const sent = await formspark(env, env.FS_REMINDER, { _kind: 'reminder', ...mailFields(env, b, S) });
+    const sent = await formspark(env, env.FS_REMINDER, 'Day Pass reminder: ' + b.name, { ...mailFields(env, b, S), reminder: 'Yes' }, b.id);
     if (sent) await env.DB.prepare('UPDATE bookings SET reminder_at = ? WHERE id = ?').bind(nowIso(), b.id).run();
   }
 }
@@ -413,8 +427,8 @@ async function morningList(env) {
   const r = await env.DB.prepare(`SELECT * FROM bookings WHERE product = 'daypass' AND date = ? AND status = 'confirmed' ORDER BY name`).bind(today).all();
   const people = r.results.reduce((n, b) => n + b.guests, 0);
   const lines = r.results.map(b => `${b.name} · ${guestsText(b)} · ${totalDue(b, S) ? money(totalDue(b, S)) + ' to pay' : 'free'} · ${b.code}${b.notes ? ' · ' + b.notes : ''}`);
-  await formspark(env, env.FS_SUMMARY, {
-    _kind: 'summary', date: prettyDate(today), people: `${people} of ${S.limit}`, bookings: r.results.length,
+  await formspark(env, env.FS_SUMMARY, `Day Pass today: ${people} ${people === 1 ? 'person' : 'people'}`, {
+    date: prettyDate(today), people: `${people} of ${S.limit}`, bookings: r.results.length,
     list: lines.length ? lines.join('\n') : 'No Day Pass bookings today.', desk: (env.PUBLIC_URL || '') + '/desk/',
   });
 }

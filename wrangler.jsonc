@@ -13,10 +13,9 @@
     // Address the guest links in emails point to. Changes when the booking moves to the hotel's domain.
     "PUBLIC_URL": "https://footeprints-booking.media-negrilfooteprints.workers.dev",
     // Formspark form ids (submit-form.com/<id>); empty = that email is not sent yet.
-    "FS_CONFIRM": "",
-    "FS_CANCEL": "",
-    "FS_REMINDER": "",
-    "FS_SUMMARY": ""
+    "FS_BOOKING": "F5qqbCoyD",
+    "FS_REMINDER": "iCYuHPA6I",
+    "FS_SUMMARY": "TFFhYeJ2z"
   }
   // Secrets, set in the Cloudflare dashboard (Settings -> Variables and secrets), never in this file:
   //   DESK_PASSWORD   the front desk password (Karina sets it)

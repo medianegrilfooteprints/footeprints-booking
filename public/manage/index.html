@@ -92,7 +92,7 @@ p{text-wrap:pretty}
     call('/move', { date:d }).then(function(j){
       $('move').disabled = false;
       if (!j.ok){ $('err').textContent = MSG[j.error] || 'Something went wrong. Please try again.'; return; }
-      show(j.booking); $('state').innerHTML = '<span class="ok">Done. Your Day Pass is now on the new date, and we’ve emailed you the details.</span>';
+      show(j.booking); $('state').innerHTML = '<span class="ok">Done. Your Day Pass is now on the new date' + (j.emailed ? ', and we’ve emailed you the details.' : '.') + '</span>';
     });
   };
   $('cancel').onclick = function(){
@@ -100,7 +100,7 @@ p{text-wrap:pretty}
     if ($('cancel').dataset.sure !== '1'){ $('cancel').dataset.sure = '1'; $('cancel').disabled = false; $('cancel').textContent = 'Tap again to cancel'; return; }
     call('/cancel', {}).then(function(j){
       if (!j.ok){ $('cancel').disabled = false; $('err').textContent = MSG[j.error] || 'Something went wrong. Please try again.'; return; }
-      $('change').hidden = true; $('title').textContent = 'Your Day Pass is cancelled'; $('state').textContent = 'We’ve emailed you a confirmation. We hope to see you another day.';
+      $('change').hidden = true; $('title').textContent = 'Your Day Pass is cancelled'; $('state').textContent = (j.emailed ? 'We’ve emailed you a confirmation. ' : '') + 'We hope to see you another day.';
     });
   };
 })();

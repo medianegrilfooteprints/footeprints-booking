@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..400&display=swap">
+<link rel="stylesheet" href="/assets/shell.css">
 <script defer src="https://cloud.umami.is/script.js" data-website-id="88f031e5-b5f9-4343-af8d-d07e18924fac"></script>
 <style>
 :root{
@@ -19,12 +20,12 @@
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--shell);color:var(--ink);font:400 17px/1.55 var(--sans)}
-a{color:var(--seafoam-ink)}
-.hero{position:relative;color:var(--white);background:var(--deep) url("https://visit.negrilfooteprints.com/img/daypass-hero.webp") center 60%/cover no-repeat;min-height:330px;display:grid;align-content:end}
-.hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,44,50,.45) 0%,rgba(10,44,50,.25) 30%,rgba(10,44,50,.9) 100%)}
-.hero-in{position:relative;max-width:760px;width:100%;margin:0 auto;padding:22px 20px 30px}
-.logo{position:absolute;top:20px;left:50%;transform:translateX(-50%);width:118px}
-.logo img{width:100%;display:block}
+main a{color:var(--seafoam-ink)}
+.hero{position:relative;color:var(--white);background:var(--deep);min-height:clamp(400px,62vh,620px);display:grid;align-content:end;overflow:hidden}
+.hero picture,.hero picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%;display:block}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,44,50,0) 38%,rgba(10,44,50,.46) 66%,rgba(10,44,50,.88) 100%)}
+@media (max-width:719px){.hero::after{background:linear-gradient(180deg,rgba(10,44,50,0) 30%,rgba(10,44,50,.6) 58%,rgba(10,44,50,.9) 100%)}}
+.hero-in{position:relative;z-index:1;max-width:760px;width:100%;margin:0 auto;padding:22px 20px 32px}
 .eyebrow{font:600 12px/1.3 var(--sans);letter-spacing:.28em;text-transform:uppercase;opacity:.88;margin:0 0 10px}
 h1{font:300 clamp(38px,8vw,56px)/1.04 var(--serif);letter-spacing:-.01em;margin:0}
 h1 em{font-style:italic;font-weight:300;background:linear-gradient(transparent 88%,var(--seafoam) 88%,var(--seafoam) 96%,transparent 96%)}
@@ -41,7 +42,7 @@ main{max-width:760px;margin:0 auto;padding:22px 16px 60px;display:grid;gap:18px}
 .navbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--shell);color:var(--ink);font-size:20px;cursor:pointer}
 .navbtn:disabled{opacity:.35;cursor:default}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
-@media (max-width:420px){.grid{gap:4px}.card{padding:20px 14px}}
+@media (max-width:420px){.grid{gap:4px}}
 .dow{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--soft);text-align:center;padding:6px 0}
 .day{height:48px;min-width:0;border-radius:14px;border:1px solid var(--line);background:var(--shell);color:var(--ink);font:500 16px/1 var(--sans);display:grid;place-items:center;align-content:center;gap:3px;cursor:pointer;padding:0}
 .day small{font:500 10px/1 var(--sans);color:var(--seafoam-ink)}
@@ -80,8 +81,16 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid v
 .cta:disabled{opacity:.5;cursor:default}
 .fine{font-size:13px;color:rgba(255,255,255,.75);margin:12px 0 0}
 .fine a{color:var(--seafoam)}
-.err{color:var(--err);font-size:15px;margin:10px 0 0;min-height:1em}
-.summary .err{color:#ffd2c4}
+.f.bad label{color:var(--err)}
+.f.bad input{border:2px solid var(--err);background:#fdf1ed;padding:12px 13px}
+.msg{display:none;color:var(--err);font-weight:500;font-size:15px;line-height:1.35;margin:7px 0 0}
+.f.bad .msg,.card.bad .msg{display:flex;gap:7px}
+.f.bad .msg::before,.card.bad .msg::before{content:"!";flex:none;width:19px;height:19px;border-radius:50%;background:var(--err);color:#fff;font:600 13px/19px var(--sans);text-align:center}
+.card.bad{border:2px solid var(--err);padding:21px 19px}
+.card.bad .msg{margin:0 0 12px}
+.err{margin:12px 0 0;background:#fdf1ed;color:#8c3420;font-weight:600;font-size:16px;line-height:1.4;border-radius:14px;padding:12px 16px}
+.err:empty{display:none}
+.card,.f{scroll-margin-top:84px}
 details{border-top:1px solid var(--line);padding-top:12px;margin-top:6px}
 summary{cursor:pointer;font-weight:600}
 ul.inc{margin:10px 0 0;padding-left:20px;color:var(--soft)}
@@ -90,14 +99,17 @@ ul.inc li{margin:2px 0}
 .done .code{display:inline-block;font:600 15px/1 var(--sans);letter-spacing:.12em;background:var(--sand);border-radius:999px;padding:8px 14px;margin:8px 0 14px}
 .done ul{padding-left:20px;color:var(--soft)}
 .btn-line{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--ocean);color:var(--ocean);text-decoration:none;font-weight:600}
-footer{max-width:760px;margin:0 auto;padding:0 20px 40px;color:var(--soft);font-size:14px;text-align:center}
-footer a{white-space:nowrap}
+@media (max-width:420px){.card{padding:20px 14px}.card.bad{padding:19px 13px}}
+p,li{text-wrap:pretty}
+#d-line{white-space:pre-line;line-height:1.7}
 [hidden]{display:none!important}
 </style>
 </head>
 <body>
+<!--TOP--><div class="topbar"><div class="tb-in"><button class="mb" type="button" aria-haspopup="dialog" aria-controls="fp-menu" aria-label="Menu"><i class="ham" aria-hidden="true"><b></b><b></b><b></b></i><span class="mb-l">Menu</span></button><a class="brand" href="https://full.footeprints.pages.dev/"><img src="/img/logo-horiz-ocean.png" alt="Negril FootePrints Hotel" width="152" height="34"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div></div>
+<div class="ov" id="fp-menu" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="ov-top"><button class="x" type="button"><svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Close</button><a class="ov-logo" href="https://full.footeprints.pages.dev/"><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="118"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div><nav class="ov-nav" aria-label="Pages"><a href="https://full.footeprints.pages.dev/"><span class="n">Home</span><span class="d">Back to the main page</span></a><a href="https://full.footeprints.pages.dev/stay/"><span class="n">Stay</span><span class="d">Rooms by the sea, breakfast included</span></a><a href="https://full.footeprints.pages.dev/day-pass/" aria-current=page><span class="n">Day Pass</span><span class="d">Beach, infinity pool and loungers, 9 AM – 5 PM</span></a><a href="https://full.footeprints.pages.dev/dining/"><span class="n">Dining</span><span class="d">Blushy’s on the sand, Gatsby’s for dinner</span></a><a href="https://full.footeprints.pages.dev/spa/"><span class="n">Spa</span><span class="d">Audrey’s Spa, open to everyone</span></a><a href="https://full.footeprints.pages.dev/soundscape/"><span class="n">Soundscape</span><span class="d">Music, wellness and food by the sea</span></a><a href="https://full.footeprints.pages.dev/celebrations/"><span class="n">Celebrations</span><span class="d">Weddings, birthdays, private dinners</span></a><a href="https://full.footeprints.pages.dev/retreats/"><span class="n">Retreats</span><span class="d">Wellness, corporate and group stays</span></a><a href="https://full.footeprints.pages.dev/work-with-us/"><span class="n">Work with us</span><span class="d">Creators, press and careers</span></a></nav><div class="ov-c"><a href="https://wa.me/18558223591" target="_blank" rel="noopener">WhatsApp +1 855 822-3591</a><a href="tel:+17187850558">Call +1 718 785-0558</a></div></div><!--/TOP-->
 <header class="hero">
-  <a class="logo" href="https://visit.negrilfooteprints.com/" aria-label="Negril FootePrints Hotel"><img src="https://visit.negrilfooteprints.com/img/logo-white.png" alt="Negril FootePrints Hotel"></a>
+  <picture><source media="(max-width:719px)" srcset="/img/daypass-pool-m.webp"><img src="/img/daypass-pool.webp" alt="The infinity pool, the Skywalk and the sea at Negril FootePrints Hotel" width="2048" height="1337" fetchpriority="high"></picture>
   <div class="hero-in">
     <p class="eyebrow">Day Pass · daily 9 AM – 5 PM</p>
     <h1>Reserve <em>your day</em></h1>
@@ -106,10 +118,11 @@ footer a{white-space:nowrap}
 </header>
 
 <main id="form-area">
-  <section class="card" aria-labelledby="h-date">
+  <section class="card" id="date-card" aria-labelledby="h-date">
     <p class="step">Step 1</p>
     <h2 id="h-date">Choose your date</h2>
     <p class="hint">Spaces are limited each day.</p>
+    <p class="msg" id="m-date">Please choose a date.</p>
     <div class="cal-head">
       <button class="navbtn" id="prev" type="button" aria-label="Previous month">‹</button>
       <b id="month" aria-live="polite"></b>
@@ -146,14 +159,14 @@ footer a{white-space:nowrap}
     <p class="step">Step 3</p>
     <h2 id="h-you">Your details</h2>
     <form id="f" novalidate>
-      <label for="name">Full name</label>
-      <input id="name" name="name" autocomplete="name" required maxlength="80">
+      <div class="f"><label for="name">Full name</label>
+      <input id="name" name="name" autocomplete="name" required maxlength="80" aria-describedby="m-name"><p class="msg" id="m-name"></p></div>
       <div class="two">
-        <div><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="120"></div>
-        <div><label for="email2">Email again</label><input id="email2" name="email2" type="email" autocomplete="email" required maxlength="120"></div>
+        <div class="f"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="120" aria-describedby="m-email"><p class="msg" id="m-email"></p></div>
+        <div class="f"><label for="email2">Email again</label><input id="email2" name="email2" type="email" autocomplete="email" required maxlength="120" aria-describedby="m-email2"><p class="msg" id="m-email2"></p></div>
       </div>
-      <label for="phone">Phone or WhatsApp</label>
-      <input id="phone" name="phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+1 …">
+      <div class="f"><label for="phone">Phone or WhatsApp</label>
+      <input id="phone" name="phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+1 …" aria-describedby="m-phone"><p class="msg" id="m-phone"></p></div>
       <label for="heard">How did you hear about us? <span class="opt">(optional)</span></label>
       <select id="heard" name="heard"><option value="">Choose one</option><option>Instagram</option><option>TikTok</option><option>Facebook</option><option>Google</option><option>Friend or family</option><option>Staying nearby</option><option>Been before</option><option>Other</option></select>
       <label for="notes">Anything we should know? <span class="opt">(optional)</span></label>
@@ -166,7 +179,7 @@ footer a{white-space:nowrap}
     <p class="step">Your day</p>
     <p class="sum-line" id="sum-date">Choose a date above</p>
     <p class="sum-sub" id="sum-people"></p>
-    <button class="cta" id="go" type="button" disabled>Reserve my day</button>
+    <button class="cta" id="go" type="button">Reserve my day</button>
     <p class="err" id="err" role="alert"></p>
     <p class="fine">We use your details only for this booking. You can change the date or cancel up to one hour before 9 AM on the day. <a href="https://visit.negrilfooteprints.com/privacy-policy/">Privacy policy</a></p>
   </section>
@@ -189,7 +202,8 @@ footer a{white-space:nowrap}
   </section>
 </main>
 
-<footer>Negril FootePrints Hotel · Norman Manley Boulevard, Seven Mile Beach, Negril, Jamaica · WhatsApp <a href="https://wa.me/18558223591">+1 (855) 822-3591</a></footer>
+<!--FOOT--><footer><div class="foot"><div class="pills"><a class="pill" href="https://www.instagram.com/negrilfooteprintshotel/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg><span>Hotel</span></a><a class="pill" href="https://www.instagram.com/footeprints_dining/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg><span>Dining</span></a><a class="pill" href="https://www.tiktok.com/@negrilfooteprintshotel" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.4 2.3 1.8 3.8 4.1 4.1v3.2c-1.5 0-2.9-.4-4.1-1.2v6.4a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.3a2.4 2.4 0 1 0 1.5 2.2V3h3.2z"/></svg><span>TikTok</span></a><a class="pill" href="https://www.facebook.com/footeprintsnegril" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.6 21v-7.6h2.6l.4-3.1h-3V8.4c0-.9.3-1.5 1.5-1.5h1.6V4.1c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.3H7.9v3.1h2.6V21h3.1z"/></svg><span>Facebook</span></a></div><p>Family-owned on Seven Mile Beach since 1985<br>Owned and operated by <span class="nw">Foote Prints on the Sands Hotel Limited</span><br>Norman Manley Boulevard, Negril, Jamaica<br>AAA Three Diamond · All prices in US dollars (USD)</p><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="140"><div class="credit"><span>© 2026 Negril FootePrints Hotel. All rights reserved. <a class="nw" href="https://full.footeprints.pages.dev/privacy-policy/">Privacy policy</a></span><span>Website design &amp; development by <a href="https://www.instagram.com/kari_gall_ja/" target="_blank" rel="noopener">Karina Galliamova</a></span></div></div></footer>
+<script src="/assets/shell.js"></script><!--/FOOT-->
 
 <script>
 (function(){
@@ -269,15 +283,36 @@ footer a{white-space:nowrap}
     $('total').textContent = money(due);
     $('sum-date').textContent = S.date ? fmt(S.date, { weekday:'long', month:'long', day:'numeric', year:'numeric' }) : 'Choose a date above';
     $('sum-people').textContent = people() + ' · ' + (due ? money(due) + ' to pay at the hotel' : 'free');
-    $('go').disabled = !S.date;
+    if (S.date) $('date-card').classList.remove('bad');
     $('err').textContent = S.date && S.left < n ? 'Only ' + S.left + ' places left that day.' : '';
   }
 
+  // What is missing or wrong, field by field.
+  var OK_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+  function wrong(k){
+    var f = $('f'), v = f.elements[k].value.trim();
+    if (k === 'name') return v.length < 2 ? MSG.name : '';
+    if (k === 'email') return !v ? 'Please enter your email.' : OK_EMAIL.test(v) ? '' : MSG.email;
+    if (k === 'email2') return !v ? 'Please enter your email again.' : v.toLowerCase() !== f.elements.email.value.trim().toLowerCase() ? 'The two email addresses don’t match.' : '';
+    if (k === 'phone') return v.replace(/\D/g,'').length < 7 ? MSG.phone : '';
+  }
+  function mark(k, text){ var i = $(k); i.closest('.f').classList.toggle('bad', !!text); $('m-' + k).textContent = text; if (text) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); }
+  var FIELDS = ['name','email','email2','phone'];
+  FIELDS.forEach(function(k){ $(k).addEventListener('input', function(){   // red goes away as soon as it is right
+    if ($(k).closest('.f').classList.contains('bad')) mark(k, wrong(k));
+    if (k === 'email' && $('email2').closest('.f').classList.contains('bad')) mark('email2', wrong('email2'));
+    if (!document.querySelector('.bad')) $('err').textContent = ''; }); });
+  function goTo(el, focus){ el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block:'start' }); if (focus) focus.focus({ preventScroll:true }); }
+
   $('go').onclick = function(){
-    var f = $('f'), name = f.name.value.trim(), email = f.email.value.trim(), email2 = f.email2.value.trim(), phone = f.phone.value.trim();
-    var err = !S.date ? 'Please choose a date.' : name.length < 2 ? MSG.name : !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) ? MSG.email
-      : email.toLowerCase() !== email2.toLowerCase() ? 'The two email addresses don’t match.' : phone.replace(/\D/g,'').length < 7 ? MSG.phone : '';
-    if (err){ $('err').textContent = err; return; }
+    var f = $('f'), bad = FIELDS.filter(function(k){ var t = wrong(k); mark(k, t); return t; });
+    $('date-card').classList.toggle('bad', !S.date);
+    if (!S.date || bad.length){
+      $('err').textContent = !S.date && !bad.length ? 'Please choose a date first.' : 'Almost there. Please check the fields marked in red.';
+      if (!S.date) goTo($('date-card')); else goTo($(bad[0]).closest('.f'), $(bad[0]));
+      return;
+    }
+    var name = f.elements.name.value.trim(), email = f.elements.email.value.trim(), phone = f.elements.phone.value.trim();
     var q = new URLSearchParams(location.search), body = {
       date:S.date, adults:S.adults, children:S.children, infants:S.infants, name:name, email:email, phone:phone,
       heard:f.heard.value, notes:f.notes.value.trim(), website:f.website.value, idem:idem
@@ -287,14 +322,16 @@ footer a{white-space:nowrap}
     fetch(API + 'book', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify(body) })
       .then(function(r){ return r.json(); }).then(function(j){
         if (!j.ok){
-          $('err').textContent = MSG[j.error] || MSG.server; $('go').disabled = false; $('go').textContent = 'Reserve my day';
+          $('go').disabled = false; $('go').textContent = 'Reserve my day';
           if (j.error === 'full' || j.error === 'not_enough' || j.error === 'closed'){ cache = {}; S.date = null; draw(shown); update(); }
+          if (FIELDS.indexOf(j.error) >= 0){ mark(j.error, MSG[j.error]); goTo($(j.error).closest('.f'), $(j.error)); }
+          $('err').textContent = MSG[j.error] || MSG.server;
           return;
         }
         try { window.umami && umami.track('daypass-booked', { people: S.adults + S.children + S.infants, source: q.get('utm_source') || 'direct' }); } catch(e){}
         $('d-title').textContent = 'You’re booked, ' + name.split(' ')[0] + '.';
         $('d-code').textContent = 'Booking ' + j.code;
-        $('d-line').textContent = fmt(j.date, { weekday:'long', month:'long', day:'numeric', year:'numeric' }) + ' · 9 AM – 5 PM · ' + j.guests + ' · ' + (j.due ? money(j.due) + ' to pay at the hotel' : 'free');
+        $('d-line').textContent = fmt(j.date, { weekday:'long', month:'long', day:'numeric', year:'numeric' }) + '\n9 AM – 5 PM\n' + j.guests + '\n' + (j.due ? money(j.due) + ' to pay at the hotel' : 'free');
         $('d-mail').textContent = 'We’ve emailed your confirmation to ' + email + '. If it isn’t there in a few minutes, please check spam.';
         $('d-manage').href = j.manage;
         $('form-area').hidden = true; $('done-area').hidden = false; window.scrollTo(0, 0);

@@ -108,7 +108,9 @@ async function formspark(env, formId, subject, data, booking) {
 // One email about a booking. extra: { moved, previous_date } | { cancelled } | {}
 function sendBooking(env, b, S, subject, extra) {
   return formspark(env, env.FS_BOOKING, `${subject}: ${b.name}, ${prettyDate(b.date)}, ${b.guests} ${b.guests === 1 ? 'person' : 'people'}`,
-    { ...mailFields(env, b, S), ...extra }, b.id);
+    { // "update" is also the subject line of the guest's email: {{data.update}}
+      update: extra.cancelled ? 'Your Day Pass is cancelled' : (extra.moved ? 'Your Day Pass has a new date: ' : 'Your Day Pass is booked: ') + prettyDate(b.date),
+      ...mailFields(env, b, S), ...extra }, b.id);
 }
 function manageLink(env, b) { return (env.PUBLIC_URL || '') + '/manage/?c=' + b.code + '&t=' + b.token; }
 function mailFields(env, b, S) {
@@ -418,7 +420,7 @@ async function reminders(env) {
   const r = await env.DB.prepare(`SELECT * FROM bookings WHERE product = 'daypass' AND date = ? AND status = 'confirmed'
     AND reminder_at IS NULL AND email IS NOT NULL AND purged_at IS NULL`).bind(tomorrow).all();
   for (const b of r.results) {
-    const sent = await formspark(env, env.FS_REMINDER, 'Day Pass reminder: ' + b.name, { ...mailFields(env, b, S), reminder: 'Yes' }, b.id);
+    const sent = await formspark(env, env.FS_REMINDER, 'Day Pass reminder: ' + b.name, { update: 'See you tomorrow at Negril FootePrints Hotel', ...mailFields(env, b, S), reminder: 'Yes' }, b.id);
     if (sent) await env.DB.prepare('UPDATE bookings SET reminder_at = ? WHERE id = ?').bind(nowIso(), b.id).run();
   }
 }

@@ -229,6 +229,7 @@ CREATE TABLE IF NOT EXISTS orders (
   note       TEXT,
   total      REAL,                             -- with tax, service charge and the room service charge
   when_text  TEXT,
+  due        TEXT,                             -- 'YYYY-MM-DD HH:MM' Jamaica: pre-order or spa time; NULL = as soon as possible
   status     TEXT NOT NULL DEFAULT 'new',      -- new | doing | onway | done | cancelled
   created_at TEXT NOT NULL, updated_at TEXT, updated_by TEXT
 );

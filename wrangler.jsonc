@@ -16,7 +16,8 @@
     "FS_BOOKING": "F5qqbCoyD",
     "FS_REMINDER": "iCYuHPA6I",
     "FS_TABLE": "JYa1tOidP",
-    "FS_SUMMARY": "TFFhYeJ2z"
+    "FS_SUMMARY": "TFFhYeJ2z",
+    "FS_STAY": "7Pfl2JLC0"      // the welcome email at check-in: the guest's code and link (Online Desk, In-house)
   }
   // Secrets, set in the Cloudflare dashboard (Settings -> Variables and secrets), never in this file:
   //   DESK_PASSWORD   the front desk password (Karina sets it)

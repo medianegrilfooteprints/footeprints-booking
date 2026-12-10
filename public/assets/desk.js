@@ -11,9 +11,9 @@
     daypass:['/img/daypass-pool.webp','Beach and infinity pool, 9 AM – 5 PM','Day <em>Pass</em>'],
     gatsbys:['/img/desk-gatsbys.webp','Dinner bookings','Gatsby’s <em>Restaurant</em>'],
     rooms:['/img/desk-rooms.webp','Requests from the website','Room <em>requests</em>'],
-    celebrations:['/img/desk-celebrations.webp','Weddings, birthdays and private dinners','Cele<em>brations</em>'],
-    retreats:['/img/desk-retreats.webp','Company trips, wellness and group stays','Retreats <em>and groups</em>'],
-    spa:['/img/desk-spa.webp','Treatment requests','Audrey’s <em>Spa</em>']
+    celebrations:['/img/desk-celebrations.webp','Requests from the website','Weddings and <em>celebrations</em>'],
+    retreats:['/img/desk-retreats.webp','Requests from the website','Retreats <em>and groups</em>'],
+    spa:['/img/desk-spa.webp','Requests from the website','Audrey’s <em>Spa</em>']
   };
   var DOW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 

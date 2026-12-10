@@ -2,6 +2,7 @@
 // {{Label}} or {{Label|value}} is something only the team knows (a price to check, a payment link): the desk shows a field for it,
 // and the message can't be copied until it is filled in. Facts come from the hotel passport; nothing here promises a room or a time by itself.
 window.FPReplies = (function(){
+  function site(){ return window.FPReplies.site || location.origin; }        // the guests' address, not the desk's
   var WA = '+1 (855) 822-3591';
   function v(d, k){ var x = d[k]; return x && x !== '-' && x !== 'Not set' && x !== 'No' && x !== 'No transfer' ? String(x).trim() : ''; }
   function lines(list){ return list.filter(function(x){ return x && x[1]; }).map(function(x){ return x[0] + ': ' + x[1]; }).join('\n'); }
@@ -100,7 +101,7 @@ window.FPReplies = (function(){
         'We can offer you {{Other times, with dates}}. Which would you like?']) }];
   }
   function waitlist(q, d, me){
-    var T = 'Gatsby’s Restaurant', title = v(d, 'Event') || 'our special evening', day = v(d, 'Date'), time = v(d, 'Time'), link = location.origin + '/table/' + (q.date ? '?date=' + q.date : '');
+    var T = 'Gatsby’s Restaurant', title = v(d, 'Event') || 'our special evening', day = v(d, 'Date'), time = v(d, 'Time'), link = site() + '/table/' + (q.date ? '?date=' + q.date : '');
     return [
       { label:'Tables are open', subject:'Bookings are open: ' + title + (day ? ', ' + day : ''), text:letter(q, me, T, [
         'Good news: tables are now open for ' + title + (day ? ' on ' + day : '') + '.',
@@ -108,7 +109,7 @@ window.FPReplies = (function(){
         'Seating is limited, so please reserve ahead.']) },
       { label:'The evening isn’t going ahead', subject:title + (day ? ', ' + day : ''), text:letter(q, me, T, [
         'Thank you for your interest in ' + title + (day ? ' on ' + day : '') + '. Unfortunately, the special dinner isn’t going ahead this time.',
-        'We’d still love to welcome you for dinner. You can reserve a table for another evening here:\n' + location.origin + '/table/']) }];
+        'We’d still love to welcome you for dinner. You can reserve a table for another evening here:\n' + site() + '/table/']) }];
   }
   var MAKE = { unfinished:unfinished, rooms:rooms, celebrations:celebrations, retreats:retreats, spa:spa, group:group, waitlist:waitlist };
   return { make:function(q, me){ return (MAKE[q.kind] || group)(q, q.data || {}, me || ''); } };

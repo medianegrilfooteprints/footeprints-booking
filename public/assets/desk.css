@@ -9,7 +9,7 @@ a{color:var(--seafoam-ink)}
 h1,h2,h3{font-weight:400;font-family:var(--serif);letter-spacing:-.01em;margin:0}
 :focus-visible{outline:3px solid var(--seafoam);outline-offset:2px}
 /* header with the hotel's waves */
-.top{background:var(--ocean) url(/img/waves-top.svg) 50% 0/max(1100px,100%) 100% no-repeat;color:#fff;padding:18px 20px 16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.top{background:#003a45 url(/img/waves-fph1.webp) 50% 28%/cover no-repeat;color:#fff;padding:18px 20px 16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
 .top .ttl{font:300 clamp(19px,2.1vw,26px)/1.15 var(--serif)}
 .top .ttl em{font-style:italic;background:linear-gradient(transparent 90%,var(--seafoam) 90%)}
 .top img{width:132px;height:auto;display:block}
@@ -209,3 +209,5 @@ td.r,th.r{text-align:right}
 }
 #login input{margin-bottom:8px}#login input[readonly]{opacity:.75}#login #lsay{font-size:15px;color:rgba(255,255,255,.88);margin:-6px 0 14px}
 #myname{font-weight:500}
+/* the owner looks, the team works */
+.ro .acts,.ro .reply,.ro .contact,.ro .rq-b textarea+button,.ro .card:has(>.addc){display:none}.ro .seg button:disabled{opacity:1;cursor:default}.ro .seg button[aria-pressed=false]{display:none}

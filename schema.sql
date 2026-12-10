@@ -217,6 +217,10 @@ CREATE TABLE IF NOT EXISTS stays (
   code       TEXT NOT NULL,                    -- hash of the 6-letter room code
   token      TEXT NOT NULL,                    -- hash of the personal link
   secret     TEXT,                             -- the code and the link, sealed (AES-GCM), so the desk can show them again
+  allergies  TEXT,                             -- the guest's allergies: the kitchen and the spa see them
+  notes      TEXT,                             -- what they like, anything the team should know
+  visit      INTEGER,                          -- which stay this is for them, when we know
+  dnd_at     TEXT,                             -- Do not disturb, since (the guest turns it on and off)
   status     TEXT NOT NULL DEFAULT 'in',       -- in | out
   created_at TEXT, created_by TEXT, closed_at TEXT
 );
@@ -236,7 +240,8 @@ CREATE TABLE IF NOT EXISTS orders (
   dept       TEXT,                             -- frontdesk | gatsbys | blushys | spa
   answer_by  TEXT,                             -- 15 minutes from when that team is working
   answered_at TEXT, answered_by TEXT,          -- the first status after New, and who
-  posted_at  TEXT, posted_by TEXT              -- entered on the room bill in Room Key
+  posted_at  TEXT, posted_by TEXT,             -- entered on the room bill in Room Key
+  rating     INTEGER, rating_note TEXT, rated_at TEXT   -- the guest's 1–5 after delivery
 );
 CREATE INDEX IF NOT EXISTS orders_open ON orders (status, created_at);
 CREATE TABLE IF NOT EXISTS spa_busy (

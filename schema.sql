@@ -171,7 +171,8 @@ CREATE TABLE IF NOT EXISTS events (
   note     TEXT,
   blocks   INTEGER NOT NULL DEFAULT 1,         -- 1 = no wedding or group event on these days
   added_at TEXT,
-  added_by TEXT
+  added_by TEXT,
+  person   INTEGER                             -- who added it; the events team can remove only its own
 );
 INSERT INTO events (date, end_date, title, note, blocks, added_at, added_by)
   SELECT '2027-05-28', '2027-05-31', 'Soundscape', 'Beach club weekend, a partnership event.', 1, '2026-12-10', 'setup' WHERE NOT EXISTS (SELECT 1 FROM events WHERE title = 'Soundscape');
@@ -186,3 +187,19 @@ INSERT OR IGNORE INTO closures (product, date, reason, added_at) VALUES
   ('table', '2027-05-29', 'Soundscape', '2026-12-10'),
   ('table', '2027-05-30', 'Soundscape', '2026-12-10'),
   ('table', '2027-05-31', 'Soundscape', '2026-12-10');
+
+-- ---------- the team: each person has their own sign-in to the Online Desk ----------
+CREATE TABLE IF NOT EXISTS people (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  name       TEXT NOT NULL,
+  email      TEXT NOT NULL UNIQUE,             -- used to sign in, lowercase
+  role       TEXT NOT NULL,                    -- admin | fb | events | reservations | frontdesk (ROLES in the service)
+  active     INTEGER NOT NULL DEFAULT 1,
+  salt       TEXT,
+  hash       TEXT,                             -- NULL until the person has chosen a password
+  invite     TEXT,                             -- hash of the personal link; works once, for 7 days
+  invite_exp INTEGER,
+  last_seen  TEXT,
+  added_at   TEXT,
+  added_by   TEXT
+);

@@ -891,6 +891,39 @@ function answerBy(dept, createdIso) {                                     // 15 
 }
 const DEPT_ACCESS = { fb: ['gatsbys', 'blushys'], spa: ['spa'] };      // everyone else with Orders sees every team
 const ORDER_KINDS = ['food', 'spa', 'request'], ORDER_STATUS = ['new', 'doing', 'onway', 'done', 'cancelled'];
+// ---------- ratings and the day's report (managers: admin and owner) ----------
+const REVIEW_URL = 'https://search.google.com/local/writereview?placeid=ChIJZ5RYDQAN2Y4RB1nYLeJ23sY';   // the hotel on Google
+const MANAGERS = ['admin', 'owner'];
+const DEPT_NAME = { frontdesk: 'Front desk', gatsbys: 'Gatsby’s', blushys: 'Blushy’s', spa: 'Audrey’s Spa' };
+async function recentRatings(env) {
+  const r = await env.DB.prepare(`SELECT o.id, o.title, o.dept, o.rating, o.rating_note, o.rated_at, o.answered_by, o.updated_by, s.room, s.name FROM orders o JOIN stays s ON s.id = o.stay
+    WHERE o.rated_at > ? ORDER BY o.rated_at DESC LIMIT 60`).bind(new Date(Date.now() - 14 * 864e5).toISOString()).all();
+  return r.results;
+}
+// One Jamaica day in the rooms: orders by team, money on the room bills, answers on time, ratings.
+async function roomReport(env, day) {
+  if (!DAY.test(day)) day = addDays(jmParts().date, -1);
+  const from = new Date(Date.parse(day + 'T00:00:00Z') + 5 * 36e5).toISOString(), to = new Date(Date.parse(day + 'T00:00:00Z') + 29 * 36e5).toISOString();
+  const o = (await env.DB.prepare(`SELECT o.*, s.room FROM orders o JOIN stays s ON s.id = o.stay WHERE o.created_at >= ? AND o.created_at < ? ORDER BY o.id`).bind(from, to).all()).results;
+  const live = o.filter(x => x.status !== 'cancelled'), done = live.filter(x => x.status === 'done' && x.total);
+  const teams = {}; for (const x of live) { const t = teams[x.dept || 'frontdesk'] = teams[x.dept || 'frontdesk'] || { orders: 0, answered: 0, onTime: 0, money: 0 };
+    t.orders++; if (x.answered_at) { t.answered++; if (x.answered_at <= x.answer_by) t.onTime++; } if (x.status === 'done') t.money += x.total || 0; }
+  const rated = (await env.DB.prepare(`SELECT o.rating, o.rating_note, o.title, s.room FROM orders o JOIN stays s ON s.id = o.stay WHERE o.rated_at >= ? AND o.rated_at < ?`).bind(from, to).all()).results;
+  const open = await env.DB.prepare(`SELECT COUNT(*) AS n, COALESCE(SUM(total), 0) AS m FROM orders WHERE status = 'done' AND total > 0 AND posted_at IS NULL`).first();
+  return { day, orders: live.length, cancelled: o.length - live.length, money: Math.round(done.reduce((n, x) => n + x.total, 0) * 100) / 100,
+    teams, ratings: rated, avg: rated.length ? Math.round(rated.reduce((n, x) => n + x.rating, 0) / rated.length * 10) / 10 : null,
+    notOnBill: { n: open.n, money: Math.round(open.m * 100) / 100 },
+    dnd: (await env.DB.prepare(`SELECT room FROM stays WHERE status = 'in' AND dnd_at IS NOT NULL ORDER BY room`).all()).results.map(x => x.room) };
+}
+function reportLines(R) {
+  const t = Object.entries(R.teams).map(([k, v]) => `${DEPT_NAME[k] || k}: ${v.orders} ${v.orders === 1 ? 'order' : 'orders'}, ${v.answered ? Math.round(v.onTime / v.answered * 100) + '% answered within 15 min' : 'none answered'}${v.money ? ', ' + money(v.money) : ''}`);
+  return {
+    room_orders: R.orders ? `${R.orders} ${R.orders === 1 ? 'order' : 'orders'} from the rooms${R.cancelled ? ` (and ${R.cancelled} cancelled)` : ''}\n${t.join('\n')}` : 'No orders from the rooms yesterday.',
+    room_bills: `${money(R.money)} delivered yesterday. ${R.notOnBill.n ? `${R.notOnBill.n} delivered ${R.notOnBill.n === 1 ? 'order' : 'orders'} (${money(R.notOnBill.money)}) still to put on the room bill.` : 'Everything delivered is on the room bills.'}`,
+    ...(R.ratings.length ? { guest_ratings: `Average ${R.avg} of 5 from ${R.ratings.length} ${R.ratings.length === 1 ? 'rating' : 'ratings'}\n` + R.ratings.filter(x => x.rating <= 3).map(x => `${x.rating} of 5 · Room ${x.room} · ${x.title}${x.rating_note ? ' · “' + x.rating_note + '”' : ''}`).join('\n') } : {}),
+    ...(R.dnd.length ? { do_not_disturb: 'Rooms: ' + R.dnd.join(', ') } : {}),
+  };
+}
 async function stayOf(env, request) {
   const m = (request.headers.get('cookie') || '').match(/(?:^|;\s*)fpstay=([^;]+)/); if (!m) return null;
   const [id, exp, sig] = decodeURIComponent(m[1]).split('.'); if (!/^\d+$/.test(id || '') || !(Date.now() < +exp)) return null;
@@ -925,8 +958,8 @@ async function stayApi(env, request, url, p) {
   const s = await stayOf(env, request); if (!s) return bad('signin', 401);
   const X = await staySettings(env), M = await roomMenu(env);
   if (p === '/api/stay/me') {
-    const o = await env.DB.prepare('SELECT id, kind, title, items, note, total, when_text, due, status, created_at FROM orders WHERE stay = ? ORDER BY id DESC LIMIT 60').bind(s.id).all();
-    return json({ ok: true, first: s.name.split(/\s+/)[0], room: s.room, depart: s.depart, today: jmParts().date, now: jmParts().hm, fee: X.fee, orders: o.results.map(x => ({ ...x, items: JSON.parse(x.items || '[]') })) });
+    const o = await env.DB.prepare('SELECT id, kind, title, items, note, total, when_text, due, status, created_at, rating FROM orders WHERE stay = ? ORDER BY id DESC LIMIT 60').bind(s.id).all();
+    return json({ ok: true, first: s.name.split(/\s+/)[0], room: s.room, depart: s.depart, today: jmParts().date, now: jmParts().hm, fee: X.fee, dnd: s.dnd_at || null, allergies: s.allergies || '', review: REVIEW_URL, orders: o.results.map(x => ({ ...x, items: JSON.parse(x.items || '[]') })) });
   }
   if (p === '/api/stay/spa') {
     const date = url.searchParams.get('date') || '', min = int(url.searchParams.get('min'), 15, 300), notice = int(url.searchParams.get('notice') || 1, 1, 48) || 1;
@@ -984,6 +1017,21 @@ async function stayApi(env, request, url, p) {
     }
     return json({ ok: true, id: r.meta.last_row_id });
   }
+  if (p === '/api/stay/rate' && request.method === 'POST') {                  // after delivery: 1–5 and a word; 1–3 goes to the managers at once
+    const body = await request.json().catch(() => null) || {}, id = int(body.id, 1, 1e9), stars = int(body.stars, 1, 5);
+    if (!id || !stars) return bad('format');
+    const r = await env.DB.prepare(`UPDATE orders SET rating = ?, rating_note = ?, rated_at = ? WHERE id = ? AND stay = ? AND status = 'done' AND rated_at IS NULL`)
+      .bind(stars, clean(body.note, 400) || null, nowIso(), id, s.id).run();
+    if (r.meta.changes !== 1) return bad('too_late', 409);
+    await log(env, null, 'stay:rated', 'guest', { order: id, stars, room: s.room });
+    return json({ ok: true, review: stars >= 4 ? REVIEW_URL : null });
+  }
+  if (p === '/api/stay/prefs' && request.method === 'POST') {                 // Do not disturb, and allergies the guest tells us
+    const body = await request.json().catch(() => null) || {};
+    if (body.dnd !== undefined) await env.DB.prepare('UPDATE stays SET dnd_at = ? WHERE id = ?').bind(body.dnd ? nowIso() : null, s.id).run();
+    if (body.allergies !== undefined) await env.DB.prepare('UPDATE stays SET allergies = ? WHERE id = ?').bind(clean(body.allergies, 300) || null, s.id).run();
+    return json({ ok: true });
+  }
   if (p === '/api/stay/cancel' && request.method === 'POST') {
     const body = await request.json().catch(() => null) || {}, id = int(body.id, 1, 1e9);
     const r = await env.DB.prepare(`UPDATE orders SET status = 'cancelled', updated_at = ?, updated_by = 'guest' WHERE id = ? AND stay = ? AND status = 'new'`).bind(nowIso(), id || 0, s.id).run();
@@ -1004,8 +1052,8 @@ async function deskStay(env, path, method, body, url, who, me) {
         if (!room) return bad('room'); if (name.length < 2) return bad('name'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad('email'); if (!DAY.test(depart) || depart < today || depart > addDays(today, 90)) return bad('date');
         if (await env.DB.prepare(`SELECT 1 FROM stays WHERE room = ? AND status = 'in'`).bind(room).first()) return bad('room_taken', 409);
         made = { code: roomCode(), token: randomToken() + randomToken() };
-        const r = await env.DB.prepare(`INSERT INTO stays (room, name, email, phone, guests, arrive, depart, code, token, status, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'in', ?, ?)`)
-          .bind(room, name, email || null, clean(body.phone, 40) || null, int(body.guests, 1, 12) || null, today, depart, await sha('code.' + made.code), await sha(made.token), nowIso(), who).run();
+        const r = await env.DB.prepare(`INSERT INTO stays (room, name, email, phone, guests, arrive, depart, code, token, status, created_at, created_by, allergies, notes, visit) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'in', ?, ?, ?, ?, ?)`)
+          .bind(room, name, email || null, clean(body.phone, 40) || null, int(body.guests, 1, 12) || null, today, depart, await sha('code.' + made.code), await sha(made.token), nowIso(), who, clean(body.allergies, 300) || null, clean(body.notes, 600) || null, int(body.visit, 1, 99) || null).run();
         made.id = r.meta.last_row_id;
         await env.DB.prepare('UPDATE stays SET secret = ? WHERE id = ?').bind(await seal(env, { code: made.code, token: made.token }), made.id).run();
       } else if (body.do === 'code' && id) {
@@ -1020,7 +1068,10 @@ async function deskStay(env, path, method, body, url, who, me) {
         const room = clean(body.room, 10), name = clean(body.name, 80), depart = clean(body.depart, 10), email = clean(body.email, 120).toLowerCase();
         if (!room) return bad('room'); if (name.length < 2) return bad('name'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad('email'); if (!DAY.test(depart) || depart < jmParts().date) return bad('date');
         if (await env.DB.prepare(`SELECT 1 FROM stays WHERE room = ? AND status = 'in' AND id != ?`).bind(room, id).first()) return bad('room_taken', 409);
-        await env.DB.prepare(`UPDATE stays SET room = ?, name = ?, email = ?, phone = ?, guests = ?, depart = ? WHERE id = ? AND status = 'in'`).bind(room, name, email, clean(body.phone, 40) || null, int(body.guests, 1, 12) || null, depart, id).run();
+        await env.DB.prepare(`UPDATE stays SET room = ?, name = ?, email = ?, phone = ?, guests = ?, depart = ?, allergies = ?, notes = ?, visit = ? WHERE id = ? AND status = 'in'`)
+          .bind(room, name, email, clean(body.phone, 40) || null, int(body.guests, 1, 12) || null, depart, clean(body.allergies, 300) || null, clean(body.notes, 600) || null, int(body.visit, 1, 99) || null, id).run();
+      } else if (body.do === 'dnd' && id) {                                      // the guest forgot to turn it off
+        await env.DB.prepare('UPDATE stays SET dnd_at = NULL WHERE id = ?').bind(id).run();
       } else return bad('format');
       if (body.do !== 'show') await log(env, null, 'stay:' + body.do, who, { id: made ? made.id : id });
       if (made && (!made.shown || body.do === 'resend')) {                   // the welcome email: their code and their link
@@ -1030,7 +1081,7 @@ async function deskStay(env, path, method, body, url, who, me) {
           depart: prettyDate(s.depart) + ', 12 PM', date: 'Room ' + s.room, guests: 'your code is inside', link: (env.PUBLIC_URL || '') + '/stay/#k=' + made.token, site: (env.PUBLIC_URL || '') + '/stay/' }, null, 'Your stay');
       }
     }
-    const r = await env.DB.prepare(`SELECT s.id, s.room, s.name, s.email, s.phone, s.guests, s.arrive, s.depart, (SELECT COUNT(*) FROM orders o WHERE o.stay = s.id AND o.status != 'cancelled') AS orders
+    const r = await env.DB.prepare(`SELECT s.id, s.room, s.name, s.email, s.phone, s.guests, s.arrive, s.depart, s.allergies, s.notes, s.visit, s.dnd_at, (SELECT COUNT(*) FROM orders o WHERE o.stay = s.id AND o.status != 'cancelled') AS orders
       FROM stays s WHERE s.status = 'in' ORDER BY s.room`).all();
     return json({ ok: true, stays: r.results, made });
   }
@@ -1043,13 +1094,17 @@ async function deskStay(env, path, method, body, url, who, me) {
       if (st === 'cancelled') await env.DB.prepare('DELETE FROM spa_busy WHERE order_id = ?').bind(id).run();
     }
     const since = new Date(Date.now() - 36 * 36e5).toISOString();
-    const r = await env.DB.prepare(`SELECT o.*, s.room, s.name, s.depart FROM orders o JOIN stays s ON s.id = o.stay WHERE o.status IN ('new', 'doing', 'onway') OR o.created_at > ? ORDER BY o.id LIMIT 300`).bind(since).all();
+    const r = await env.DB.prepare(`SELECT o.*, s.room, s.name, s.depart, s.allergies, s.notes, s.visit, s.dnd_at, s.status AS stay_status FROM orders o JOIN stays s ON s.id = o.stay WHERE o.status IN ('new', 'doing', 'onway') OR o.created_at > ? ORDER BY o.id LIMIT 300`).bind(since).all();
     // How fast each team answered: the last 7 days, cancelled-before-answer left out
     const week = new Date(Date.now() - 7 * 864e5).toISOString(), a = await env.DB.prepare(`SELECT dept, created_at, answer_by, answered_at FROM orders WHERE created_at > ? AND dept IS NOT NULL AND NOT (status = 'cancelled' AND answered_at IS NULL)`).bind(week).all();
     const speed = {}; for (const x of a.results) { if (!mineDept(x.dept)) continue; const d = speed[x.dept] = speed[x.dept] || { all: 0, answered: 0, onTime: 0, minutes: [] };
       d.all++; if (x.answered_at) { d.answered++; if (x.answered_at <= x.answer_by) d.onTime++; d.minutes.push(Math.max(0, (Date.parse(x.answered_at) - Date.parse(x.answer_by)) / 60e3 + ANSWER_MIN)); } }
     for (const k of Object.keys(speed)) { const m = speed[k].minutes.sort((p, q) => p - q); speed[k].median = m.length ? Math.round(m[Math.floor(m.length / 2)]) : null; delete speed[k].minutes; }
-    return json({ ok: true, fee: S.roomFee, now: nowIso(), answerMin: ANSWER_MIN, speed, orders: r.results.filter(x => mineDept(x.dept)).map(x => ({ ...x, items: JSON.parse(x.items || '[]') })) });
+    const boss = MANAGERS.includes(me.role), hide = x => boss ? x : { ...x, rating: null, rating_note: null };
+    const rooms = (await env.DB.prepare(`SELECT id, room, name, depart, allergies, notes, visit, dnd_at FROM stays WHERE status = 'in' ORDER BY room`).all()).results;
+    return json({ ok: true, fee: S.roomFee, now: nowIso(), answerMin: ANSWER_MIN, speed, rooms, boss,
+      ...(boss ? { report: await roomReport(env, url.searchParams.get('day') || addDays(jmParts().date, -1)), ratings: await recentRatings(env) } : {}),
+      orders: r.results.filter(x => mineDept(x.dept)).map(x => hide({ ...x, items: JSON.parse(x.items || '[]') })) });
   }
   if (path === '/api/desk/spa') {
     const date = DAY.test(url.searchParams.get('date') || body.date || '') ? (url.searchParams.get('date') || body.date) : jmParts().date;
@@ -1295,7 +1350,7 @@ async function morningList(env) {
   await formspark(env, env.FS_SUMMARY, `Day Pass today: ${people} ${people === 1 ? 'person' : 'people'}`, {
     date: prettyDate(today), people: `${people} of ${S.limit}`, bookings: r.results.length,
     list: lines.length ? lines.join('\n') : 'No Day Pass bookings today.',
-    ...(tables.length ? { dinner: `${t.results[0].venue}\n${tables.join('\n')}` } : {}), ...(w.n ? { requests_to_answer: w.n } : {}), desk: deskUrl(env),
+    ...(tables.length ? { dinner: `${t.results[0].venue}\n${tables.join('\n')}` } : {}), ...(w.n ? { requests_to_answer: w.n } : {}), ...reportLines(await roomReport(env, addDays(today, -1))), desk: deskUrl(env),
   });
 }
 async function purge(env) {

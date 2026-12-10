@@ -132,9 +132,9 @@ CREATE TABLE IF NOT EXISTS requests (
   when_text      TEXT,
   guests         TEXT,
   data           TEXT,                         -- every field of the form, JSON
-  status         TEXT NOT NULL DEFAULT 'new',  -- new | replied | held | confirmed | declined | quiet
+  status         TEXT NOT NULL DEFAULT 'new',  -- new | replied | held | confirmed | declined | quiet | closed
   note           TEXT,                         -- the team's note
-  channel        TEXT NOT NULL DEFAULT 'website',  -- website | desk
+  channel        TEXT NOT NULL DEFAULT 'website',  -- website | desk | import
   is_test        INTEGER NOT NULL DEFAULT 0,
   received_at    TEXT NOT NULL,
   first_reply_at TEXT,

@@ -1,11 +1,13 @@
-// FootePrints booking service: Day Pass now, Gatsby's tables next.
+// FootePrints booking service: Day Pass, tables at Gatsby's and the FootePrints Online Desk.
 // One Worker in the hotel's Cloudflare account, with a D1 database (binding DB) and the pages in /public.
 //
 // Guest:  /daypass/          booking page        -> POST /api/daypass/book
+//         /table/            table at Gatsby's    -> GET /api/table/calendar, /day, POST /api/table/book, /group (6 or more)
 //         /manage/?c=&t=     the guest's booking  -> GET /api/booking, POST /api/booking/cancel, /move
-// Desk:   /desk/             front desk screen (password in the secret DESK_PASSWORD)
-// Emails: three Formspark forms (vars FS_BOOKING, FS_REMINDER, FS_SUMMARY). Formspark emails the guest
-//         (autoresponder, template in emails/daypass.html) and notifies the hotel inbox.
+// Desk:   /desk/             FootePrints Online Desk (password in the secret DESK_PASSWORD)
+// Hooks:  /api/hook/<hook_secret>/<kind>  requests from the website forms (Formspark webhook), kind = rooms, celebrations, retreats, spa, group
+// Emails: Formspark forms (vars FS_BOOKING, FS_REMINDER, FS_TABLE, FS_SUMMARY). Formspark emails the guest
+//         (autoresponder, templates in emails/) and notifies the hotel inbox.
 // Cron:   23:00 UTC = 6 PM Jamaica  reminders for tomorrow
 //         12:00 UTC = 7 AM Jamaica  today's list to the hotel
 //         09:00 UTC on the 1st      remove guest details older than 12 months
@@ -38,8 +40,8 @@ function annualClosure(date) {           // 24 December – 1 January, every yea
 }
 function clean(s, max = 200) { return String(s == null ? '' : s).replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, max); }
 function int(v, lo, hi) { const n = Math.floor(Number(v)); return Number.isFinite(n) && n >= lo && n <= hi ? n : null; }
-function randomCode() {
-  const b = crypto.getRandomValues(new Uint8Array(5)); let s = 'DP-';
+function randomCode(prefix) {
+  const b = crypto.getRandomValues(new Uint8Array(5)); let s = prefix;
   for (const x of b) s += ALPHABET[x % ALPHABET.length]; return s;
 }
 function randomToken() {
@@ -63,6 +65,11 @@ async function settings(env) {
     adult: +s.daypass_price_adult || 30, child: +s.daypass_price_child || 20,
     cancelMin: +s.daypass_cancel_min || 60, sameDayUntil: s.daypass_sameday_until || '15:00',
     horizon: +s.daypass_horizon_days || 120,
+    table: {
+      limit: +s.table_limit || 20, slotLimit: +s.table_slot_limit || 20, max: +s.table_max || 5, first: s.table_first || '18:00', last: s.table_last || '21:00', step: +s.table_step || 30,
+      lead: +s.table_lead_min || 60, cancelMin: +s.table_cancel_min || 120, stay: +s.table_stay_min || 120, horizon: +s.table_horizon_days || 120,
+      plan: JSON.parse(s.table_plan || '[]'), planLive: s.table_plan_live === '1',
+    },
   };
 }
 function totalDue(b, S) { return b.adults * S.adult + b.children * S.child; }
@@ -77,8 +84,9 @@ function bookable(date, S, closed) {
   if (annualClosure(date) || closed) return 'closed';
   return null;
 }
-// Guest may cancel or move until cancelMin minutes before 9 AM on the day.
+// Guest may cancel or move until cancelMin minutes before 9 AM on the day (Day Pass) or before the table's time.
 function canChange(b, S) {
+  if (b.product === 'table') return b.status === 'confirmed' && Date.now() < slotTime(b.date, b.slot) - S.table.cancelMin * 60e3;
   const cut = Date.parse(b.date + 'T09:00:00Z') - JM - S.cancelMin * 60e3;
   return b.status === 'confirmed' && Date.now() < cut;
 }
@@ -89,13 +97,13 @@ async function log(env, booking, action, who, detail) {
 
 // ---------- emails through Formspark ----------
 // Returns true when Formspark accepted it. A failure never breaks a booking: it is written to the log table.
-async function formspark(env, formId, subject, data, booking) {
+async function formspark(env, formId, subject, data, booking, from = 'Day Pass booking') {
   let why = 'no form id';
   if (formId) {
     try {
       const r = await fetch('https://submit-form.com/' + formId, {
         method: 'POST', headers: { 'content-type': 'application/json', accept: 'application/json' }, signal: AbortSignal.timeout(8000),
-        body: JSON.stringify({ ...data, _email: { subject, from: 'Day Pass booking', template: { title: subject } } }),
+        body: JSON.stringify({ ...data, _email: { subject, from, template: { title: subject } } }),
       });
       if (r.ok) return true;
       why = r.status + ' ' + (await r.text()).slice(0, 200);
@@ -139,7 +147,7 @@ WHERE NOT EXISTS (SELECT 1 FROM closures WHERE product = 'daypass' AND date = ?4
 
 async function insertBooking(env, S, b, override) {
   for (let attempt = 0; attempt < 4; attempt++) {
-    const code = randomCode(), token = randomToken();
+    const code = randomCode('DP-'), token = randomToken();
     const r = await env.DB.prepare(INSERT_SQL).bind(
       code, token, b.idem || null, b.date, b.adults, b.children, b.infants, b.guests, b.name, b.email || null,
       b.phone || null, b.heard || null, b.notes || null, b.channel, b.source || null, b.is_test, nowIso(),
@@ -194,15 +202,17 @@ async function calendar(env, url) {
     200, { 'cache-control': 'no-store' });
 }
 
+async function humanOk(env, body) {                      // Turnstile, when its secret is set
+  if (!env.TURNSTILE_SECRET) return true;
+  const v = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
+    method: 'POST', body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: body.ts || '' }),
+  }).then(r => r.json()).catch(() => ({}));
+  return !!v.success;
+}
 async function book(env, request) {
   let body; try { body = await request.json(); } catch (e) { return bad('format'); }
   if (body.website) return json({ ok: true, code: 'DP-OK' });              // honeypot: bots fill it, people don't see it
-  if (env.TURNSTILE_SECRET) {
-    const v = await fetch('https://challenges.cloudflare.com/turnstile/v0/siteverify', {
-      method: 'POST', body: new URLSearchParams({ secret: env.TURNSTILE_SECRET, response: body.ts || '' }),
-    }).then(r => r.json()).catch(() => ({}));
-    if (!v.success) return bad('check');
-  }
+  if (!await humanOk(env, body)) return bad('check');
   const S = await settings(env);
   const date = clean(body.date, 10);
   const closed = await env.DB.prepare(`SELECT 1 FROM closures WHERE product = 'daypass' AND date = ?`).bind(date).first();
@@ -244,6 +254,8 @@ async function findByToken(env, url, body) {
   return b && b.token === t && !b.purged_at ? b : null;
 }
 function publicView(b, S) {
+  if (b.product === 'table') return { product: 'table', code: b.code, date: b.date, slot: b.slot, time: to12(b.slot), name: b.name, guests: guestsWord(b.guests), people: b.guests,
+    venue: b.venue, area: areaText(b.area), table: b.table_no, status: b.status, canChange: canChange(b, S), cancelMin: S.table.cancelMin };
   return { code: b.code, date: b.date, pretty: prettyDate(b.date), name: b.name, guests: guestsText(b),
     adults: b.adults, children: b.children, infants: b.infants,
     due: totalDue(b, S), status: b.status, canChange: canChange(b, S), cancelMin: S.cancelMin };
@@ -260,7 +272,8 @@ async function guestCancel(env, request, url) {
   await env.DB.prepare(`UPDATE bookings SET status = 'cancelled', cancelled_at = ?, cancelled_by = 'guest', updated_at = ? WHERE id = ?`)
     .bind(nowIso(), nowIso(), b.id).run();
   await log(env, b.id, 'cancelled', 'guest');
-  const emailed = await sendBooking(env, b, S, 'Day Pass cancelled', { cancelled: 'By the guest' });
+  const gone = { cancelled: 'By the guest' };
+  const emailed = b.product === 'table' ? await sendTable(env, b, 'Table cancelled', gone) : await sendBooking(env, b, S, 'Day Pass cancelled', gone);
   return json({ ok: true, emailed });
 }
 async function guestMove(env, request, url) {
@@ -268,6 +281,7 @@ async function guestMove(env, request, url) {
   const S = await settings(env); const b = await findByToken(env, url, body);
   if (!b) return bad('not_found', 404);
   if (!canChange(b, S)) return bad('too_late');
+  if (b.product === 'table') return moveTable(env, S, b, body);
   const date = clean(body.date, 10);
   if (date === b.date) return bad('same_date');
   const closed = await env.DB.prepare(`SELECT 1 FROM closures WHERE product = 'daypass' AND date = ?`).bind(date).first();
@@ -283,6 +297,410 @@ async function guestMove(env, request, url) {
   const moved = { ...b, date };
   const emailed = await sendBooking(env, moved, S, 'Day Pass moved', { moved: 'Yes', previous_date: prettyDate(b.date) });
   return json({ ok: true, emailed, booking: publicView(moved, S) });
+}
+
+// ---------- tables at Gatsby's ----------
+const GATSBYS = 'Gatsby’s Restaurant';
+const OCCASIONS = ['Birthday', 'Anniversary', 'Honeymoon', 'Proposal', 'Just dinner', 'Other'];
+const toMin = hm => +hm.slice(0, 2) * 60 + +hm.slice(3, 5);
+const toHm = m => String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+const to12 = hm => { const h = +hm.slice(0, 2), m = hm.slice(3, 5); return (h % 12 || 12) + (m !== '00' ? ':' + m : '') + (h < 12 ? ' AM' : ' PM'); };
+const guestsWord = n => n + (n === 1 ? ' guest' : ' guests');
+const areaText = a => (a === 'inside' ? 'Inside' : a === 'outside' ? 'Outside' : '');
+const HM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// What kind of evening a date is: a rule for that date, a rule for the weekday, or Gatsby's as usual.
+async function eveningRules(env) {
+  const { results } = await env.DB.prepare('SELECT * FROM evenings').all();
+  const m = {}; for (const r of results) m[r.key] = r; return m;
+}
+function evening(rules, date, T) {
+  const r = rules[date] || rules['dow' + new Date(date + 'T12:00:00Z').getUTCDay()];
+  const first = (r && r.first) || T.first, last = (r && r.last) || T.last, slots = [];
+  for (let m = toMin(first); m <= toMin(last); m += T.step) slots.push(toHm(m));
+  return { venue: r ? r.venue : GATSBYS, title: r ? r.title : null, note: r ? r.note : null, cap: (r && r.cap) || T.limit, slots,
+    areas: !r || r.venue === GATSBYS };                  // inside / outside is a choice at Gatsby's only
+}
+function tableDateWhy(date, T, closed) {
+  const today = jmParts().date;
+  if (!DAY.test(date)) return 'date';
+  if (date < today) return 'past';
+  if (date > addDays(today, T.horizon)) return 'too_far';
+  return closed ? 'closed' : null;
+}
+const slotTime = (date, slot) => Date.parse(date + 'T' + slot + ':00Z') - JM;      // Jamaica time -> ms
+const slotOpen = (date, slot, T) => Date.now() < slotTime(date, slot) - T.lead * 60e3;
+
+async function tableDay(env, S, date, ignoreId) {
+  const T = S.table;
+  const [rules, taken, closed] = await Promise.all([
+    eveningRules(env),
+    env.DB.prepare(`SELECT slot, table_no, guests FROM bookings WHERE product = 'table' AND date = ? AND status IN ('confirmed', 'arrived') AND id != ?`).bind(date, ignoreId || 0).all(),
+    env.DB.prepare(`SELECT reason FROM closures WHERE product = 'table' AND date = ?`).bind(date).first(),
+  ]);
+  const e = evening(rules, date, T), why = tableDateWhy(date, T, !!closed);
+  const total = taken.results.reduce((n, b) => n + b.guests, 0), at = {};
+  for (const b of taken.results) at[b.slot] = (at[b.slot] || 0) + b.guests;
+  const slots = e.slots.map(t => {
+    const left = Math.max(0, Math.min(e.cap - total, T.slotLimit - (at[t] || 0)));
+    return { t, label: to12(t), left, open: !why && left > 0 && slotOpen(date, t, T) };
+  });
+  return { ...e, date, why, closed: closed ? closed.reason || 'Closed' : null, booked: total, slots,
+    busy: taken.results.filter(b => b.table_no).map(b => ({ table: b.table_no, slot: b.slot })) };
+}
+async function tableCalendar(env, url) {
+  const S = await settings(env), T = S.table, today = jmParts().date;
+  const from = DAY.test(url.searchParams.get('from') || '') ? url.searchParams.get('from') : today;
+  const days = Math.min(62, Math.max(1, +url.searchParams.get('days') || 42)), to = addDays(from, days - 1);
+  const [rules, taken, closed] = await Promise.all([
+    eveningRules(env),
+    env.DB.prepare(`SELECT date, SUM(guests) AS n FROM bookings WHERE product = 'table' AND date BETWEEN ? AND ? AND status IN ('confirmed', 'arrived') GROUP BY date`).bind(from, to).all(),
+    env.DB.prepare(`SELECT date FROM closures WHERE product = 'table' AND date BETWEEN ? AND ?`).bind(from, to).all(),
+  ]);
+  const n = {}; for (const r of taken.results) n[r.date] = r.n;
+  const c = new Set(closed.results.map(r => r.date)), out = [];
+  for (let i = 0; i < days; i++) {
+    const d = addDays(from, i), e = evening(rules, d, T), left = Math.max(0, e.cap - (n[d] || 0));
+    let why = tableDateWhy(d, T, c.has(d));
+    if (!why && !e.slots.some(t => slotOpen(d, t, T))) why = 'too_late';
+    out.push({ date: d, open: !why && left > 0, left: why ? 0 : left, special: e.title || undefined });
+  }
+  return json({ ok: true, today, max: T.max, horizon: T.horizon, cancelMin: T.cancelMin, days: out });
+}
+async function tableSlots(env, url) {
+  const date = url.searchParams.get('date') || ''; if (!DAY.test(date)) return bad('date');
+  const S = await settings(env), d = await tableDay(env, S, date);
+  const plan = S.table.planLive && d.areas ? S.table.plan : [];
+  return json({ ok: true, date, why: d.why, venue: d.venue, title: d.title, note: d.note, areas: d.areas, slots: d.slots,
+    plan, busy: plan.length ? d.busy : [], stay: S.table.stay });
+}
+
+// The same idea as the Day Pass: one statement checks closed day, evening, time and table, then inserts.
+const FREE_TABLE = `(?T IS NULL OR NOT EXISTS (SELECT 1 FROM bookings t WHERE t.product = 'table' AND t.date = ?D AND t.table_no = ?T AND t.id != ?I
+    AND t.status IN ('confirmed', 'arrived')
+    AND ABS(CAST(substr(t.slot, 1, 2) AS INTEGER) * 60 + CAST(substr(t.slot, 4, 2) AS INTEGER) - ?M) < ?S))`;
+const put = (sql, map) => sql.replace(/\?([A-Z])\b/g, (x, k) => map[k] || x);
+const TABLE_SQL = `
+INSERT OR IGNORE INTO bookings
+  (code, token, idem, product, date, slot, adults, guests, name, email, phone, heard, notes, status, channel, source, is_test, created_at, venue, area, table_no, occasion)
+SELECT ?1, ?2, ?3, 'table', ?4, ?5, ?6, ?6, ?7, ?8, ?9, ?10, ?11, 'confirmed', ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19
+WHERE ?20 = 1 OR (NOT EXISTS (SELECT 1 FROM closures WHERE product = 'table' AND date = ?4)
+  AND (SELECT COALESCE(SUM(guests), 0) FROM bookings WHERE product = 'table' AND date = ?4 AND status IN ('confirmed', 'arrived')) + ?6 <= ?21
+  AND (SELECT COALESCE(SUM(guests), 0) FROM bookings WHERE product = 'table' AND date = ?4 AND slot = ?5 AND status IN ('confirmed', 'arrived')) + ?6 <= ?22
+  AND ${put(FREE_TABLE, { T: '?18', D: '?4', I: '0', M: '?23', S: '?24' })})`;
+
+async function insertTable(env, S, b, cap, override) {
+  for (let attempt = 0; attempt < 4; attempt++) {
+    const code = randomCode('GT-'), token = randomToken();
+    const r = await env.DB.prepare(TABLE_SQL).bind(code, token, b.idem || null, b.date, b.slot, b.guests, b.name, b.email || null, b.phone || null,
+      b.heard || null, b.notes || null, b.channel, b.source || null, b.is_test, nowIso(), b.venue, b.area || null, b.table_no || null, b.occasion || null,
+      override ? 1 : 0, cap, S.table.slotLimit, toMin(b.slot), S.table.stay).run();
+    if (r.meta.changes === 1) return { ...b, product: 'table', adults: b.guests, children: 0, infants: 0, code, token, status: 'confirmed', id: r.meta.last_row_id };
+    if (b.idem) {
+      const prev = await env.DB.prepare('SELECT * FROM bookings WHERE idem = ?').bind(b.idem).first();
+      if (prev) return { ...prev, repeat: true };
+    }
+    if (!await env.DB.prepare('SELECT 1 FROM bookings WHERE code = ?').bind(code).first()) return null;
+  }
+  return null;
+}
+async function whyNoTable(env, S, b) {
+  const d = await tableDay(env, S, b.date, b.id);
+  if (d.why) return bad(d.why, 409);
+  const s = d.slots.find(x => x.t === b.slot);
+  if (b.table_no && s && s.left >= b.guests) return bad('table_taken', 409);
+  return bad(d.cap - d.booked < b.guests ? 'evening_full' : 'slot_full', 409, { left: s ? s.left : 0 });
+}
+
+function readGuest(body) {
+  const name = clean(body.name, 80), email = clean(body.email, 120).toLowerCase(), phone = clean(body.phone, 40);
+  if (name.length < 2) return { error: 'name' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return { error: 'email' };
+  if (phone.replace(/\D/g, '').length < 7) return { error: 'phone' };
+  return { name, email, phone, is_test: /\btest\b/i.test(name) ? 1 : 0 };
+}
+function readSource(body) {
+  const src = {}; for (const k of ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content']) if (body[k]) src[k] = clean(body[k], 60);
+  return Object.keys(src).length ? JSON.stringify(src) : null;
+}
+async function bookTable(env, request) {
+  let body; try { body = await request.json(); } catch (e) { return bad('format'); }
+  if (body.website) return json({ ok: true, code: 'GT-OK' });
+  if (!await humanOk(env, body)) return bad('check');
+  const S = await settings(env), T = S.table;
+  const date = clean(body.date, 10), slot = clean(body.slot, 5);
+  if (!DAY.test(date)) return bad('date');
+  const guests = int(body.guests, 1, 60); if (!guests) return bad('party');
+  if (guests > T.max) return bad('group');
+  const d = await tableDay(env, S, date); if (d.why) return bad(d.why);
+  if (!d.slots.some(s => s.t === slot)) return bad('slot');
+  if (!slotOpen(date, slot, T)) return bad('too_late');
+  const g = readGuest(body); if (g.error) return bad(g.error);
+  const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM bookings WHERE email = ? AND created_at > ?').bind(g.email, new Date(Date.now() - 864e5).toISOString()).first();
+  if (recent.n >= 5) return bad('too_many_today');
+  let area = d.areas && ['inside', 'outside'].includes(body.area) ? body.area : null, table_no = null;
+  if (body.table && T.planLive && d.areas) {
+    const t = T.plan.find(x => x.id === body.table); if (!t) return bad('table_taken');
+    if (t.seats < guests) return bad('table_small');
+    table_no = t.id; area = t.area;
+  }
+  const b = { ...g, date, slot, guests, venue: d.venue, area, table_no, channel: 'online', source: readSource(body), idem: clean(body.idem, 64) || null,
+    heard: HEARD.includes(body.heard) ? body.heard : null, occasion: OCCASIONS.includes(body.occasion) ? body.occasion : null, notes: clean(body.notes, 500) || null };
+  const saved = await insertTable(env, S, b, d.cap, false);
+  if (!saved) return whyNoTable(env, S, b);
+  let emailed = true;
+  if (!saved.repeat) {
+    await log(env, saved.id, 'booked', 'guest', { guests });
+    emailed = await sendTable(env, saved, 'New table', {});
+  }
+  return json({ ok: true, emailed, code: saved.code, manage: manageLink(env, saved), date: saved.date, time: to12(saved.slot), guests: guestsWord(saved.guests),
+    venue: saved.venue, area: areaText(saved.area), table: saved.table_no });
+}
+
+// One email about a table. extra: { moved, previous } | { cancelled } | { reminder } | {}
+function sendTable(env, b, subject, extra) {
+  const when = prettyDate(b.date) + ', ' + to12(b.slot);
+  return formspark(env, env.FS_TABLE, `${subject}: ${b.name}, ${when}, ${guestsWord(b.guests)}`, {
+    update: extra.cancelled ? 'Your table is cancelled' : extra.reminder ? 'See you tomorrow at ' + to12(b.slot) : (extra.moved ? 'Your table has a new time: ' : 'Your table is booked: ') + when,
+    booking: b.code, name: b.name, first_name: b.name.split(/\s+/)[0], email: b.email, phone: b.phone || '',
+    date: prettyDate(b.date).replace(/ (\d+), (\d{4})$/, ' $1, $2'), time: to12(b.slot).replace(' ', ' '), guests: guestsWord(b.guests), where: b.venue,
+    ...(b.area ? { seating: areaText(b.area) } : {}), ...(b.table_no ? { table: b.table_no } : {}), ...(b.venue === GATSBYS ? { gatsbys: 'Yes' } : {}),
+    occasion: b.occasion || '', notes: b.notes || '', heard: b.heard || '', manage: manageLink(env, b), book_again: (env.PUBLIC_URL || '') + '/table/', ...extra,
+  }, b.id, 'Table booking');
+}
+
+async function moveTable(env, S, b, body) {
+  const T = S.table, date = clean(body.date, 10), slot = clean(body.slot, 5);
+  if (!DAY.test(date) || !HM.test(slot)) return bad('slot');
+  if (date === b.date && slot === b.slot) return bad('same_date');
+  const d = await tableDay(env, S, date, b.id); if (d.why) return bad(d.why);
+  if (!d.slots.some(s => s.t === slot)) return bad('slot');
+  if (!slotOpen(date, slot, T)) return bad('too_late_slot');
+  const area = d.areas ? b.area : null;
+  // The table itself is chosen again by the desk after a move.
+  const r = await env.DB.prepare(`UPDATE bookings SET date = ?1, slot = ?2, venue = ?3, area = ?4, table_no = NULL, updated_at = ?5, reminder_at = NULL
+    WHERE id = ?6 AND status = 'confirmed' AND NOT EXISTS (SELECT 1 FROM closures WHERE product = 'table' AND date = ?1)
+      AND (SELECT COALESCE(SUM(guests), 0) FROM bookings WHERE product = 'table' AND date = ?1 AND status IN ('confirmed', 'arrived') AND id != ?6) + ?7 <= ?8
+      AND (SELECT COALESCE(SUM(guests), 0) FROM bookings WHERE product = 'table' AND date = ?1 AND slot = ?2 AND status IN ('confirmed', 'arrived') AND id != ?6) + ?7 <= ?9`)
+    .bind(date, slot, d.venue, area, nowIso(), b.id, b.guests, d.cap, T.slotLimit).run();
+  if (r.meta.changes !== 1) return whyNoTable(env, S, { ...b, date, slot, table_no: null });
+  await log(env, b.id, 'moved', 'guest', { from: b.date + ' ' + b.slot, to: date + ' ' + slot });
+  const moved = { ...b, date, slot, venue: d.venue, area, table_no: null };
+  const emailed = await sendTable(env, moved, 'Table moved', { moved: 'Yes', previous: prettyDate(b.date) + ', ' + to12(b.slot) });
+  return json({ ok: true, emailed, booking: publicView(moved, S) });
+}
+
+// ---------- requests: website forms (Formspark webhook), group tables, phone and WhatsApp ----------
+const KINDS = ['rooms', 'celebrations', 'retreats', 'spa', 'group'];
+const REQ_STATUS = ['new', 'replied', 'held', 'confirmed', 'declined', 'quiet'];
+function readFields(data) {                              // the forms use readable field names: find the useful ones
+  const low = {}; for (const k of Object.keys(data)) low[k.toLowerCase()] = data[k];
+  const pick = (...keys) => { for (const k of keys) { const v = clean(low[k], 160); if (v && v !== '-' && v !== 'Not set') return v; } return null; };
+  const inn = pick('check-in'), outt = pick('check-out'), time = pick('time', 'time window');
+  let when = inn ? inn + (outt ? ' – ' + outt : '') : pick('preferred date', 'date', 'dates', 'when');
+  if (when && time) when += ', ' + time;
+  const org = pick('company', 'brand / community'), about = pick('room', 'treatments', 'celebrating', 'trip', 'event', 'occasion');
+  return { name: (pick('name', 'full name') || 'No name given').slice(0, 80), email: (pick('email') || '').toLowerCase() || null, phone: pick('phone / whatsapp', 'phone', 'whatsapp'),
+    when_text: when, about: [org, about].filter(Boolean).join(' · ') || null, guests: pick('guests', 'group size', 'guest') };
+}
+async function addRequest(env, kind, data, o) {
+  const f = readFields(data), small = {};
+  for (const k of Object.keys(data).slice(0, 40)) if (k[0] !== '_' && k !== 'botcheck') small[clean(k, 60)] = clean(typeof data[k] === 'object' ? JSON.stringify(data[k]) : data[k], 1500);
+  const r = await env.DB.prepare(`INSERT OR IGNORE INTO requests (ext, kind, name, email, phone, about, when_text, guests, data, channel, is_test, received_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(o.ext || null, kind, f.name, f.email, f.phone, f.about, f.when_text, f.guests, JSON.stringify(small),
+    o.channel || 'website', /\btest\b/i.test(f.name) ? 1 : 0, nowIso()).run();
+  if (r.meta.changes !== 1) return null;                 // already here: a retry
+  const id = r.meta.last_row_id;
+  await env.DB.prepare('INSERT INTO request_log (request, at, who, action) VALUES (?, ?, ?, ?)').bind(id, nowIso(), o.who || 'website', 'received').run();
+  return id;
+}
+async function hook(env, request, path) {                // /api/hook/<secret>/<kind>
+  const [, , , secret, kind] = path.split('/');
+  const real = await env.DB.prepare(`SELECT value FROM settings WHERE key = 'hook_secret'`).first();
+  if (!real || real.value.length < 30 || secret !== real.value || !KINDS.includes(kind)) return bad('not_found', 404);
+  const raw = await request.text(); if (raw.length > 60000) return bad('too_big', 413);
+  let data; try { data = JSON.parse(raw); } catch (e) { return bad('format'); }
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return bad('format');
+  await addRequest(env, kind, data, { ext: clean(request.headers.get('formspark-submission-id'), 80) || null });
+  return json({ ok: true });
+}
+async function groupTable(env, request) {                // 6 or more: a request, not a booking
+  let body; try { body = await request.json(); } catch (e) { return bad('format'); }
+  if (body.website) return json({ ok: true });
+  if (!await humanOk(env, body)) return bad('check');
+  const S = await settings(env), date = clean(body.date, 10), slot = clean(body.slot, 5), guests = int(body.guests, S.table.max + 1, 100);
+  if (!guests) return bad('party');
+  const d = DAY.test(date) ? await tableDay(env, S, date) : { why: 'date' }; if (d.why) return bad(d.why);
+  if (!d.slots.some(s => s.t === slot)) return bad('slot');
+  if (!slotOpen(date, slot, S.table)) return bad('too_late');
+  const g = readGuest(body); if (g.error) return bad(g.error);
+  const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM requests WHERE email = ? AND received_at > ?').bind(g.email, new Date(Date.now() - 864e5).toISOString()).first();
+  if (recent.n >= 5) return bad('too_many_today');
+  const area = d.areas ? areaText(body.area) : '', occasion = OCCASIONS.includes(body.occasion) ? body.occasion : '', notes = clean(body.notes, 500);
+  const id = await addRequest(env, 'group', { Date: prettyDate(date), Time: to12(slot), Guests: String(guests), Where: d.venue, Seating: area || 'No preference', Occasion: occasion || '-', Notes: notes || '-',
+    Deposit: 'US$100, non-refundable (the guest has seen this)', Name: g.name, email: g.email, 'Phone / WhatsApp': g.phone }, { ext: clean(body.idem, 64) ? 'web-' + clean(body.idem, 64) : null });
+  let emailed = true;
+  if (id) emailed = await formspark(env, env.FS_TABLE, `Group table request: ${g.name}, ${prettyDate(date)}, ${to12(slot)}, ${guestsWord(guests)}`, {
+    update: 'We have your group table request: ' + prettyDate(date), name: g.name, first_name: g.name.split(/\s+/)[0], email: g.email, phone: g.phone,
+    date: prettyDate(date).replace(/ (\d+), (\d{4})$/, ' $1, $2'), time: to12(slot).replace(' ', ' '), guests: guestsWord(guests), where: d.venue, ...(area ? { seating: area } : {}),
+    occasion, notes, group: 'Yes', desk: (env.PUBLIC_URL || '') + '/desk/#gatsbys' }, null, 'Table booking');
+  return json({ ok: true, emailed });
+}
+
+// ---------- Online Desk: home, tables, requests ----------
+const REQ_COLS = 'id, kind, name, email, phone, about, when_text, guests, status, note, channel, is_test, received_at, first_reply_at, updated_at, updated_by';
+async function deskHome(env, S) {
+  const today = jmParts().date, tomorrow = addDays(today, 1), month = today.slice(0, 7);
+  const monthStart = new Date(Date.parse(month + '-01T00:00:00Z') - JM).toISOString();
+  const [rows, closed, rules, waiting, counts, stats] = await Promise.all([
+    env.DB.prepare(`SELECT product, date, slot, name, guests, status, is_test FROM bookings WHERE date IN (?, ?) AND status IN ('confirmed', 'arrived') ORDER BY slot, name`).bind(today, tomorrow).all(),
+    env.DB.prepare('SELECT product, date, reason FROM closures WHERE date IN (?, ?)').bind(today, tomorrow).all(),
+    eveningRules(env),
+    env.DB.prepare(`SELECT ${REQ_COLS} FROM requests WHERE status = 'new' AND purged_at IS NULL ORDER BY received_at LIMIT 40`).all(),
+    env.DB.prepare(`SELECT kind, COUNT(*) AS n FROM requests WHERE status = 'new' AND purged_at IS NULL GROUP BY kind`).all(),
+    env.DB.prepare('SELECT kind, status, received_at, first_reply_at FROM requests WHERE received_at >= ? AND is_test = 0').bind(monthStart).all(),
+  ]);
+  const day = date => {
+    const of = p => {
+      const list = rows.results.filter(b => b.product === p && b.date === date), c = closed.results.find(x => x.product === p && x.date === date);
+      return { people: list.reduce((n, b) => n + b.guests, 0), bookings: list.length, arrived: list.filter(b => b.status === 'arrived').reduce((n, b) => n + b.guests, 0),
+        closed: p === 'daypass' && annualClosure(date) ? '24 December – 1 January' : c ? c.reason || 'Closed' : null,
+        list: list.slice(0, 6).map(b => ({ name: b.name, guests: b.guests, time: b.slot ? to12(b.slot) : null, test: b.is_test })) };
+    };
+    const e = evening(rules, date, S.table);
+    return { date, pretty: prettyDate(date), daypass: of('daypass'), table: { ...of('table'), venue: e.venue, title: e.title } };
+  };
+  const n = {}; for (const k of KINDS) n[k] = 0; for (const r of counts.results) n[r.kind] = r.n;
+  const month_ = KINDS.map(kind => {
+    const l = stats.results.filter(r => r.kind === kind), t = l.filter(r => r.first_reply_at).map(r => (Date.parse(r.first_reply_at) - Date.parse(r.received_at)) / 36e5).sort((a, b) => a - b);
+    return { kind, received: l.length, answered: t.length, confirmed: l.filter(r => r.status === 'confirmed').length, declined: l.filter(r => r.status === 'declined').length,
+      reply_hours: t.length ? Math.round((t.length % 2 ? t[(t.length - 1) / 2] : (t[t.length / 2 - 1] + t[t.length / 2]) / 2) * 10) / 10 : null };
+  });
+  return json({ ok: true, today: day(today), tomorrow: day(tomorrow), waiting: waiting.results, counts: n, month: month_, limit: S.limit });
+}
+async function deskTables(env, S, url) {
+  const date = DAY.test(url.searchParams.get('date') || '') ? url.searchParams.get('date') : jmParts().date;
+  const [d, list] = await Promise.all([tableDay(env, S, date),
+    env.DB.prepare(`SELECT * FROM bookings WHERE product = 'table' AND date = ? ORDER BY status = 'cancelled', slot, created_at`).bind(date).all()]);
+  return json({ ok: true, date, pretty: prettyDate(date), venue: d.venue, title: d.title, note: d.note, areas: d.areas, limit: d.cap, booked: d.booked, closed: d.closed, plan: S.table.plan, slots: d.slots,
+    arrived: list.results.filter(b => b.status === 'arrived').reduce((n, b) => n + b.guests, 0),
+    bookings: list.results.map(b => ({ ...b, token: undefined, idem: undefined, time: to12(b.slot), guestsText: guestsWord(b.guests), areaText: areaText(b.area) })) });
+}
+function readPlan(list) {                                // [{id, seats, area, shape, x, y}], x and y in % of the drawing
+  if (!Array.isArray(list) || list.length > 80) return null;
+  const seen = new Set(), out = [];
+  for (const t of list) {
+    const id = clean(t.id, 12), seats = int(t.seats, 1, 20), x = Number(t.x), y = Number(t.y);
+    if (!id || seen.has(id) || !seats || !(x >= 0 && x <= 100) || !(y >= 0 && y <= 100)) return null;
+    seen.add(id); out.push({ id, seats, area: t.area === 'outside' ? 'outside' : 'inside', shape: t.shape === 'round' ? 'round' : 'square', x: Math.round(x * 10) / 10, y: Math.round(y * 10) / 10 });
+  }
+  return out;
+}
+const setSetting = (env, key, value) => env.DB.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').bind(key, String(value));
+
+async function deskMore(env, request, url, path, S, method, body, who) {
+  const T = S.table;
+  if (path === '/api/desk/home') return deskHome(env, S);
+  if (path === '/api/desk/tables') return deskTables(env, S, url);
+  if (path === '/api/desk/tables/add' && method === 'POST') {
+    const date = clean(body.date, 10), slot = clean(body.slot, 5), guests = int(body.guests, 1, 100), name = clean(body.name, 80);
+    if (!DAY.test(date)) return bad('date'); if (!HM.test(slot)) return bad('slot'); if (!guests) return bad('party'); if (name.length < 2) return bad('name');
+    const d = await tableDay(env, S, date), email = clean(body.email, 120).toLowerCase();
+    const b = { date, slot, guests, name, email: email || null, phone: clean(body.phone, 40) || null, notes: clean(body.notes, 500) || null, venue: d.venue,
+      area: d.areas && ['inside', 'outside'].includes(body.area) ? body.area : null, table_no: clean(body.table, 12) || null, channel: 'desk', is_test: /\btest\b/i.test(name) ? 1 : 0, idem: clean(body.idem, 64) || null };
+    const saved = await insertTable(env, S, b, d.cap, !!body.override);
+    if (!saved) return whyNoTable(env, S, b);
+    if (!saved.repeat) {
+      await log(env, saved.id, 'booked', who, { guests, override: !!body.override });
+      if (saved.email && body.notify) await sendTable(env, saved, 'New table', {});
+    }
+    return json({ ok: true, code: saved.code });
+  }
+  if (path === '/api/desk/tables/assign' && method === 'POST') {
+    const id = int(body.id, 1, 1e9), table = clean(body.table, 12) || null;
+    const b = id && await env.DB.prepare(`SELECT * FROM bookings WHERE id = ? AND product = 'table'`).bind(id).first(); if (!b) return bad('not_found', 404);
+    const r = await env.DB.prepare(`UPDATE bookings SET table_no = ?1, updated_at = ?2 WHERE id = ?3 AND ${put(FREE_TABLE, { T: '?1', D: '?4', I: '?3', M: '?5', S: '?6' })}`)
+      .bind(table, nowIso(), id, b.date, toMin(b.slot), T.stay).run();
+    if (r.meta.changes !== 1) return bad('table_taken', 409);
+    await log(env, id, 'table', who, { table }); return json({ ok: true });
+  }
+  if (path === '/api/desk/tables/settings' && method === 'POST') {
+    const limit = int(body.limit, 1, 300), slotLimit = int(body.slotLimit, 1, 300), max = int(body.max, 1, 20); if (!limit || !slotLimit || !max) return bad('format');
+    await env.DB.batch([setSetting(env, 'table_limit', limit), setSetting(env, 'table_slot_limit', slotLimit), setSetting(env, 'table_max', max)]);
+    await log(env, null, 'table_settings', who, { limit, slotLimit, max }); return json({ ok: true });
+  }
+  if (path === '/api/desk/plan' && method === 'POST') {
+    const plan = readPlan(body.plan); if (!plan) return bad('format');
+    const live = body.live && plan.length ? 1 : 0;
+    await env.DB.batch([setSetting(env, 'table_plan', JSON.stringify(plan)), setSetting(env, 'table_plan_live', live)]);
+    await log(env, null, 'plan', who, { tables: plan.length, live }); return json({ ok: true, live });
+  }
+  if (path === '/api/desk/evenings') {
+    if (method === 'POST') {
+      const key = clean(body.key, 10); if (!DAY.test(key) && !/^dow[0-6]$/.test(key)) return bad('date');
+      if (body.remove) await env.DB.prepare('DELETE FROM evenings WHERE key = ?').bind(key).run();
+      else {
+        const title = clean(body.title, 80), venue = clean(body.venue, 60) || GATSBYS; if (!title) return bad('title');
+        const first = clean(body.first, 5) || null, last = clean(body.last, 5) || null;
+        if ((first && !HM.test(first)) || (last && !HM.test(last)) || toMin(first || T.first) > toMin(last || T.last)) return bad('slot');
+        await env.DB.prepare('INSERT OR REPLACE INTO evenings (key, venue, title, note, first, last, cap, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+          .bind(key, venue, title, clean(body.note, 300) || null, first, last, int(body.cap, 1, 300), nowIso()).run();
+      }
+      await log(env, null, 'evening', who, { key, removed: !!body.remove });
+    }
+    const r = await env.DB.prepare('SELECT * FROM evenings WHERE key LIKE ? OR key >= ? ORDER BY key').bind('dow%', jmParts().date).all();
+    return json({ ok: true, evenings: r.results });
+  }
+  if (path === '/api/desk/requests') {
+    const kinds = clean(url.searchParams.get('kind'), 20), open = url.searchParams.get('show') !== 'all'; if (!KINDS.includes(kinds)) return bad('format');
+    const r = await env.DB.prepare(`SELECT ${REQ_COLS}, data FROM requests WHERE kind = ? AND purged_at IS NULL ${open ? `AND status IN ('new', 'replied', 'held')` : ''}
+      ORDER BY status != 'new', received_at DESC LIMIT 150`).bind(kinds).all();
+    return json({ ok: true, requests: r.results.map(x => ({ ...x, data: JSON.parse(x.data || '{}') })) });
+  }
+  if (path === '/api/desk/request') {
+    const id = int(method === 'POST' ? body.id : url.searchParams.get('id'), 1, 1e9);
+    const q = id && await env.DB.prepare(`SELECT ${REQ_COLS}, data FROM requests WHERE id = ? AND purged_at IS NULL`).bind(id).first(); if (!q) return bad('not_found', 404);
+    if (method === 'POST') {
+      const status = body.status === undefined ? q.status : body.status, note = body.note === undefined ? q.note : clean(body.note, 1000) || null;
+      if (!REQ_STATUS.includes(status)) return bad('format');
+      const now = nowIso(), steps = [];
+      // The first answer counts once. Putting a request back to "new" clears it, so a wrong tap doesn't spoil the numbers.
+      const first = status === 'new' ? null : q.first_reply_at || (status === 'quiet' ? null : now);
+      steps.push(env.DB.prepare('UPDATE requests SET status = ?, note = ?, first_reply_at = ?, updated_at = ?, updated_by = ? WHERE id = ?').bind(status, note, first, now, who, id));
+      const add = a => steps.push(env.DB.prepare('INSERT INTO request_log (request, at, who, action) VALUES (?, ?, ?, ?)').bind(id, now, who, a));
+      if (status !== q.status) add(status); if (note !== q.note) add('note');
+      await env.DB.batch(steps);
+    }
+    const [x, l] = await Promise.all([env.DB.prepare(`SELECT ${REQ_COLS}, data FROM requests WHERE id = ?`).bind(id).first(),
+      env.DB.prepare('SELECT at, who, action FROM request_log WHERE request = ? ORDER BY id DESC LIMIT 30').bind(id).all()]);
+    return json({ ok: true, request: { ...x, data: JSON.parse(x.data || '{}') }, history: l.results });
+  }
+  if (path === '/api/desk/request/add' && method === 'POST') {
+    const name = clean(body.name, 80), kind = KINDS.includes(body.kind) ? body.kind : null; if (!kind) return bad('format'); if (name.length < 2) return bad('name');
+    const id = await addRequest(env, kind, { Name: name, email: clean(body.email, 120), 'Phone / WhatsApp': clean(body.phone, 40), When: clean(body.when, 120), Guests: clean(body.guests, 40), Notes: clean(body.notes, 1000) || '-',
+      'Came by': clean(body.via, 30) || 'Front desk' }, { channel: 'desk', who, ext: clean(body.idem, 64) ? 'desk-' + clean(body.idem, 64) : null });
+    return json({ ok: true, id });
+  }
+  if (path === '/api/desk/find') {                       // one search for everything
+    const q = clean(url.searchParams.get('q'), 60); if (q.length < 2) return json({ ok: true, bookings: [], requests: [] });
+    const like = '%' + q.replace(/[%_]/g, '') + '%';
+    const [b, r] = await Promise.all([
+      env.DB.prepare(`SELECT id, code, product, date, slot, name, guests, status FROM bookings WHERE purged_at IS NULL AND (code LIKE ?1 OR name LIKE ?1 OR email LIKE ?1 OR phone LIKE ?1) ORDER BY date DESC LIMIT 20`).bind(like).all(),
+      env.DB.prepare(`SELECT id, kind, name, about, when_text, status, received_at FROM requests WHERE purged_at IS NULL AND (name LIKE ?1 OR email LIKE ?1 OR phone LIKE ?1 OR about LIKE ?1) ORDER BY received_at DESC LIMIT 20`).bind(like).all()]);
+    return json({ ok: true, bookings: b.results.map(x => ({ ...x, time: x.slot ? to12(x.slot) : null })), requests: r.results });
+  }
+  if (path === '/api/desk/export-requests') {            // numbers only, no names or contacts
+    const month = /^\d{4}-\d{2}$/.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : jmParts().date.slice(0, 7);
+    const r = await env.DB.prepare(`SELECT id, kind, about, when_text, guests, status, channel, is_test, received_at, first_reply_at, updated_at FROM requests
+      WHERE substr(datetime(received_at, '-5 hours'), 1, 7) = ? ORDER BY received_at`).bind(month).all();
+    return csvFile(r.results, ['id', 'kind', 'about', 'when_text', 'guests', 'status', 'channel', 'is_test', 'received_at', 'first_reply_at', 'updated_at'], `requests-${month}.csv`);
+  }
+  return bad('not_found', 404);
+}
+function csvFile(rows, cols, name) {                     // a leading = + - @ would run as a formula in Excel
+  const cell = v => '"' + String(v == null ? '' : v).replace(/^([=+\-@])/, "'$1").replace(/"/g, '""') + '"';
+  return new Response([cols.join(',')].concat(rows.map(x => cols.map(c => cell(x[c])).join(','))).join('\n'),
+    { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="${name}"` } });
 }
 
 // ---------- desk: password -> signed cookie ----------
@@ -323,6 +741,8 @@ async function deskApi(env, request, url, path) {
   const S = await settings(env);
   const method = request.method;
   const body = method === 'POST' ? await request.json().catch(() => ({})) : {};
+  const who = clean(body.who, 30) || 'desk';               // the name typed on that device; everyone shares one password
+  const product = (body.product || url.searchParams.get('product')) === 'table' ? 'table' : 'daypass';
 
   if (path === '/api/desk/day') {
     const date = DAY.test(url.searchParams.get('date') || '') ? url.searchParams.get('date') : jmParts().date;
@@ -336,27 +756,23 @@ async function deskApi(env, request, url, path) {
       closed: annualClosure(date) ? '24 December – 1 January' : (closed ? closed.reason || 'Closed' : null),
       bookings: list.results.map(b => ({ ...b, token: undefined, idem: undefined, guestsText: guestsText(b), due: totalDue(b, S) })) });
   }
-  if (path === '/api/desk/search') {
-    const q = clean(url.searchParams.get('q'), 60);
-    if (q.length < 2) return json({ ok: true, results: [] });
-    const like = '%' + q.replace(/[%_]/g, '') + '%';
-    const r = await env.DB.prepare(`SELECT id, code, date, name, email, phone, guests, status FROM bookings
-      WHERE product = 'daypass' AND purged_at IS NULL AND (code LIKE ?1 OR name LIKE ?1 OR email LIKE ?1 OR phone LIKE ?1)
-      ORDER BY date DESC LIMIT 30`).bind(like).all();
-    return json({ ok: true, results: r.results });
-  }
   if (path === '/api/desk/status' && method === 'POST') {
     const status = ['confirmed', 'arrived', 'noshow', 'cancelled'].includes(body.status) ? body.status : null;
     const id = int(body.id, 1, 1e9); if (!status || !id) return bad('format');
     const b = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?').bind(id).first(); if (!b) return bad('not_found', 404);
     if (status === 'confirmed' && b.status === 'cancelled') {             // un-cancel only if the day still has room
-      const left = await placesLeft(env, S, b.date); if (left < b.guests && !body.override) return bad('full', 409, { left });
+      const left = b.product === 'table' ? await tableDay(env, S, b.date).then(d => d.cap - d.booked) : await placesLeft(env, S, b.date);
+      if (left < b.guests && !body.override) return bad('full', 409, { left });
+      if (b.table_no) await env.DB.prepare('UPDATE bookings SET table_no = NULL WHERE id = ?').bind(id).run();   // someone else may have that table now
     }
     await env.DB.prepare(`UPDATE bookings SET status = ?, updated_at = ?, cancelled_at = CASE WHEN ? = 'cancelled' THEN ? ELSE cancelled_at END,
       cancelled_by = CASE WHEN ? = 'cancelled' THEN 'desk' ELSE cancelled_by END WHERE id = ?`)
       .bind(status, nowIso(), status, nowIso(), status, id).run();
-    await log(env, id, 'status:' + status, 'desk');
-    if (status === 'cancelled' && b.email && body.notify) await sendBooking(env, b, S, 'Day Pass cancelled', { cancelled: 'By the front desk' });
+    await log(env, id, 'status:' + status, who);
+    if (status === 'cancelled' && b.email && body.notify) {
+      const gone = { cancelled: 'By the front desk' };
+      await (b.product === 'table' ? sendTable(env, b, 'Table cancelled', gone) : sendBooking(env, b, S, 'Day Pass cancelled', gone));
+    }
     return json({ ok: true });
   }
   if (path === '/api/desk/add' && method === 'POST') {
@@ -369,7 +785,7 @@ async function deskApi(env, request, url, path) {
     const saved = await insertBooking(env, S, b, !!body.override);
     if (!saved) { const left = await placesLeft(env, S, date); return bad(left ? 'not_enough' : 'full', 409, { left }); }
     if (!saved.repeat) {
-      await log(env, saved.id, 'booked', 'desk', { guests: saved.guests, override: !!body.override });
+      await log(env, saved.id, 'booked', who, { guests: saved.guests, override: !!body.override });
       if (saved.email && body.notify) await sendBooking(env, saved, S, 'New Day Pass', {});
     }
     return json({ ok: true, code: saved.code });
@@ -377,14 +793,14 @@ async function deskApi(env, request, url, path) {
   if (path === '/api/desk/closures') {
     if (method === 'POST') {
       const date = clean(body.date, 10); if (!DAY.test(date)) return bad('date');
-      if (body.remove) await env.DB.prepare(`DELETE FROM closures WHERE product = 'daypass' AND date = ?`).bind(date).run();
-      else await env.DB.prepare(`INSERT OR REPLACE INTO closures (product, date, reason, added_at) VALUES ('daypass', ?, ?, ?)`)
-        .bind(date, clean(body.reason, 80) || 'Closed', nowIso()).run();
-      await log(env, null, body.remove ? 'reopened' : 'closed', 'desk', { date });
+      if (body.remove) await env.DB.prepare('DELETE FROM closures WHERE product = ? AND date = ?').bind(product, date).run();
+      else await env.DB.prepare(`INSERT OR REPLACE INTO closures (product, date, reason, added_at) VALUES (?, ?, ?, ?)`)
+        .bind(product, date, clean(body.reason, 80) || 'Closed', nowIso()).run();
+      await log(env, null, body.remove ? 'reopened' : 'closed', who, { product, date });
     }
-    const r = await env.DB.prepare(`SELECT c.date, c.reason, (SELECT COALESCE(SUM(guests),0) FROM bookings b WHERE b.product = 'daypass'
-      AND b.date = c.date AND b.status IN ('confirmed','arrived')) AS booked FROM closures c WHERE c.product = 'daypass' AND c.date >= ? ORDER BY c.date`)
-      .bind(jmParts().date).all();
+    const r = await env.DB.prepare(`SELECT c.date, c.reason, (SELECT COALESCE(SUM(guests),0) FROM bookings b WHERE b.product = c.product
+      AND b.date = c.date AND b.status IN ('confirmed','arrived')) AS booked FROM closures c WHERE c.product = ? AND c.date >= ? ORDER BY c.date`)
+      .bind(product, jmParts().date).all();
     return json({ ok: true, closures: r.results });
   }
   if (path === '/api/desk/settings') {
@@ -395,49 +811,57 @@ async function deskApi(env, request, url, path) {
         env.DB.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('daypass_limit', ?)`).bind(String(lim)),
         env.DB.prepare(`INSERT OR REPLACE INTO settings (key, value) VALUES ('daypass_max', ?)`).bind(String(max)),
       ]);
-      await log(env, null, 'settings', 'desk', { limit: lim, max });
+      await log(env, null, 'settings', who, { limit: lim, max });
     }
     return json({ ok: true, settings: await settings(env) });
   }
   if (path === '/api/desk/export') {
     const month = /^\d{4}-\d{2}$/.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : jmParts().date.slice(0, 7);
-    const r = await env.DB.prepare(`SELECT code, date, adults, children, infants, guests, status, channel, heard, source, is_test, created_at
-      FROM bookings WHERE product = 'daypass' AND substr(date, 1, 7) = ? ORDER BY date, created_at`).bind(month).all();
-    const cols = ['code', 'date', 'adults', 'children', 'infants', 'guests', 'status', 'channel', 'heard', 'source', 'is_test', 'created_at'];
-    const csv = [cols.join(',')].concat(r.results.map(x => cols.map(c => '"' + String(x[c] == null ? '' : x[c]).replace(/"/g, '""') + '"').join(','))).join('\n');
-    return new Response(csv, { headers: { 'content-type': 'text/csv; charset=utf-8', 'content-disposition': `attachment; filename="daypass-${month}.csv"` } });
+    const cols = ['code', 'date', 'slot', 'venue', 'area', 'adults', 'children', 'infants', 'guests', 'occasion', 'status', 'channel', 'heard', 'source', 'is_test', 'created_at'];
+    const r = await env.DB.prepare(`SELECT ${cols.join(', ')} FROM bookings WHERE product = ? AND substr(date, 1, 7) = ? ORDER BY date, slot, created_at`).bind(product, month).all();
+    return csvFile(r.results, cols, `${product === 'table' ? 'tables' : 'daypass'}-${month}.csv`);
   }
   if (path === '/api/desk/logout' && method === 'POST') {
     return json({ ok: true }, 200, { 'set-cookie': 'fpdesk=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict' });
   }
-  return bad('not_found', 404);
+  return deskMore(env, request, url, path, S, method, body, who);
 }
 
 // ---------- scheduled jobs ----------
-async function reminders(env) {
+async function reminders(env) {                          // Day Pass and tables, the evening before
   const S = await settings(env);
-  const tomorrow = addDays(jmParts().date, 1);
-  const r = await env.DB.prepare(`SELECT * FROM bookings WHERE product = 'daypass' AND date = ? AND status = 'confirmed'
-    AND reminder_at IS NULL AND email IS NOT NULL AND purged_at IS NULL`).bind(tomorrow).all();
+  const tomorrow = addDays(jmParts().date, 1), sent = [];
+  const r = await env.DB.prepare(`SELECT * FROM bookings WHERE date = ? AND status = 'confirmed'
+    AND reminder_at IS NULL AND email IS NOT NULL AND purged_at IS NULL ORDER BY id LIMIT 40`).bind(tomorrow).all();
   for (const b of r.results) {
-    const sent = await formspark(env, env.FS_REMINDER, 'Day Pass reminder: ' + b.name, { update: 'See you tomorrow at Negril FootePrints Hotel', ...mailFields(env, b, S), reminder: 'Yes' }, b.id);
-    if (sent) await env.DB.prepare('UPDATE bookings SET reminder_at = ? WHERE id = ?').bind(nowIso(), b.id).run();
+    const ok = b.product === 'table' ? await sendTable(env, b, 'Table reminder', { reminder: 'Yes' })
+      : await formspark(env, env.FS_REMINDER, 'Day Pass reminder: ' + b.name, { update: 'See you tomorrow at Negril FootePrints Hotel', ...mailFields(env, b, S), reminder: 'Yes' }, b.id);
+    if (ok) sent.push(b.id);
   }
+  if (sent.length) await env.DB.prepare(`UPDATE bookings SET reminder_at = ? WHERE id IN (${sent.join(',')})`).bind(nowIso()).run();
 }
 async function morningList(env) {
   const S = await settings(env); const today = jmParts().date;
-  const r = await env.DB.prepare(`SELECT * FROM bookings WHERE product = 'daypass' AND date = ? AND status = 'confirmed' ORDER BY name`).bind(today).all();
+  const [r, t, w] = await Promise.all([
+    env.DB.prepare(`SELECT * FROM bookings WHERE product = 'daypass' AND date = ? AND status = 'confirmed' ORDER BY name`).bind(today).all(),
+    env.DB.prepare(`SELECT * FROM bookings WHERE product = 'table' AND date = ? AND status = 'confirmed' ORDER BY slot, name`).bind(today).all(),
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM requests WHERE status = 'new' AND purged_at IS NULL`).first(),
+  ]);
   const people = r.results.reduce((n, b) => n + b.guests, 0);
   const lines = r.results.map(b => `${b.name} · ${guestsText(b)} · ${totalDue(b, S) ? money(totalDue(b, S)) + ' to pay' : 'free'} · ${b.code}${b.notes ? ' · ' + b.notes : ''}`);
+  const tables = t.results.map(b => `${to12(b.slot)} · ${b.name} · ${guestsWord(b.guests)}${b.area ? ' · ' + areaText(b.area).toLowerCase() : ''} · ${b.code}${b.notes ? ' · ' + b.notes : ''}`);
   await formspark(env, env.FS_SUMMARY, `Day Pass today: ${people} ${people === 1 ? 'person' : 'people'}`, {
     date: prettyDate(today), people: `${people} of ${S.limit}`, bookings: r.results.length,
-    list: lines.length ? lines.join('\n') : 'No Day Pass bookings today.', desk: (env.PUBLIC_URL || '') + '/desk/',
+    list: lines.length ? lines.join('\n') : 'No Day Pass bookings today.',
+    ...(tables.length ? { dinner: `${t.results[0].venue}\n${tables.join('\n')}` } : {}), ...(w.n ? { requests_to_answer: w.n } : {}), desk: (env.PUBLIC_URL || '') + '/desk/',
   });
 }
 async function purge(env) {
   const cutoff = addDays(jmParts().date, -366);
   await env.DB.prepare(`UPDATE bookings SET name = 'Guest', email = NULL, phone = NULL, notes = NULL, token = 'x', purged_at = ?
     WHERE date < ? AND purged_at IS NULL`).bind(nowIso(), cutoff).run();
+  await env.DB.prepare(`UPDATE requests SET name = 'Guest', email = NULL, phone = NULL, note = NULL, data = NULL, purged_at = ?
+    WHERE received_at < ? AND purged_at IS NULL`).bind(nowIso(), cutoff).run();
   await env.DB.prepare('DELETE FROM login_fail WHERE at < ?').bind(Date.now() - 864e5).run();
 }
 
@@ -449,6 +873,11 @@ export default {
     try {
       if (p === '/api/daypass/calendar') return await calendar(env, url);
       if (p === '/api/daypass/book' && request.method === 'POST') return await book(env, request);
+      if (p === '/api/table/calendar') return await tableCalendar(env, url);
+      if (p === '/api/table/day') return await tableSlots(env, url);
+      if (p === '/api/table/book' && request.method === 'POST') return await bookTable(env, request);
+      if (p === '/api/table/group' && request.method === 'POST') return await groupTable(env, request);
+      if (p.startsWith('/api/hook/') && request.method === 'POST') return await hook(env, request, p);
       if (p === '/api/booking') return await getBooking(env, url);
       if (p === '/api/booking/cancel' && request.method === 'POST') return await guestCancel(env, request, url);
       if (p === '/api/booking/move' && request.method === 'POST') return await guestMove(env, request, url);

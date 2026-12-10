@@ -5,7 +5,7 @@
 //         /table/            table at Gatsby's    -> GET /api/table/calendar, /day, POST /api/table/book, /group (6 or more)
 //         /manage/?c=&t=     the guest's booking  -> GET /api/booking, POST /api/booking/cancel, /move
 // Desk:   /desk/             FootePrints Online Desk (password in the secret DESK_PASSWORD)
-// Hooks:  /api/hook/<hook_secret>/<kind>  requests from the website forms (Formspark webhook), kind = rooms, celebrations, retreats, spa, group
+// Hooks:  /api/hook/<hook_secret>/<kind>  requests from the website forms (Formspark webhook), kind = unfinished, rooms, celebrations, retreats, spa, group
 // Emails: Formspark forms (vars FS_BOOKING, FS_REMINDER, FS_TABLE, FS_SUMMARY). Formspark emails the guest
 //         (autoresponder, templates in emails/) and notifies the hotel inbox.
 // Cron:   23:00 UTC = 6 PM Jamaica  reminders for tomorrow
@@ -491,7 +491,7 @@ async function moveTable(env, S, b, body) {
 }
 
 // ---------- requests: website forms (Formspark webhook), group tables, phone and WhatsApp ----------
-const KINDS = ['rooms', 'celebrations', 'retreats', 'spa', 'group'];
+const KINDS = ['unfinished', 'rooms', 'celebrations', 'retreats', 'spa', 'group'];   // unfinished = a room booking the guest left on the website
 const REQ_STATUS = ['new', 'replied', 'held', 'confirmed', 'declined', 'quiet'];
 function readFields(data) {                              // the forms use readable field names: find the useful ones
   const low = {}; for (const k of Object.keys(data)) low[k.toLowerCase()] = data[k];
@@ -556,7 +556,7 @@ async function deskHome(env, S) {
     env.DB.prepare(`SELECT product, date, slot, name, guests, status, is_test FROM bookings WHERE date IN (?, ?) AND status IN ('confirmed', 'arrived') ORDER BY slot, name`).bind(today, tomorrow).all(),
     env.DB.prepare('SELECT product, date, reason FROM closures WHERE date IN (?, ?)').bind(today, tomorrow).all(),
     eveningRules(env),
-    env.DB.prepare(`SELECT ${REQ_COLS} FROM requests WHERE status = 'new' AND purged_at IS NULL ORDER BY received_at LIMIT 40`).all(),
+    env.DB.prepare(`SELECT ${REQ_COLS} FROM requests WHERE status = 'new' AND purged_at IS NULL ORDER BY kind != 'unfinished', received_at LIMIT 40`).all(),
     env.DB.prepare(`SELECT kind, COUNT(*) AS n FROM requests WHERE status = 'new' AND purged_at IS NULL GROUP BY kind`).all(),
     env.DB.prepare('SELECT kind, status, received_at, first_reply_at FROM requests WHERE received_at >= ? AND is_test = 0').bind(monthStart).all(),
   ]);

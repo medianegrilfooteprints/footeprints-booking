@@ -21,7 +21,7 @@ h1{font:300 34px/1.1 var(--serif);margin:0 0 8px}
 .code{display:inline-block;font:600 14px/1 var(--sans);letter-spacing:.12em;background:var(--sand);border-radius:999px;padding:8px 14px;margin:4px 0 12px}
 .muted{color:var(--soft)}
 label{display:block;font-weight:500;margin:6px 0}
-input{width:100%;font:400 17px/1.4 var(--sans);color:var(--ink);background:var(--shell);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+input,select{width:100%;font:400 17px/1.4 var(--sans);color:var(--ink);background:var(--shell);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
 .btn{width:100%;min-height:52px;border-radius:999px;font:600 17px/1 var(--sans);cursor:pointer;margin-top:12px}
 .main{background:var(--seafoam);color:var(--deep);border:0}
 .line{background:transparent;color:var(--ink);border:1px solid var(--ink)}
@@ -36,10 +36,10 @@ p{text-wrap:pretty}
 </head>
 <body>
 <!--TOP--><div class="topbar"><div class="tb-in"><button class="mb" type="button" aria-haspopup="dialog" aria-controls="fp-menu" aria-label="Menu"><i class="ham" aria-hidden="true"><b></b><b></b><b></b></i><span class="mb-l">Menu</span></button><a class="brand" href="https://full.footeprints.pages.dev/"><img src="/img/logo-horiz-ocean.png" alt="Negril FootePrints Hotel" width="152" height="34"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div></div>
-<div class="ov" id="fp-menu" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="ov-top"><button class="x" type="button"><svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Close</button><a class="ov-logo" href="https://full.footeprints.pages.dev/"><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="118"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div><nav class="ov-nav" aria-label="Pages"><a href="https://full.footeprints.pages.dev/"><span class="n">Home</span><span class="d">Back to the main page</span></a><a href="https://full.footeprints.pages.dev/stay/"><span class="n">Stay</span><span class="d">Rooms by the sea, breakfast included</span></a><a href="https://full.footeprints.pages.dev/day-pass/" aria-current=page><span class="n">Day Pass</span><span class="d">Beach, infinity pool and loungers, 9 AM – 5 PM</span></a><a href="https://full.footeprints.pages.dev/dining/"><span class="n">Dining</span><span class="d">Blushy’s on the sand, Gatsby’s for dinner</span></a><a href="https://full.footeprints.pages.dev/spa/"><span class="n">Spa</span><span class="d">Audrey’s Spa, open to everyone</span></a><a href="https://full.footeprints.pages.dev/soundscape/"><span class="n">Soundscape</span><span class="d">Music, wellness and food by the sea</span></a><a href="https://full.footeprints.pages.dev/celebrations/"><span class="n">Celebrations</span><span class="d">Weddings, birthdays, private dinners</span></a><a href="https://full.footeprints.pages.dev/retreats/"><span class="n">Retreats</span><span class="d">Wellness, corporate and group stays</span></a><a href="https://full.footeprints.pages.dev/work-with-us/"><span class="n">Work with us</span><span class="d">Creators, press and careers</span></a></nav><div class="ov-c"><a href="https://wa.me/18558223591" target="_blank" rel="noopener">WhatsApp +1 855 822-3591</a><a href="tel:+17187850558">Call +1 718 785-0558</a></div></div><!--/TOP-->
+<div class="ov" id="fp-menu" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="ov-top"><button class="x" type="button"><svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Close</button><a class="ov-logo" href="https://full.footeprints.pages.dev/"><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="118"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div><nav class="ov-nav" aria-label="Pages"><a href="https://full.footeprints.pages.dev/"><span class="n">Home</span><span class="d">Back to the main page</span></a><a href="https://full.footeprints.pages.dev/stay/"><span class="n">Stay</span><span class="d">Rooms by the sea, breakfast included</span></a><a href="https://full.footeprints.pages.dev/day-pass/"><span class="n">Day Pass</span><span class="d">Beach, infinity pool and loungers, 9 AM – 5 PM</span></a><a href="https://full.footeprints.pages.dev/dining/"><span class="n">Dining</span><span class="d">Blushy’s on the sand, Gatsby’s for dinner</span></a><a href="https://full.footeprints.pages.dev/spa/"><span class="n">Spa</span><span class="d">Audrey’s Spa, open to everyone</span></a><a href="https://full.footeprints.pages.dev/soundscape/"><span class="n">Soundscape</span><span class="d">Music, wellness and food by the sea</span></a><a href="https://full.footeprints.pages.dev/celebrations/"><span class="n">Celebrations</span><span class="d">Weddings, birthdays, private dinners</span></a><a href="https://full.footeprints.pages.dev/retreats/"><span class="n">Retreats</span><span class="d">Wellness, corporate and group stays</span></a><a href="https://full.footeprints.pages.dev/work-with-us/"><span class="n">Work with us</span><span class="d">Creators, press and careers</span></a></nav><div class="ov-c"><a href="https://wa.me/18558223591" target="_blank" rel="noopener">WhatsApp +1 855 822-3591</a><a href="tel:+17187850558">Call +1 718 785-0558</a></div></div><!--/TOP-->
 <main>
   <section class="card" id="box">
-    <p class="eyebrow">Your Day Pass</p>
+    <p class="eyebrow" id="kind">Your booking</p>
     <h1 id="title">Loading your booking…</h1>
     <span class="code" id="code" hidden></span>
     <p id="line"></p>
@@ -47,16 +47,17 @@ p{text-wrap:pretty}
   </section>
 
   <section class="card" id="change" hidden>
-    <p class="eyebrow">Move to another date</p>
+    <p class="eyebrow" id="mv-h">Move to another date</p>
     <label for="newdate">New date</label>
     <input id="newdate" type="date">
+    <div id="tbox" hidden><label for="newtime" style="margin-top:14px">New time</label><select id="newtime"><option value="">Choose the date first</option></select></div>
     <button class="btn main" id="move" type="button">Move my Day Pass</button>
     <p class="eyebrow" style="margin-top:26px">Can’t come?</p>
     <button class="btn line" id="cancel" type="button">Cancel my Day Pass</button>
     <p class="err" id="err" role="alert"></p>
   </section>
 
-  <p class="muted" style="text-align:center">Questions? WhatsApp <a href="https://wa.me/18558223591">+1 (855) 822-3591</a> · <a href="/daypass/">Book another day</a></p>
+  <p class="muted" style="text-align:center">Questions? WhatsApp <a href="https://wa.me/18558223591">+1 (855) 822-3591</a> · <a id="again" href="/daypass/">Book another day</a></p>
 </main>
 <!--FOOT--><footer><div class="foot"><div class="pills"><a class="pill" href="https://www.instagram.com/negrilfooteprintshotel/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg><span>Hotel</span></a><a class="pill" href="https://www.instagram.com/footeprints_dining/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg><span>Dining</span></a><a class="pill" href="https://www.tiktok.com/@negrilfooteprintshotel" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.4 2.3 1.8 3.8 4.1 4.1v3.2c-1.5 0-2.9-.4-4.1-1.2v6.4a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.3a2.4 2.4 0 1 0 1.5 2.2V3h3.2z"/></svg><span>TikTok</span></a><a class="pill" href="https://www.facebook.com/footeprintsnegril" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.6 21v-7.6h2.6l.4-3.1h-3V8.4c0-.9.3-1.5 1.5-1.5h1.6V4.1c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.3H7.9v3.1h2.6V21h3.1z"/></svg><span>Facebook</span></a></div><p>Family-owned on Seven Mile Beach since 1985<br>Owned and operated by <span class="nw">Foote Prints on the Sands Hotel Limited</span><br>Norman Manley Boulevard, Negril, Jamaica<br>AAA Three Diamond · All prices in US dollars (USD)</p><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="140"><div class="credit"><span>© 2026 Negril FootePrints Hotel. All rights reserved. <a class="nw" href="https://full.footeprints.pages.dev/privacy-policy/">Privacy policy</a></span><span>Website design &amp; development by <a href="https://www.instagram.com/kari_gall_ja/" target="_blank" rel="noopener">Karina Galliamova</a></span></div></div></footer>
 <script src="/assets/shell.js"></script><!--/FOOT-->
@@ -66,17 +67,33 @@ p{text-wrap:pretty}
   var MSG = { full:'That day is fully booked. Please try another date.', closed:'That day is closed to day visitors. Please try another date.',
     past:'Please choose a future date.', too_late:'It’s too close to your visit to change it online. Please message us on WhatsApp.',
     too_far:'That date isn’t open yet.', same_date:'That’s already your date.', not_found:'We couldn’t find this booking. Please use the link from your email.' };
+  Object.assign(MSG, { evening_full:'That evening is fully booked. Please try another date.', slot_full:'That time is fully booked. Please try another one.', too_late_slot:'That time is too soon to book online. Please choose a later one.', slot:'Please choose a time.' });
   var fmt = function(d){ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone:'UTC', weekday:'long', month:'long', day:'numeric', year:'numeric' }); };
+  var B = null, table = false, what = 'Day Pass';
   function show(b){
-    $('title').textContent = b.status === 'cancelled' ? 'This Day Pass is cancelled' : 'See you soon, ' + b.name.split(' ')[0] + '.';
+    B = b; table = b.product === 'table'; what = table ? 'table' : 'Day Pass';
+    $('kind').textContent = 'Your ' + what; document.title = 'Your ' + what + ' · Negril FootePrints Hotel';
+    $('title').textContent = b.status === 'cancelled' ? 'This ' + (table ? 'table booking' : 'Day Pass') + ' is cancelled' : 'See you soon, ' + b.name.split(' ')[0] + '.';
     $('code').textContent = 'Booking ' + b.code; $('code').hidden = false;
-    $('line').textContent = fmt(b.date) + '\n9 AM – 5 PM\n' + b.guests + '\n' + (b.due ? '$' + b.due + ' to pay at the hotel by card' : 'free');
+    $('line').textContent = fmt(b.date) + '\n' + (table ? b.time + '\n' + b.guests + '\n' + b.venue + (b.area ? ', ' + b.area.toLowerCase() : '') + (b.table ? ', table ' + b.table : '')
+      : '9 AM – 5 PM\n' + b.guests + '\n' + (b.due ? '$' + b.due + ' to pay at the hotel by card' : 'free'));
     $('state').textContent = b.status === 'cancelled' ? 'If you’d like to come another day, you’re welcome to book again.'
-      : b.status !== 'confirmed' ? '' : b.canChange ? 'You can move or cancel your Day Pass here until one hour before 9 AM on the day.'
+      : b.status !== 'confirmed' ? '' : b.canChange ? (table ? 'You can change the time or cancel here until two hours before.' : 'You can move or cancel your Day Pass here until one hour before 9 AM on the day.')
       : 'It’s too close to your visit to change it online. Please message us on WhatsApp.';
     $('change').hidden = !(b.status === 'confirmed' && b.canChange);
-    var min = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0,10); $('newdate').min = min;
+    $('mv-h').textContent = table ? 'Another date or time' : 'Move to another date'; $('move').textContent = table ? 'Move my table' : 'Move my Day Pass'; $('cancel').textContent = 'Cancel my ' + what;
+    $('tbox').hidden = !table; $('again').href = table ? '/table/' : '/daypass/'; $('again').textContent = table ? 'Book another table' : 'Book another day';
+    $('newdate').min = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0,10);
+    if (table){ $('newdate').value = b.date; times(); }
   }
+  function times(){
+    var d = $('newdate').value, sel = $('newtime'); if (!table || !d) return; $('err').textContent = '';
+    fetch('/api/table/day?date=' + d).then(function(r){ return r.json(); }).then(function(j){ if ($('newdate').value !== d) return; sel.innerHTML = '<option value="">Choose a time</option>';
+      (j.slots || []).forEach(function(s){ var mine = d === B.date, o = document.createElement('option'); o.value = s.t; o.textContent = s.label; if (mine && s.t === B.slot) return; if (j.why || (!s.open && !(mine && s.left === 0)) || (!mine && s.left < B.people)) return; sel.appendChild(o); });
+      if (sel.options.length === 1) sel.options[0].textContent = 'No free times that day';
+      if (j.title && d !== B.date) $('err').innerHTML = '<span class="ok"></span>', $('err').firstChild.textContent = j.title + ', ' + j.venue + '.'; });
+  }
+  $('newdate').onchange = times;
   function call(path, body){
     return fetch('/api/booking' + path, { method: body ? 'POST' : 'GET', headers: body ? { 'content-type':'application/json' } : {},
       body: body ? JSON.stringify(Object.assign({ c:c, t:t }, body)) : undefined }).then(function(r){ return r.json(); });
@@ -88,11 +105,12 @@ p{text-wrap:pretty}
 
   $('move').onclick = function(){
     var d = $('newdate').value; if (!d){ $('err').textContent = 'Please choose the new date.'; return; }
+    if (table && !$('newtime').value){ $('err').textContent = MSG.slot; return; }
     $('move').disabled = true; $('err').textContent = '';
-    call('/move', { date:d }).then(function(j){
+    call('/move', { date:d, slot:$('newtime').value }).then(function(j){
       $('move').disabled = false;
       if (!j.ok){ $('err').textContent = MSG[j.error] || 'Something went wrong. Please try again.'; return; }
-      show(j.booking); $('state').innerHTML = '<span class="ok">Done. Your Day Pass is now on the new date' + (j.emailed ? ', and we’ve emailed you the details.' : '.') + '</span>';
+      show(j.booking); $('state').innerHTML = '<span class="ok">Done. Your ' + (table ? 'table has a new time' : 'Day Pass is now on the new date') + (j.emailed ? ', and we’ve emailed you the details.' : '.') + '</span>';
     });
   };
   $('cancel').onclick = function(){
@@ -100,7 +118,7 @@ p{text-wrap:pretty}
     if ($('cancel').dataset.sure !== '1'){ $('cancel').dataset.sure = '1'; $('cancel').disabled = false; $('cancel').textContent = 'Tap again to cancel'; return; }
     call('/cancel', {}).then(function(j){
       if (!j.ok){ $('cancel').disabled = false; $('err').textContent = MSG[j.error] || 'Something went wrong. Please try again.'; return; }
-      $('change').hidden = true; $('title').textContent = 'Your Day Pass is cancelled'; $('state').textContent = (j.emailed ? 'We’ve emailed you a confirmation. ' : '') + 'We hope to see you another day.';
+      $('change').hidden = true; $('title').textContent = 'Your ' + (table ? 'table booking' : 'Day Pass') + ' is cancelled'; $('state').textContent = (j.emailed ? 'We’ve emailed you a confirmation. ' : '') + 'We hope to see you another day.';
     });
   };
 })();

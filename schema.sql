@@ -124,7 +124,7 @@ INSERT OR IGNORE INTO closures (product, date, reason, added_at) VALUES
 CREATE TABLE IF NOT EXISTS requests (
   id             INTEGER PRIMARY KEY AUTOINCREMENT,
   ext            TEXT UNIQUE,                  -- Formspark submission id (a retry never makes a second request)
-  kind           TEXT NOT NULL,                -- rooms | celebrations | retreats | spa | group
+  kind           TEXT NOT NULL,                -- unfinished | rooms | celebrations | retreats | spa | group
   name           TEXT NOT NULL,
   email          TEXT,
   phone          TEXT,

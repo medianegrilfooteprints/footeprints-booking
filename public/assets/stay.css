@@ -56,3 +56,11 @@ h3.sub{font-size:19px;margin:18px 0 8px}
 .cats2{margin-bottom:6px}
 @media (max-width:760px){.mcard .dishes{columns:1}.tiles{grid-template-columns:1fr 1fr}.tile{min-height:96px;padding:12px 14px}.tile b{font-size:17px}}
 .mcard .meals{flex-wrap:wrap}
+.qs .q{margin-top:12px}.qs .seg{margin-top:4px}.qs input{margin-top:4px}.qs .qty{margin-top:4px}
+/* where my order is */
+.ord .acts{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:150px}
+.big-st{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:999px;padding:0 20px;font:600 17px/1 var(--sans);text-align:center}
+.ord .b.d{min-height:52px;font-size:17px}
+.steps{list-style:none;display:flex;gap:4px;padding:0;margin:12px 0 0;font-size:12.5px;color:var(--soft)}
+.steps li{flex:1;border-top:4px solid var(--line);padding-top:6px}.steps li.did{border-color:var(--seafoam)}.steps li.now{border-color:var(--ocean);color:var(--ink);font-weight:600}
+@media (max-width:760px){.ord{grid-template-columns:1fr}.ord .acts{flex-direction:row;min-width:0}.ord .acts>*{flex:1}}

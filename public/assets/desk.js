@@ -2,7 +2,7 @@
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var page = $('page'), tab = 'home', day = {}, counts = {}, showAll = {}, openReq = null, draft = null, openList = {}, ovMonth = null, clash = {}, plannerReload = null;
-  var TABS = [['home','Home'],['orders','Orders'],['guests','In-house'],['daypass','Day Pass'],['gatsbys','Gatsby’s'],['rooms','Rooms'],['celebrations','Celebrations'],['retreats','Retreats'],['spa','Spa'],['team','Team']];
+  var TABS = [['home','Home'],['orders','Orders'],['guests','In-house'],['daypass','Day Pass'],['gatsbys','Gatsby’s'],['blushys','Blushy’s'],['rooms','Rooms'],['celebrations','Celebrations'],['retreats','Retreats'],['spa','Spa'],['team','Team']];
   var KIND = { unfinished:'Unfinished bookings', rooms:'Rooms', celebrations:'Celebrations', retreats:'Retreats', spa:'Spa', group:'Group table', waitlist:'Special evening' };
   var TAB_OF = { unfinished:'rooms', rooms:'rooms', celebrations:'celebrations', retreats:'retreats', spa:'spa', group:'gatsbys', waitlist:'gatsbys' };
   var ST = { 'new':'New', replied:'Replied', held:'Held for guest', confirmed:'Confirmed', declined:'Declined', quiet:'No answer from guest', closed:'Closed' };
@@ -75,7 +75,7 @@
   function drawTabs(){
     $('tabs').innerHTML = '';
     TABS.filter(function(t){ return open(t[0]); }).forEach(function(t){
-      var k = t[0] === 'gatsbys' ? (counts.group || 0) + (counts.waitlist || 0) : t[0] === 'rooms' ? (counts.rooms || 0) + (counts.unfinished || 0) : counts[t[0]], b = el('<button type="button" class="tab">' + t[1] + (k ? '<span class="n" title="New requests">' + k + '</span>' : '') + '</button>');
+      var k = t[0] === 'gatsbys' ? (counts.group || 0) + (counts.waitlist || 0) + (counts.o_gatsbys || 0) : t[0] === 'blushys' ? counts.o_blushys : t[0] === 'spa' ? (counts.spa || 0) + (counts.o_spa || 0) : t[0] === 'guests' ? counts.o_frontdesk : t[0] === 'rooms' ? (counts.rooms || 0) + (counts.unfinished || 0) : counts[t[0]], b = el('<button type="button" class="tab">' + t[1] + (k ? '<span class="n" title="New requests">' + k + '</span>' : '') + '</button>');
       if (t[0] === tab) b.setAttribute('aria-current', 'page');
       b.onclick = function(){ if (location.hash === '#' + t[0]) route(); else location.hash = t[0]; }; $('tabs').appendChild(b);
       if (t[0] === tab) requestAnimationFrame(function(){ var box = $('tabs'); box.scrollLeft = b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2; });
@@ -85,7 +85,7 @@
     var h = location.hash.slice(1).split('/'); tab = TABS.some(function(t){ return t[0] === h[0] && open(t[0]); }) ? h[0] : 'home';
     if (/^\d{4}-\d\d-\d\d$/.test(h[1] || '')) day[tab] = h[1]; else if (h[1]) openReq = +h[1];
     drawTabs(); window.scrollTo(0, 0); page.innerHTML = ''; plannerReload = null;
-    if (tab === 'home') home(); else if (tab === 'daypass') daypass(); else if (tab === 'gatsbys') gatsbys(); else if (tab === 'team') team(); else if (tab === 'orders') ordersPage(); else if (tab === 'guests') guestsPage(); else requestsPage(tab);
+    if (tab === 'home') home(); else if (tab === 'daypass') daypass(); else if (tab === 'gatsbys') gatsbys(); else if (tab === 'team') team(); else if (tab === 'orders') ordersPage(); else if (tab === 'blushys') blushysPage(); else if (tab === 'guests') guestsPage(); else requestsPage(tab);
   }
   function hero(img, eyebrow, title){ var h = el('<section class="hero"><img src="' + img + '" alt=""><div><p class="eyebrow"></p><h1></h1><p class="say" aria-live="polite"></p></div></section>');
     h.querySelector('.eyebrow').textContent = eyebrow; h.querySelector('h1').innerHTML = title; page.appendChild(h); return h.querySelector('.say'); }
@@ -239,7 +239,7 @@
   }
   function requestsPage(kind){
     var h = HERO[kind], say = hero(h[0], h[1], h[2]);
-    if (kind === 'spa') spaDay();
+    if (kind === 'spa'){ spaDay(); var bb = board('spa'); page.insertBefore(bb, page.children[1]); }
     if (kind === 'rooms') reqList('unfinished', 'Unfinished bookings (from the old website)');
     if (kind !== 'celebrations' && kind !== 'retreats'){ addRequest(kind, reqList(kind, kind === 'rooms' ? 'Requests (from the request form on the new website)' : 'Requests', say)); return; }
     api('planner').catch(function(){ return null; }).then(function(p){ if (tab !== kind) return; readClash(p);       // dates first, so each request can say what it meets
@@ -399,6 +399,7 @@
         }
         l.appendChild(r); }); }).catch(function(){}); }
     go(day.gatsbys);
+    page.appendChild(board('gatsbys')); page.insertBefore(page.lastChild, page.children[1]);
     reqList('group', 'Group requests, 6 or more');
     var wl = reqList('waitlist', 'Special evenings not open yet');
 
@@ -443,14 +444,16 @@
     var say = hero('/img/desk-rooms.webp', 'Guests in the hotel', 'In-house <em>guests</em>');
     var a = card('<h2>Check a guest in</h2><p class="muted small" style="margin:0 0 10px">They get an email with their code and a link to their own page: food to the room, Audrey’s Spa and requests, all on the room bill.</p><form><div class="grid2"><div><label for="g-room">Room</label><input id="g-room" required maxlength="10" inputmode="numeric"></div><div><label for="g-name">Guest name</label><input id="g-name" required maxlength="80"></div><div><label for="g-dep">Check-out</label><input id="g-dep" type="date" required></div><div><label for="g-n">Guests</label><input id="g-n" type="number" min="1" max="12" value="2"></div><div><label for="g-email">Email</label><input id="g-email" type="email" required></div><div><label for="g-ph">Phone or WhatsApp (optional)</label><input id="g-ph" type="tel"></div></div><p class="err" role="alert"></p><button class="b p">Check in and get the code</button></form><div class="made"></div>'), f = a.querySelector('form');
     $('g-dep').value = add(today(), 3); $('g-dep').min = today();
+    var bb = board('frontdesk'); page.insertBefore(bb, page.children[1]);
     var c = card('<h2>In the hotel now</h2><div class="list"></div>'), l = c.querySelector('.list');
     function draw(j){ l.innerHTML = ''; say.textContent = j.stays.length ? n(j.stays.length, 'room is', 'rooms are') + ' checked in.' : 'No one is checked in on the desk yet.';
       if (!j.stays.length) l.innerHTML = '<p class="muted" style="margin:0">Check a guest in above, and their room shows here.</p>';
       j.stays.forEach(function(s){ var late = s.depart < today(), r = el('<div class="bk"><div><span class="nm"></span><span class="tag ' + (late ? 't-noshow">Past check-out' : 't-arrived">In') + '</span><div class="meta"></div></div><div class="acts"></div></div>'), x = r.querySelector('.acts');
         r.querySelector('.nm').textContent = 'Room ' + s.room + ' · ' + s.name; r.querySelector('.meta').textContent = [fmt(s.arrive) + ' – ' + fmt(s.depart), s.guests ? n(s.guests, 'guest', 'guests') : '', n(s.orders, 'order', 'orders'), s.email, s.phone].filter(Boolean).join(' · ');
         function b(t, k, go){ var q = el('<button type="button" class="b ' + k + '">' + t + '</button>'); q.onclick = function(){ go(q); }; x.appendChild(q); }
+        b('Show code', 's', function(){ send({ do:'show', id:s.id }, s); });
         b('Edit', '', function(){ edit(r, s); });
-        b('New code', '', function(){ send({ do:'code', id:s.id }, s); });
+        b('New code', '', function(q){ if (!q.dataset.sure){ q.dataset.sure = 1; q.textContent = 'Tap again: their phone signs out'; return; } send({ do:'code', id:s.id }, s); });
         b('Check out', 'd', function(q){ if (!q.dataset.sure){ q.dataset.sure = 1; q.textContent = 'Tap again: their page closes'; return; } send({ do:'out', id:s.id }); });
         l.appendChild(r); }); }
     function edit(r, s){ var f = el('<form class="grid2" style="grid-column:1/-1;margin-top:6px"><div><label>Room</label><input name="room" required maxlength="10"></div><div><label>Guest name</label><input name="name" required maxlength="80"></div><div><label>Check-out</label><input name="depart" type="date" required></div><div><label>Guests</label><input name="guests" type="number" min="1" max="12"></div><div><label>Email</label><input name="email" type="email" required></div><div><label>Phone or WhatsApp</label><input name="phone" type="tel"></div><div class="bar" style="grid-column:1/-1"><button class="b p">Save</button><button type="button" class="b">Cancel</button></div></form>');
@@ -460,43 +463,72 @@
     function made(m, s){ var site = (FPReplies.site || location.origin) + '/stay/', first = s.name.split(' ')[0], link = site + '#k=' + m.token;
       var msg = 'Welcome to Negril FootePrints Hotel, ' + first + '!\n\nThis is your page for your stay. You can order food and drinks to your room, book Audrey’s Spa, or ask us for anything:\n' + link + '\n\nOr open ' + site + ' and enter room ' + s.room + ' and the code ' + m.code + '.\n\nEverything goes on your room bill, and you sign the check when it arrives. Enjoy your stay!\n\n' + (who() || 'The front desk') + '\nNegril FootePrints Hotel';
       var w = (s.phone || '').replace(/\D/g, ''); if (w.length === 10) w = '1' + w;
-      var box = el('<div class="reply" style="margin-top:16px"><h3>Room ' + esc(s.room) + ' · code <b class="code"></b></h3><p class="muted small" style="margin:-6px 0 10px">Write the code on their key card, or send them the message. A new code stops the old one.</p><textarea class="msg-t" readonly></textarea><div class="bar"><button type="button" class="b s">Copy the message</button>' + (w.length >= 10 ? '<button type="button" class="b">Open in WhatsApp</button>' : '') + (s.email ? '<button type="button" class="b">Open in email</button>' : '') + '</div></div>');
+      var box = el('<div class="reply" style="margin-top:16px"><h3>Room ' + esc(s.room) + ' · code <b class="code"></b></h3><p class="muted small" style="margin:-6px 0 10px">Write the code on their key card, or send them the message. A new code stops the old one.</p><textarea class="msg-t" readonly></textarea><div class="bar"><button type="button" class="b s">Copy the message</button>' + (w.length >= 10 ? '<button type="button" class="b">Open in WhatsApp</button>' : '') + (s.email ? '<button type="button" class="b">Open in email</button><button type="button" class="b again">Send the welcome email again</button>' : '') + '</div></div>');
       box.querySelector('.code').textContent = m.code; if (m.emailed) box.querySelector('p').textContent = 'We’ve emailed this to ' + s.email + '. Write the code on their key card too. A new code stops the old one.'; var t = box.querySelector('textarea'), q = box.querySelectorAll('button'); t.value = msg; a.querySelector('.made').innerHTML = ''; a.querySelector('.made').appendChild(box); t.style.height = t.scrollHeight + 6 + 'px';
       q[0].onclick = function(){ navigator.clipboard.writeText(msg).then(function(){ toast('Copied'); }); };
-      Array.prototype.slice.call(q, 1).forEach(function(b){ b.onclick = /WhatsApp/.test(b.textContent) ? function(){ window.open('https://wa.me/' + w + '?text=' + encodeURIComponent(msg), '_blank', 'noopener'); } : function(){ location.href = 'mailto:' + encodeURIComponent(s.email) + '?subject=' + encodeURIComponent('Your stay at Negril FootePrints Hotel') + '&body=' + encodeURIComponent(msg.replace(/\n/g, '\r\n')); }; });
+      var ag = box.querySelector('.again'); if (ag) ag.onclick = function(){ ag.disabled = true; api('stays', { do:'resend', id:m.id || s.id }).then(function(j){ toast(j.ok && j.made && j.made.emailed ? 'Sent again to ' + s.email + '.' : 'The email didn’t go. Please send the message yourself.', !(j.ok && j.made && j.made.emailed)); }).catch(function(){}); };
+      Array.prototype.slice.call(q, 1).filter(function(b){ return !b.classList.contains('again'); }).forEach(function(b){ b.onclick = /WhatsApp/.test(b.textContent) ? function(){ window.open('https://wa.me/' + w + '?text=' + encodeURIComponent(msg), '_blank', 'noopener'); } : function(){ location.href = 'mailto:' + encodeURIComponent(s.email) + '?subject=' + encodeURIComponent('Your stay at Negril FootePrints Hotel') + '&body=' + encodeURIComponent(msg.replace(/\n/g, '\r\n')); }; });
       a.scrollIntoView({ block:'start' }); }
-    function send(x, s){ return api('stays', x).then(function(j){ var e = { room:'Please add the room.', name:'Please add the guest’s name.', date:'Please check the check-out date.', room_taken:'That room is already checked in. Check the last guest out first.', email:'Please add the guest’s email: their code goes there.' };
-      a.querySelector('.err').textContent = j.ok ? '' : e[j.error] || why(j); if (!j.ok){ toast(e[j.error] || why(j), true); return; } draw(j); if (j.made && j.emailed) toast('The welcome email is on its way to ' + (s || j.stays.find(function(y){ return y.id === j.made.id; })).email + '.'); else if (j.made && j.emailed === false) toast('Saved, but the email didn’t go. Please send the message below yourself.', true); if (j.made) made(j.made, s || j.stays.find(function(y){ return y.id === j.made.id; })); }).catch(function(){}); }
+    function send(x, s){ return api('stays', x).then(function(j){ var e = { room:'Please add the room.', name:'Please add the guest’s name.', date:'Please check the check-out date.', no_code:'This code can’t be shown. Please make a new code.', room_taken:'That room is already checked in. Check the last guest out first.', email:'Please add the guest’s email: their code goes there.' };
+      a.querySelector('.err').textContent = j.ok ? '' : e[j.error] || why(j); if (!j.ok){ toast(e[j.error] || why(j), true); return; } draw(j); if (j.made && j.made.shown && !j.made.emailed) {} else if (j.made && j.made.emailed) toast('The welcome email is on its way to ' + (s || j.stays.find(function(y){ return y.id === j.made.id; })).email + '.'); else if (j.made && j.emailed === false) toast('Saved, but the email didn’t go. Please send the message below yourself.', true); if (j.made) made(j.made, s || j.stays.find(function(y){ return y.id === j.made.id; })); }).catch(function(){}); }
     f.onsubmit = function(e){ e.preventDefault(); send({ do:'in', room:$('g-room').value, name:$('g-name').value, depart:$('g-dep').value, guests:$('g-n').value, email:$('g-email').value, phone:$('g-ph').value }).then(function(){ if (!a.querySelector('.err').textContent){ f.reset(); $('g-dep').value = add(today(), 3); } }); };
     api('stays').then(function(j){ if (j.ok) draw(j); }).catch(function(){});
   }
 
-  // ---------- orders from the rooms: food, spa and requests, live ----------
-  var OST = { 'new':'New', doing:'Preparing', onway:'On its way', done:'Done', cancelled:'Cancelled' }, OTAG = { 'new':'t-new', doing:'t-held', onway:'t-replied', done:'t-arrived', cancelled:'t-cancelled' }, oShow = 'all', oSeen = null, oTimer = null;
+  // ---------- orders from the rooms: a card per room, oldest first, 15 minutes to answer ----------
+  var OST = { 'new':'New', doing:'Preparing', onway:'On its way', done:'Done', cancelled:'Cancelled' }, OTAG = { 'new':'t-new', doing:'t-held', onway:'t-replied', done:'t-arrived', cancelled:'t-cancelled' };
+  var DEPT = { frontdesk:'Front desk', gatsbys:'Gatsby’s', blushys:'Blushy’s', spa:'Audrey’s Spa' }, oSeen = null, oTimer = null, oDept = 'all', oAll = 'all', pastOpen = {};
+  var NEXT = { food:[['doing','Preparing'],['onway','On its way'],['done','Delivered']], spa:[['doing','Confirm'],['done','Done']], request:[['doing','On it'],['done','Done']] };
   function chime(){ try { var c = new (window.AudioContext || window.webkitAudioContext)(); [0, .18].forEach(function(d, i){ var o = c.createOscillator(), g = c.createGain(); o.frequency.value = i ? 880 : 660; g.gain.setValueAtTime(.0001, c.currentTime + d); g.gain.exponentialRampToValueAtTime(.25, c.currentTime + d + .02); g.gain.exponentialRampToValueAtTime(.0001, c.currentTime + d + .35); o.connect(g).connect(c.destination); o.start(c.currentTime + d); o.stop(c.currentTime + d + .4); }); } catch(e){} }
-  function ordersPage(){
-    var say = hero('/img/desk-gatsbys.webp', 'From the rooms', 'Room <em>orders</em>');
-    var c = card('<div class="dayh" style="margin-bottom:10px"><div class="seg"></div><span class="muted small">Updates by itself</span></div><div class="list"></div>'), l = c.querySelector('.list'), seg = c.querySelector('.seg');
-    [['all','All'],['food','Food & drinks'],['spa','Spa'],['request','Requests']].forEach(function(x){ var b = el('<button type="button" aria-pressed="' + (oShow === x[0]) + '">' + x[1] + '</button>'); b.onclick = function(){ oShow = x[0]; seg.querySelectorAll('button').forEach(function(y){ y.setAttribute('aria-pressed', y === b); }); load(); }; seg.appendChild(b); });
-    var NEXT = { food:[['doing','Start preparing','s'],['onway','On its way',''],['done','Delivered','s']], spa:[['doing','Confirm','s'],['done','Done','s']], request:[['doing','On it','s'],['done','Done','s']] };
-    function row(o){ var r = el('<div class="bk' + (o.status === 'cancelled' ? ' cancelled' : '') + '"><div><span class="nm"></span><span class="tag ' + OTAG[o.status] + '">' + OST[o.status] + '</span><div class="meta m1"></div><div class="meta m2"></div>' + (o.note ? '<div class="notes"></div>' : '') + '</div><div class="acts"></div></div>'), x = r.querySelector('.acts');
-      r.querySelector('.nm').textContent = 'Room ' + o.room + ' · ' + (o.kind === 'food' && o.due ? o.title.replace(' to the room', '') + ', for ' + o.when_text : o.title); r.querySelector('.m1').textContent = o.kind === 'food' ? o.items.map(function(i){ return i[1] + ' × ' + i[0]; }).join(', ') : o.items.length > 1 ? o.items.map(function(i){ return i[0]; }).join(' + ') : '';
-      r.querySelector('.m2').textContent = [o.name, o.kind === 'food' ? (o.due ? 'pre-order, ' : '') + 'ordered ' + stamp(o.created_at) : o.when_text, o.total ? 'US$' + o.total.toFixed(2) + ' to the room' : '', o.updated_by ? OST[o.status] + ' by ' + o.updated_by : ''].filter(Boolean).join(' · ');
-      if (o.note) r.querySelector('.notes').textContent = o.note;
-      if (/^(new|doing|onway)$/.test(o.status) && !ME.readonly){ var steps = NEXT[o.kind], i = steps.findIndex(function(s){ return s[0] === o.status; }), nx = steps[i + 1] || steps[0];
-        if (o.status !== 'new' || nx) { var go = el('<button type="button" class="b ' + nx[2] + '">' + nx[1] + '</button>'); go.onclick = function(){ set(o, nx[0]); }; x.appendChild(go); }
-        var cc = el('<button type="button" class="b d">Cancel</button>'); cc.onclick = function(){ if (!cc.dataset.sure){ cc.dataset.sure = 1; cc.textContent = 'Tap again to cancel'; return; } set(o, 'cancelled'); }; x.appendChild(cc); }
-      return r; }
-    function set(o, st){ api('orders', { id:o.id, status:st }).then(function(j){ if (j.ok){ toast('Room ' + o.room + ': ' + OST[st]); draw(j); refreshCounts().catch(function(){}); } }).catch(function(){}); }
-    function draw(j){ var list = j.orders.filter(function(o){ return oShow === 'all' || o.kind === oShow; }), open = list.filter(function(o){ return /^(new|doing|onway)$/.test(o.status); }).sort(function(a, b){ return (a.due || '0') < (b.due || '0') ? -1 : (a.due || '0') > (b.due || '0') ? 1 : a.id - b.id; }), past = list.filter(function(o){ return !/^(new|doing|onway)$/.test(o.status); });
-      var fresh = j.orders.filter(function(o){ return o.status === 'new'; }).map(function(o){ return o.id; }); if (oSeen && fresh.some(function(id){ return oSeen.indexOf(id) < 0; })) { chime(); toast('A new order from a room'); } oSeen = fresh;
-      say.textContent = fresh.length ? n(fresh.length, 'new order is', 'new orders are') + ' waiting.' : open.length ? n(open.length, 'order is', 'orders are') + ' in progress.' : 'Nothing is waiting. New orders appear here with a sound.';
-      l.innerHTML = ''; if (!list.length) l.innerHTML = '<p class="muted" style="margin:0">No orders yet.</p>';
-      open.forEach(function(o){ l.appendChild(row(o)); });
-      if (past.length){ var d = el('<details class="more" style="margin-top:14px"><summary>Done and cancelled, last day and a half (' + past.length + ')</summary><div class="list"></div></details>'); past.forEach(function(o){ d.querySelector('.list').appendChild(row(o)); }); l.appendChild(d); } }
-    function load(){ return api('orders').then(function(j){ if (j.ok && tab === 'orders') draw(j); }).catch(function(){}); }
-    load(); clearInterval(oTimer); oTimer = setInterval(function(){ if (tab !== 'orders'){ clearInterval(oTimer); return; } if (!document.hidden && !page.querySelector('details[open]')) load(); }, 15000);
+  function mm(ms){ var m = Math.round(Math.abs(ms) / 60e3); return m < 60 ? m + ' min' : Math.floor(m / 60) + ' h ' + (m % 60) + ' min'; }
+  function clock(o){ var by = Date.parse(o.answer_by), now = Date.now();                 // the 15-minute timer
+    if (o.answered_at){ var t = Date.parse(o.answered_at), late = t > by; return '<span class="clk ' + (late ? 'late' : 'ok') + '">Answered in ' + mm(t - by + 15 * 60e3) + (late ? ', ' + mm(t - by) + ' late' : '') + '</span>'; }
+    if (o.status === 'cancelled') return '';
+    return now > by ? '<span class="clk late">Answer now: ' + mm(now - by) + ' late</span>' : '<span class="clk ' + (by - now < 5 * 60e3 ? 'soon' : 'ok') + '">Answer within ' + mm(by - now) + '</span>'; }
+  function orderBlock(o){
+    var open = /^(new|doing|onway)$/.test(o.status), r = el('<div class="ob' + (open ? '' : ' past') + '"><div class="ob-main"><div class="ob-h"><b></b><span class="tag ' + OTAG[o.status] + '">' + OST[o.status] + '</span><span class="tag t-dept">' + DEPT[o.dept] + '</span></div><div class="meta m1"></div><div class="meta m2"></div>' + (o.note ? '<div class="notes"></div>' : '') + '<div class="clkrow"></div></div><div class="ob-act"></div></div>'), x = r.querySelector('.ob-act');
+    r.querySelector('b').textContent = o.kind === 'food' && o.due ? o.title.replace(' to the room', '') + ', for ' + o.when_text.replace(/^Today, /, 'today at ') : o.title;
+    r.querySelector('.m1').textContent = o.kind === 'food' ? o.items.map(function(i){ return i[1] + ' × ' + i[0]; }).join(', ') : o.kind === 'request' ? o.items.map(function(i){ return i[0] + ': ' + i[1]; }).join(' · ') : o.items.map(function(i){ return i[0]; }).join(' + ');
+    r.querySelector('.m2').textContent = [o.kind === 'spa' ? o.when_text : '', 'received ' + stamp(o.created_at), o.total ? 'US$' + o.total.toFixed(2) + ' to the room bill' : '', o.updated_by ? OST[o.status] + ' by ' + o.updated_by : ''].filter(Boolean).join(' · ');
+    if (o.note) r.querySelector('.notes').textContent = o.note;
+    r.querySelector('.clkrow').innerHTML = clock(o);
+    if (!ME.readonly){
+      if (open){ var st = NEXT[o.kind], i = st.findIndex(function(s){ return s[0] === o.status; }), nx = st[i + 1] || st[0];
+        var go = el('<button type="button" class="b s big">' + nx[1] + '</button>'); go.onclick = function(){ go.disabled = true; setO(o, { status:nx[0] }); }; x.appendChild(go);
+        var cc = el('<button type="button" class="b d big">Cancel</button>'); cc.onclick = function(){ if (!cc.dataset.sure){ cc.dataset.sure = 1; cc.textContent = 'Tap again'; return; } setO(o, { status:'cancelled' }); }; x.appendChild(cc); }
+      else if (o.status === 'done' && o.total){ var pb = el('<button type="button" class="b big ' + (o.posted_at ? 'posted' : '') + '">' + (o.posted_at ? '✓ On the room bill' : 'Put on the room bill') + '</button>'); pb.title = o.posted_at ? 'By ' + o.posted_by + ', ' + stamp(o.posted_at) : 'Tick when it’s entered in Room Key'; pb.onclick = function(){ setO(o, { posted:!o.posted_at }); }; x.appendChild(pb); } }
+    return r; }
+  function setO(o, x){ x.id = o.id; api('orders', x).then(function(j){ if (!j.ok) return toast(why(j), true); toast(x.posted !== undefined ? (x.posted ? 'Marked as on the room bill' : 'Unmarked') : 'Room ' + o.room + ': ' + OST[x.status]); boardDraw(j); refreshCounts().catch(function(){}); }).catch(function(){}); }
+  var boardBox = null, boardOnly = null, boardJ = null;
+  function board(only){                                                     // only = one team (its own tab), or every team (Orders)
+    boardOnly = only || null; oDept = only || oAll;
+    var c = card('<div class="dayh" style="margin-bottom:6px"><h2>' + (only ? 'Orders from the rooms' : 'Rooms') + '</h2><span class="muted small">Updates by itself · answer within 15 minutes</span></div>' + (only ? '' : '<div class="seg deps"></div>') + '<div class="rooms"></div><details class="more speedd" style="margin-top:16px"><summary>How fast we answer, last 7 days</summary><div class="speed"></div></details>');
+    boardBox = c;
+    if (!only){ var seg = c.querySelector('.deps'); [['all','All teams']].concat(Object.keys(DEPT).map(function(k){ return [k, DEPT[k]]; })).forEach(function(x){ var b = el('<button type="button"></button>'); b.textContent = x[1]; b.dataset.k = x[0]; b.setAttribute('aria-pressed', oDept === x[0]); b.onclick = function(){ oDept = oAll = x[0]; seg.querySelectorAll('button').forEach(function(y){ y.setAttribute('aria-pressed', y === b); }); if (boardJ) boardDraw(boardJ); }; seg.appendChild(b); }); }
+    function load(){ return api('orders').then(function(j){ if (j.ok && boardBox === c && c.isConnected) boardDraw(j); }).catch(function(){}); }
+    load(); clearInterval(oTimer); oTimer = setInterval(function(){ if (!c.isConnected){ clearInterval(oTimer); return; } if (!document.hidden) load(); }, 15000);
+    return c; }
+  function boardDraw(j){ boardJ = j; var c = boardBox; if (!c) return;
+    var list = j.orders.filter(function(o){ return oDept === 'all' || o.dept === oDept; });
+    var fresh = j.orders.filter(function(o){ return o.status === 'new'; }).map(function(o){ return o.id; }); if (oSeen && fresh.some(function(id){ return oSeen.indexOf(id) < 0; })){ chime(); toast('A new order from a room'); } oSeen = fresh;
+    var rooms = {}; list.forEach(function(o){ var r = rooms[o.room] = rooms[o.room] || { room:o.room, name:o.name, depart:o.depart, list:[] }; r.list.push(o); });
+    var R = Object.keys(rooms).map(function(k){ var r = rooms[k]; r.open = r.list.filter(function(o){ return /^(new|doing|onway)$/.test(o.status); }); r.first = r.open.length ? Math.min.apply(null, r.open.map(function(o){ return Date.parse(o.status === 'new' ? o.answer_by : o.due ? o.due.replace(' ', 'T') + ':00-05:00' : o.created_at); })) : Infinity; return r; })
+      .sort(function(a, b){ return a.first - b.first || (a.room < b.room ? -1 : 1); });
+    var box = c.querySelector('.rooms'); box.innerHTML = ''; if (!R.length) box.innerHTML = '<p class="muted" style="margin:6px 0 0">No orders from the rooms' + (oDept === 'all' ? '' : ' for ' + DEPT[oDept]) + ' in the last day and a half.</p>';
+    var many = R.length > 8, blocks = {};
+    R.forEach(function(r){ var b = many ? 'Rooms ' + r.room.slice(0, -2) + '…' : ''; (blocks[b] = blocks[b] || []).push(r); });
+    Object.keys(blocks).forEach(function(b){ if (b){ var h = el('<h3 class="blkh"></h3>'); h.textContent = b; box.appendChild(h); } var g = el('<div class="roomgrid"></div>'); box.appendChild(g);
+      blocks[b].forEach(function(r){ var late = r.open.some(function(o){ return o.status === 'new' && Date.now() > Date.parse(o.answer_by); }), nw = r.open.filter(function(o){ return o.status === 'new'; }).length;
+        var k = el('<section class="roomc' + (late ? ' late' : nw ? ' fresh' : r.open.length ? '' : ' quiet') + '"><header><span class="rn"></span><span class="gn"></span>' + (nw ? '<span class="tag t-new">' + nw + ' new</span>' : '') + '</header><div class="obs"></div></section>'), obs = k.querySelector('.obs');
+        k.querySelector('.rn').textContent = 'Room ' + r.room; k.querySelector('.gn').textContent = r.name + ' · until ' + fmt(r.depart).replace(/, \d{4}$/, '');
+        r.open.sort(function(a, b){ return a.id - b.id; }).forEach(function(o){ obs.appendChild(orderBlock(o)); });
+        var past = r.list.filter(function(o){ return r.open.indexOf(o) < 0; }); if (past.length){ var d = el('<details class="more pastd"><summary>' + n(past.length, 'earlier order', 'earlier orders') + (past.some(function(o){ return o.status === 'done' && o.total && !o.posted_at; }) ? ' · not yet on the room bill' : '') + '</summary><div></div></details>'); past.reverse().forEach(function(o){ d.lastChild.appendChild(orderBlock(o)); }); d.open = !!pastOpen[r.room]; d.ontoggle = function(){ pastOpen[r.room] = d.open; }; obs.appendChild(d); }
+        g.appendChild(k); }); });
+    var sp = c.querySelector('.speed'); sp.innerHTML = Object.keys(j.speed).length ? '<table><tr><th>Team</th><th class="r">Orders</th><th class="r">Answered on time</th><th class="r">Usual time</th></tr>' + Object.keys(j.speed).map(function(k){ var s = j.speed[k]; return '<tr><td>' + DEPT[k] + '</td><td class="r">' + s.all + '</td><td class="r">' + (s.answered ? Math.round(s.onTime / s.answered * 100) + '%' : '–') + '</td><td class="r">' + (s.median == null ? '–' : s.median + ' min') + '</td></tr>'; }).join('') + '</table>' : '<p class="muted">No orders yet.</p>';
   }
+  setInterval(function(){ if (boardJ && boardBox && boardBox.isConnected && !document.hidden) boardDraw(boardJ); }, 30000);      // the timers move on
+  function ordersPage(){ hero('/img/desk-gatsbys.webp', 'From the rooms', 'Room <em>orders</em>').textContent = 'Every room with an order, the oldest waiting first.'; board(); }
+  function blushysPage(){ hero('/img/table-bonfire.webp', 'Breakfast, lunch and drinks to the rooms', 'Blushy’s <em>Bar & Grill</em>').textContent = 'Orders from the rooms for Blushy’s kitchen and bar.'; board('blushys'); }
 
   // ---------- Audrey's Spa: the day, with guests' bookings and time the spa blocks itself ----------
   function spaDay(){

@@ -216,3 +216,27 @@ td.r,th.r{text-align:right}
 .track .hr{position:absolute;top:4px;font:500 11px var(--sans);color:var(--soft);font-style:normal;padding-left:4px;border-left:1px solid #d6cfc2;height:100%}
 .track .blk{position:absolute;top:18px;bottom:6px;background:#c9c3b8;border-radius:6px}.track .blk.g{background:var(--ocean)}
 .code{font:600 1.1em var(--sans);letter-spacing:.2em;background:#fff;border-radius:8px;padding:2px 8px}
+/* the rooms board */
+.roomgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:14px;margin-top:12px}
+.blkh{font-size:18px;margin:20px 0 0;color:var(--soft)}
+.roomc{border:1px solid var(--line);border-radius:22px;background:var(--shell);overflow:hidden}
+.roomc header{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 10px;padding:14px 16px;background:var(--sand)}
+.roomc .rn{font:400 22px/1.1 var(--serif)}.roomc .gn{color:var(--soft);font-size:14.5px;flex:1}
+.roomc.fresh{border-color:var(--ocean)}.roomc.fresh header{background:#e1f4ef}
+.roomc.late{border-color:var(--err);box-shadow:0 0 0 1px var(--err)}.roomc.late header{background:#fbe9e3}
+.roomc.quiet{opacity:.8}
+.obs{padding:4px 16px 12px}
+.ob{display:grid;grid-template-columns:1fr auto;gap:10px 14px;border-top:1px solid var(--line);padding:14px 0}
+.obs>.ob:first-child{border-top:0}
+.ob-h{display:flex;flex-wrap:wrap;align-items:center;gap:4px 0}.ob-h b{font-weight:600;font-size:17px;margin-right:4px}
+.ob.past{opacity:.75}
+.ob-act{display:flex;flex-direction:column;gap:8px;align-items:stretch;min-width:150px}
+.b.big{min-height:52px;font-size:17px;padding:0 22px;border-radius:999px}
+.b.posted{background:#e1f4ef;border-color:var(--seafoam-ink);color:var(--seafoam-ink)}
+.clkrow{margin-top:6px}.clk{display:inline-block;font:600 13.5px/1 var(--sans);border-radius:999px;padding:6px 10px}
+.clk.ok{background:#e1f4ef;color:var(--seafoam-ink)}.clk.soon{background:#f5e3cd;color:#74400f}.clk.late{background:#fbe9e3;color:var(--err)}
+.t-dept{background:#fff;border:1px solid var(--line)}
+.pastd{margin-top:6px}.pastd>summary{font:500 15px/1.4 var(--sans)!important}
+.deps{margin-top:6px}
+.speed table{margin-top:8px}
+@media (max-width:760px){.ob{grid-template-columns:1fr}.ob-act{flex-direction:row;min-width:0}.ob-act .b{flex:1}}

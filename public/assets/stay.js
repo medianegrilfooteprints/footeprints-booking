@@ -147,26 +147,36 @@
     return box;
   }
 
-  // ---------- ask us ----------
+  // ---------- ask us: each request asks its own questions ----------
   function ask(){
-    var c = el('<section class="card"><div class="asks"></div><div class="pick" hidden style="margin-top:14px"><h3 style="font-size:20px;margin:0 0 6px"></h3><p class="muted small"></p><label>When</label><div class="seg aw"></div><input id="aw" maxlength="60" placeholder="Or write a time: after 4 PM, tomorrow at 9…" style="margin-top:8px"><label for="an" style="margin-top:10px">Note</label><textarea id="an" maxlength="300"></textarea><p class="err"></p><button type="button" class="b p">Send</button></div></section>'), p = c.querySelector('.pick'), cur = null;
+    var c = el('<section class="card"><div class="asks"></div><div class="pick" hidden style="margin-top:14px"><h3 style="font-size:20px;margin:0 0 6px"></h3><p class="muted small"></p><div class="qs"></div><label for="an" style="margin-top:12px">Note (optional)</label><textarea id="an" maxlength="300"></textarea><p class="err"></p><button type="button" class="b p">Send</button></div></section>'), p = c.querySelector('.pick'), cur = null, val = {};
     page.appendChild(c);
-    ['As soon as possible', 'When I’m out'].forEach(function(t, i){ var b = el('<button type="button" aria-pressed="' + (i === 0) + '"></button>'); b.textContent = t; b.onclick = function(){ c.querySelectorAll('.aw button').forEach(function(y){ y.setAttribute('aria-pressed', y === b); }); $('aw').value = ''; }; c.querySelector('.aw').appendChild(b); });
-    $('aw').oninput = function(){ c.querySelectorAll('.aw button').forEach(function(y){ y.setAttribute('aria-pressed', 'false'); }); };
-    function pick(a, b){ cur = a; c.querySelectorAll('.asks button').forEach(function(y){ y.setAttribute('aria-pressed', y === b); }); p.hidden = false; p.querySelector('h3').textContent = a.n; p.querySelector('p').textContent = a.d || ''; p.querySelector('.err').textContent = ''; $('an').placeholder = a.k === 'other' ? 'Tell us what you need' : 'Optional'; setTimeout(function(){ p.scrollIntoView({ block:'nearest', behavior:'smooth' }); }, 50); }
+    function field(f){ var w = el('<div class="q"><label></label></div>'); w.firstChild.textContent = f.l + (f.r ? '' : ' (optional)');
+      if (f.t === 'choice'){ var g = el('<div class="seg"></div>'); f.o.forEach(function(o){ var b = el('<button type="button" aria-pressed="false"></button>'); b.textContent = o; b.onclick = function(){ val[f.k] = o; g.querySelectorAll('button').forEach(function(y){ y.setAttribute('aria-pressed', y === b); }); }; g.appendChild(b); }); w.appendChild(g); }
+      else if (f.t === 'number'){ var n = el('<div class="qty"><button type="button">−</button><span class="c"></span><button type="button" class="add">+</button></div>'), sp = n.querySelector('.c'); val[f.k] = Math.min(2, f.o[1]); sp.textContent = val[f.k];
+        n.firstChild.onclick = function(){ val[f.k] = Math.max(f.o[0], val[f.k] - 1); sp.textContent = val[f.k]; }; n.lastChild.onclick = function(){ val[f.k] = Math.min(f.o[1], val[f.k] + 1); sp.textContent = val[f.k]; }; w.appendChild(n); }
+      else { var i = el('<input>'); i.type = f.t === 'text' ? 'text' : f.t; if (f.t === 'date'){ i.min = ME.today; i.value = ME.depart; val[f.k] = ME.depart; } if (f.k === 'flight') i.placeholder = 'For example AA 1234'; i.oninput = function(){ val[f.k] = i.value; }; w.appendChild(i); }
+      return w; }
+    function pick(a, b){ cur = a; val = {}; c.querySelectorAll('.asks button').forEach(function(y){ y.setAttribute('aria-pressed', y === b); }); p.hidden = false; p.querySelector('h3').textContent = a.n; p.querySelector('p').textContent = a.d || ''; p.querySelector('.err').textContent = '';
+      var q = p.querySelector('.qs'); q.innerHTML = ''; a.f.forEach(function(f){ q.appendChild(field(f)); });
+      if (a.k === 'latecheckout'){ var x = el('<p class="muted small" style="margin:8px 0 0"></p>'); x.textContent = 'On your check-out day, ' + fmt(ME.depart) + '.'; q.appendChild(x); }
+      $('an').placeholder = a.k === 'other' ? 'Tell us what you need' : 'Anything else we should know'; p.querySelector('label[for=an]').textContent = a.k === 'other' ? 'What do you need?' : 'Note (optional)';
+      setTimeout(function(){ p.scrollIntoView({ block:'nearest', behavior:'smooth' }); }, 50); }
     M.ask.forEach(function(a){ var b = el('<button type="button" aria-pressed="false"></button>'); b.textContent = a.n; if (a.d){ var s = document.createElement('small'); s.textContent = a.d; b.appendChild(s); } b.onclick = function(){ pick(a, b); }; c.querySelector('.asks').appendChild(b); if (askPick === a.k) setTimeout(function(){ pick(a, b); }, 0); });
     askPick = null;
-    p.querySelector('.b').onclick = function(){ var b = this, w = $('aw').value.trim() || (c.querySelector('.aw [aria-pressed=true]') || {}).textContent || ''; b.disabled = true;
-      api('order', { kind:'request', what:cur.k, when:w, note:$('an').value }).then(function(j){ b.disabled = false;
-        if (!j.ok){ p.querySelector('.err').textContent = j.error === 'note' ? 'Please tell us what you need.' : 'Couldn’t send it. Please try again.'; return; }
+    p.querySelector('.b').onclick = function(){ var b = this, miss = cur.f.filter(function(f){ return f.r && !val[f.k]; });
+      if (miss.length){ p.querySelector('.err').textContent = 'Please answer: ' + miss.map(function(f){ return f.l.replace(/\?$/, '').toLowerCase(); }).join(', ') + '.'; return; }
+      b.disabled = true; api('order', { kind:'request', what:cur.k, details:val, note:$('an').value }).then(function(j){ b.disabled = false;
+        if (!j.ok){ p.querySelector('.err').textContent = j.error === 'note' ? 'Please tell us what you need.' : j.error === 'details' ? 'Please check your answers.' : 'Couldn’t send it. Please try again.'; return; }
         toast('Thank you. We’re on it.'); return api('me').then(function(r){ ME = r; go('orders'); }); }).catch(function(){ b.disabled = false; }); };
   }
 
   // ---------- what they have ordered ----------
   function orderRow(o){
-    var r = el('<div class="ord"><div><span class="nm"></span><span class="tag st-' + o.status + '">' + (o.kind === 'spa' ? STATUS_SPA : o.kind === 'request' ? STATUS_ASK : STATUS)[o.status] + '</span><div class="meta"></div></div><div class="acts"></div></div>');
+    var L = o.kind === 'spa' ? STATUS_SPA : o.kind === 'request' ? STATUS_ASK : STATUS, steps = o.kind === 'food' ? ['new','doing','onway','done'] : o.kind === 'spa' ? ['new','doing','done'] : ['new','doing','done'], at = steps.indexOf(o.status);
+    var r = el('<div class="ord"><div><span class="nm"></span><div class="meta"></div>' + (o.status !== 'cancelled' ? '<ol class="steps">' + steps.map(function(x, i){ return '<li class="' + (i < at ? 'did' : i === at ? 'now' : '') + '">' + L[x] + '</li>'; }).join('') + '</ol>' : '') + '</div><div class="acts"><span class="big-st st-' + o.status + '">' + L[o.status] + '</span></div></div>');
     r.querySelector('.nm').textContent = o.kind === 'food' && o.due ? o.title.replace(' to the room', '') + ' for ' + o.when_text.replace(/^Today, /, '') : o.title;
-    r.querySelector('.meta').textContent = [o.kind === 'food' ? o.items.map(function(x){ return x[1] + ' × ' + x[0]; }).join(', ') : o.items.length > 1 ? o.items.slice(1).map(function(x){ return '+ ' + x[0]; }).join(', ') : '', o.kind !== 'food' || o.due ? o.when_text : '', o.total ? money(o.total) + ' on your room bill' : '', o.note].filter(Boolean).join(' · ');
+    r.querySelector('.meta').textContent = [o.kind === 'food' ? o.items.map(function(x){ return x[1] + ' × ' + x[0]; }).join(', ') : o.kind === 'request' ? o.items.map(function(x){ return x[0] + ': ' + x[1]; }).join(' · ') : o.items.length > 1 ? o.items.slice(1).map(function(x){ return '+ ' + x[0]; }).join(', ') : '', o.kind === 'spa' ? o.when_text : '', o.total ? money(o.total) + ' on your room bill' : '', o.note].filter(Boolean).join(' · ');
     if (o.status === 'new'){ var b = el('<button type="button" class="b d">Cancel</button>'); b.onclick = function(){ if (!b.dataset.sure){ b.dataset.sure = 1; b.textContent = 'Tap again to cancel'; return; }
       api('cancel', { id:o.id }).then(function(j){ toast(j.ok ? 'Cancelled.' : 'It’s already being prepared. Please message the front desk.', !j.ok); return api('me'); }).then(function(r){ ME = r; draw(); }).catch(function(){}); }; r.querySelector('.acts').appendChild(b); }
     return r;

@@ -30,7 +30,7 @@ main a{color:var(--seafoam-ink)}
 h1{font:300 clamp(38px,8vw,56px)/1.04 var(--serif);letter-spacing:-.01em;margin:0}
 h1 em{font-style:italic;font-weight:300;background:linear-gradient(transparent 88%,var(--seafoam) 88%,var(--seafoam) 96%,transparent 96%)}
 .lead{margin:12px 0 0;max-width:34em;color:rgba(255,255,255,.88)}
-main{max-width:760px;margin:0 auto;padding:22px 16px 60px;display:grid;gap:18px}
+main{max-width:760px;margin:0 auto;padding:22px 16px 60px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
 .card{background:var(--white);border:1px solid var(--line);border-radius:28px;padding:22px 20px}
 .card h2{font:400 26px/1.15 var(--serif);margin:0 0 4px;letter-spacing:-.01em}
 .step{font:600 11px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--seafoam-ink);margin:0 0 8px;display:flex;align-items:center;gap:10px}
@@ -126,12 +126,36 @@ p,li{text-wrap:pretty}
 .grp{background:#e9f7f3;border-radius:16px;padding:14px 16px;margin-top:14px;font-size:16px}
 .grp label{margin-top:0}
 .grp input{max-width:140px}
-.menu h3{font:400 22px/1.2 var(--serif);margin:26px 0 6px}
-.menu .it{padding:11px 0;border-top:1px solid var(--line)}.menu h3+.it{border-top:0}
-.menu .r{display:flex;justify-content:space-between;gap:16px;font-weight:600}.menu .r span:last-child{font-weight:500}
-.menu .d{color:var(--soft);font-size:15px}.menu em{font:600 11.5px/1 var(--sans);font-style:normal;color:var(--seafoam-ink);border:1px solid #b9d9d0;border-radius:999px;padding:3px 7px;margin-left:7px;vertical-align:1px}
+.menu{margin-top:18px}
+.mtabs{display:flex;gap:6px;flex-wrap:wrap}
+.mtabs button{min-height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font:500 15px/1 var(--sans);padding:0 15px;cursor:pointer}
+.mtabs button[aria-pressed=true]{background:var(--seafoam);border-color:var(--seafoam);color:var(--deep);font-weight:600}
+.msec{columns:2;column-gap:34px;margin-top:16px}
+.msec[hidden]{display:none}
+@media (max-width:640px){.msec{columns:1}}
+.menu .it{break-inside:avoid;padding:8px 0}
+.menu .r{display:flex;justify-content:space-between;gap:14px;font-weight:600;font-size:16px;line-height:1.35}.menu .r span:last-child{font-weight:500;color:var(--seafoam)}
+.menu .d{color:rgba(255,255,255,.78);font-size:14px;line-height:1.4;margin:0}.menu em{font:600 11px/1 var(--sans);font-style:normal;color:var(--seafoam);border:1px solid rgba(125,211,188,.6);border-radius:999px;padding:2px 6px;margin-left:6px;vertical-align:1px}
+.mfine{font-size:13px;color:rgba(255,255,255,.75);margin:16px 0 0}.mfine a{color:var(--seafoam)!important}
 details.m{border:0;padding:0;margin:0}details.m>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}details.m>summary::-webkit-details-marker{display:none}
-details.m>summary h2{margin:0}details.m>summary::after{content:"+";font:300 30px/1 var(--sans);color:var(--seafoam-ink)}details.m[open]>summary::after{content:"−"}
+details.m>summary h2{margin:0 0 3px;color:#fff}details.m>summary p{margin:0;color:rgba(255,255,255,.84);font-size:15px;font-weight:400;line-height:1.35}
+details.m>summary img{width:84px;height:84px;border-radius:50%;object-fit:cover;flex:none}details.m>summary div{flex:1}
+details.m>summary::after{content:"See the menu";flex:none;background:var(--seafoam);color:var(--deep);font:600 15px/44px var(--sans);border-radius:999px;padding:0 20px}details.m[open]>summary::after{content:"Close"}
+@media (max-width:560px){details.m>summary{flex-wrap:wrap}details.m>summary img{width:64px;height:64px}details.m>summary::after{width:100%;text-align:center;box-sizing:border-box}.mtabs{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px;scrollbar-width:none}.mtabs::-webkit-scrollbar{display:none}.mtabs button{flex:none}}
+/* every step has its own colour, so nothing gets lost */
+body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
+#c1{background:var(--sand);border-color:#ddd6c9}
+#time-card{background:#e2f3ee;border-color:#c5e3da}
+#c4{background:var(--sand)}
+#menu-card{background:var(--ocean) url(/img/waves-ocean.webp) 50% 40%/1100px auto;border:0;color:#fff}
+#c1 button,#time-card .time button,#time-card .seat button,#c4 input,#c4 select,#c4 textarea,.grp input{background-color:#fff}
+#time-card .time button:disabled{background:transparent}
+#c1 [aria-pressed=true],#time-card [aria-pressed=true]{background-color:var(--ocean)!important}
+#c1 .step::after,#c4 .step::after{background:#d3cbbb}#time-card .step::after{background:#b4d8cd}
+.f.bad input{background:#fdf1ed!important}
+#time-card .fp-plan{background:#fff}
+.day.ev{border-color:#3f9c86;background:#e2f3ee;color:var(--seafoam-ink)}.day.ev.sel{background:var(--ocean);color:#fff}
+.legend i.evk{width:14px;height:14px;border-radius:5px;border:1px solid #3f9c86;background:#e2f3ee;vertical-align:-2px}
 </style>
 </head>
 <body>
@@ -147,7 +171,7 @@ details.m>summary h2{margin:0}details.m>summary::after{content:"+";font:300 30px
 </header>
 
 <main id="form-area">
-  <section class="card" aria-labelledby="h-who">
+  <section class="card" id="c1" aria-labelledby="h-who">
     <p class="step">Step 1</p>
     <h2 id="h-who">How many of you?</h2>
     <p class="hint">Please count children too.</p>
@@ -163,7 +187,7 @@ details.m>summary h2{margin:0}details.m>summary::after{content:"+";font:300 30px
     <div class="cal-head" style="margin-top:12px"><button class="navbtn" id="prev" type="button" aria-label="Previous month">‹</button><b id="month" aria-live="polite"></b><button class="navbtn" id="next" type="button" aria-label="Next month">›</button></div>
     <div class="grid" id="dow"></div>
     <div class="grid" id="days"></div>
-    <div class="legend"><span id="sp-key" hidden><i></i>A special evening</span><span>Crossed out: closed or fully booked</span></div>
+    <div class="legend"><span id="sp-key" hidden><i></i>Dinner by the bonfire</span><span id="ev-key" hidden><i class="evk"></i>A special dinner</span><span>Crossed out: closed or fully booked</span></div>
   </section>
 
   <section class="card" id="time-card" aria-labelledby="h-time">
@@ -172,6 +196,7 @@ details.m>summary h2{margin:0}details.m>summary::after{content:"+";font:300 30px
     <p class="hint" id="time-hint">Choose your evening first.</p>
     <p class="msg" id="m-time">Please choose a time.</p>
     <div class="eve" id="eve" hidden><img src="/img/table-bonfire.webp" alt="The bonfire on the beach at night" width="800" height="1200" loading="lazy"><div><b id="eve-t"></b><p id="eve-n"></p></div></div>
+    <p id="ev-say" hidden>This evening isn’t booked online yet. Please <a href="https://wa.me/18558223591" target="_blank" rel="noopener">message us on WhatsApp</a>, and we’ll tell you more and help you reserve.</p>
     <div class="time" id="time" role="group" aria-labelledby="h-time"></div>
     <div id="seat-box" hidden>
       <h3 class="sub" id="h-seat">Where would you like to sit?</h3>
@@ -185,10 +210,10 @@ details.m>summary h2{margin:0}details.m>summary::after{content:"+";font:300 30px
   </section>
 
   <section class="card" id="menu-card">
-    <details class="m"><summary><h2>The dinner menu</h2></summary><div class="menu"><!--MENU--><h3>Starters</h3><div class="it"><div class="r"><span>Chef’s Soup of the Day</span><span>$9</span></div><div class="d">Inspired by seasonal ingredients</div></div><div class="it"><div class="r"><span>Saltfish Fritters</span><span>$12</span></div><div class="d">Tropical fruit salsa, smoked paprika aioli</div></div><div class="it"><div class="r"><span>Panko Shrimp</span><span>$15</span></div><div class="d">Crispy shrimp, piña colada and Scotch bonnet cream</div></div><div class="it"><div class="r"><span>Crispy Fried Calamari</span><span>$18</span></div><div class="d">Sweet chili-lime dipping sauce</div></div><div class="it"><div class="r"><span>Watermelon &amp; Feta Salad<em>G</em></span><span>$18</span></div><div class="d">Fresh greens, feta, ginger-balsamic drizzle</div></div><div class="it"><div class="r"><span>Organic Mixed Green Salad<em>V</em><em>G</em></span><span>$15</span></div><div class="d">Roasted tomato, almonds, papaya, guava vinaigrette</div></div><div class="it"><div class="r"><span>Pak Choy Salad</span><span>$14</span></div><div class="d">Local pak choy, honey-garlic vinaigrette, crispy noodles</div></div><div class="it"><div class="r"><span>Vegetarian Spring Rolls<em>V</em></span><span>$15</span></div><div class="d">Crisp vegetable rolls, soursop-lime sesame dip</div></div><div class="it"><div class="r"><span>Hummus Dip Platter<em>V</em></span><span>$14</span></div><div class="d">Warm pita or corn chips</div></div><h3>From the garden</h3><div class="it"><div class="r"><span>Curried Vegetables<em>V</em><em>G</em></span><span>$24</span></div><div class="d">Chickpeas, blackened tofu, cucumber raita, with lemongrass rice or a spinach tortilla</div></div><div class="it"><div class="r"><span>Quinoa Bowl<em>V</em><em>G</em></span><span>$24</span></div><div class="d">Sweet and sour tofu, grilled vegetables, mixed greens</div></div><div class="it"><div class="r"><span>Vegetarian Taco Bowl<em>V</em></span><span>$22</span></div><div class="d">Coconut black beans, jasmine rice, roasted vegetables, avocado-lime dip</div></div><div class="it"><div class="r"><span>Rasta Pasta</span><span>$21</span></div><div class="d">Vegetables in tomato or cream sauce</div></div><h3>Easy favourites</h3><div class="it"><div class="r"><span>Jerk Fish or Chicken Wrap</span><span>$18</span></div><div class="d">Grilled pineapple, lettuce, tomato, mango aioli</div></div><div class="it"><div class="r"><span>Fish &amp; Chips</span><span>$18</span></div><div class="d">Crispy fried fillet, spicy tartar sauce</div></div><div class="it"><div class="r"><span>FootePrints Signature Burger</span><span>$16</span></div><div class="d">Seasoned beef, house herbs and spices. Add cheese 1, bacon 3, onion rings 2</div></div><h3>Mains</h3><div class="it"><div class="r"><span>Grilled or Curried Lobster<em>G</em></span><span>$40</span></div><div class="d">In season. Char-grilled Caribbean lobster, citrus-rum or garlic butter</div></div><div class="it"><div class="r"><span>Sirloin Steak</span><span>$38</span></div><div class="d">Red wine and peppercorn demi-glace, or garlic butter</div></div><div class="it"><div class="r"><span>Cajun Grilled Salmon<em>G</em></span><span>$35</span></div><div class="d">Orange butter sauce</div></div><div class="it"><div class="r"><span>Grilled Smoked Pork Chops<em>G</em></span><span>$35</span></div><div class="d">Mango BBQ glaze, apple-corn salsa</div></div><div class="it"><div class="r"><span>Westmoreland Curry Goat<em>G</em></span><span>$32</span></div><div class="d">Local goat simmered in aromatic curry</div></div><div class="it"><div class="r"><span>Traditional Jamaican Oxtail<em>G</em></span><span>$32</span></div><div class="d">Braised with herbs, broad beans and spinners</div></div><div class="it"><div class="r"><span>Pan-Seared Fish Fillet<em>G</em></span><span>$30</span></div><div class="d">Lemon-garlic, citrus herb beurre blanc</div></div><div class="it"><div class="r"><span>Gatsby’s Jerk Chicken<em>G</em></span><span>$28</span></div><div class="d">Jerk-marinated chicken, natural jerk jus</div></div><div class="it"><div class="r"><span>Jamaican Jerk Pork<em>G</em></span><span>$28</span></div><div class="d">Slow-grilled pork, traditional spices, jerk jus</div></div><div class="it"><div class="r"><span>Grilled Skewers</span><span>$28</span></div><div class="d">Beef, shrimp or chicken, bell peppers, ginger soy glaze</div></div><div class="it"><div class="r"><span>Jerked Penne or Spaghetti</span><span>$21</span></div><div class="d">With vegetables, or add chicken 8 or shrimp 10; tomato or cream sauce</div></div><h3>On the side</h3><div class="it"><div class="r"><span>Each side of your choice</span><span>$7</span></div></div><p class="d" style="margin:0">Rice &amp; Peas, Jasmine Rice, Festivals, Bammy, Mashed Potato, French Fries, Sautéed Vegetables</p><p class="hint" style="margin:22px 0 0">V vegan · G gluten-free. Prices in US dollars, plus 10% government tax and 15% service charge. <a href="https://menus.negrilfooteprints.com/" target="_blank" rel="noopener">All our menus</a></p><!--/MENU--></div></details>
+    <details class="m"><summary><img src="/img/table-dish.webp" alt="" width="84" height="84" loading="lazy"><div><h2>The dinner menu</h2><p>Starters, mains and sides, with prices</p></div></summary><div class="menu"><!--MENU--><div class="mtabs" role="group" aria-label="Menu sections"><button type="button" aria-pressed="true">Starters</button><button type="button" aria-pressed="false">From the garden</button><button type="button" aria-pressed="false">Easy favourites</button><button type="button" aria-pressed="false">Mains</button><button type="button" aria-pressed="false">On the side</button></div><div class="msec"><div class="it"><div class="r"><span>Chef’s Soup of the Day</span><span>$9</span></div><div class="d">Inspired by seasonal ingredients</div></div><div class="it"><div class="r"><span>Saltfish Fritters</span><span>$12</span></div><div class="d">Tropical fruit salsa, smoked paprika aioli</div></div><div class="it"><div class="r"><span>Panko Shrimp</span><span>$15</span></div><div class="d">Crispy shrimp, piña colada and Scotch bonnet cream</div></div><div class="it"><div class="r"><span>Crispy Fried Calamari</span><span>$18</span></div><div class="d">Sweet chili-lime dipping sauce</div></div><div class="it"><div class="r"><span>Watermelon &amp; Feta Salad<em>G</em></span><span>$18</span></div><div class="d">Fresh greens, feta, ginger-balsamic drizzle</div></div><div class="it"><div class="r"><span>Organic Mixed Green Salad<em>V</em><em>G</em></span><span>$15</span></div><div class="d">Roasted tomato, almonds, papaya, guava vinaigrette</div></div><div class="it"><div class="r"><span>Pak Choy Salad</span><span>$14</span></div><div class="d">Local pak choy, honey-garlic vinaigrette, crispy noodles</div></div><div class="it"><div class="r"><span>Vegetarian Spring Rolls<em>V</em></span><span>$15</span></div><div class="d">Crisp vegetable rolls, soursop-lime sesame dip</div></div><div class="it"><div class="r"><span>Hummus Dip Platter<em>V</em></span><span>$14</span></div><div class="d">Warm pita or corn chips</div></div></div><div class="msec" hidden><div class="it"><div class="r"><span>Curried Vegetables<em>V</em><em>G</em></span><span>$24</span></div><div class="d">Chickpeas, blackened tofu, cucumber raita, with lemongrass rice or a spinach tortilla</div></div><div class="it"><div class="r"><span>Quinoa Bowl<em>V</em><em>G</em></span><span>$24</span></div><div class="d">Sweet and sour tofu, grilled vegetables, mixed greens</div></div><div class="it"><div class="r"><span>Vegetarian Taco Bowl<em>V</em></span><span>$22</span></div><div class="d">Coconut black beans, jasmine rice, roasted vegetables, avocado-lime dip</div></div><div class="it"><div class="r"><span>Rasta Pasta</span><span>$21</span></div><div class="d">Vegetables in tomato or cream sauce</div></div></div><div class="msec" hidden><div class="it"><div class="r"><span>Jerk Fish or Chicken Wrap</span><span>$18</span></div><div class="d">Grilled pineapple, lettuce, tomato, mango aioli</div></div><div class="it"><div class="r"><span>Fish &amp; Chips</span><span>$18</span></div><div class="d">Crispy fried fillet, spicy tartar sauce</div></div><div class="it"><div class="r"><span>FootePrints Signature Burger</span><span>$16</span></div><div class="d">Seasoned beef, house herbs and spices. Add cheese 1, bacon 3, onion rings 2</div></div></div><div class="msec" hidden><div class="it"><div class="r"><span>Grilled or Curried Lobster<em>G</em></span><span>$40</span></div><div class="d">In season. Char-grilled Caribbean lobster, citrus-rum or garlic butter</div></div><div class="it"><div class="r"><span>Sirloin Steak</span><span>$38</span></div><div class="d">Red wine and peppercorn demi-glace, or garlic butter</div></div><div class="it"><div class="r"><span>Cajun Grilled Salmon<em>G</em></span><span>$35</span></div><div class="d">Orange butter sauce</div></div><div class="it"><div class="r"><span>Grilled Smoked Pork Chops<em>G</em></span><span>$35</span></div><div class="d">Mango BBQ glaze, apple-corn salsa</div></div><div class="it"><div class="r"><span>Westmoreland Curry Goat<em>G</em></span><span>$32</span></div><div class="d">Local goat simmered in aromatic curry</div></div><div class="it"><div class="r"><span>Traditional Jamaican Oxtail<em>G</em></span><span>$32</span></div><div class="d">Braised with herbs, broad beans and spinners</div></div><div class="it"><div class="r"><span>Pan-Seared Fish Fillet<em>G</em></span><span>$30</span></div><div class="d">Lemon-garlic, citrus herb beurre blanc</div></div><div class="it"><div class="r"><span>Gatsby’s Jerk Chicken<em>G</em></span><span>$28</span></div><div class="d">Jerk-marinated chicken, natural jerk jus</div></div><div class="it"><div class="r"><span>Jamaican Jerk Pork<em>G</em></span><span>$28</span></div><div class="d">Slow-grilled pork, traditional spices, jerk jus</div></div><div class="it"><div class="r"><span>Grilled Skewers</span><span>$28</span></div><div class="d">Beef, shrimp or chicken, bell peppers, ginger soy glaze</div></div><div class="it"><div class="r"><span>Jerked Penne or Spaghetti</span><span>$21</span></div><div class="d">With vegetables, or add chicken 8 or shrimp 10; tomato or cream sauce</div></div></div><div class="msec" hidden><div class="it"><div class="r"><span>Each side of your choice</span><span>$7</span></div></div><p class="d">Rice &amp; Peas, Jasmine Rice, Festivals, Bammy, Mashed Potato, French Fries, Sautéed Vegetables</p></div><p class="mfine">V vegan · G gluten-free. Prices in US dollars, plus 10% government tax and 15% service charge. <a href="https://menus.negrilfooteprints.com/" target="_blank" rel="noopener">All our menus</a></p><!--/MENU--></div></details>
   </section>
 
-  <section class="card" aria-labelledby="h-you">
+  <section class="card" id="c4" aria-labelledby="h-you">
     <p class="step">Step 4</p>
     <h2 id="h-you">Your details</h2>
     <form id="f" novalidate>
@@ -208,7 +233,7 @@ details.m>summary h2{margin:0}details.m>summary::after{content:"+";font:300 30px
     </form>
   </section>
 
-  <section class="card summary" aria-live="polite">
+  <section class="card summary" id="sum" aria-live="polite">
     <p class="step">Your table</p>
     <p class="sum-line" id="sum-date">Choose your evening above</p>
     <p class="sum-sub" id="sum-people"></p>
@@ -264,14 +289,14 @@ details.m>summary h2{margin:0}details.m>summary::after{content:"+";font:300 30px
     return fetch(API + 'calendar?from=' + ym + '-01&days=31').then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw j; cache[ym] = j; today = j.today; horizon = j.horizon; if (j.max !== S.max || !$('pick').children.length){ S.max = j.max; drawPick(); } return j; }); }
   function draw(ym){ shown = ym;
     return load(ym).then(function(j){ if (shown !== ym) return;
-      var first = new Date(ym + '-01T12:00:00Z'), box = $('days'), special = false; $('month').textContent = fmt(ym + '-01', { month:'long', year:'numeric' }); box.innerHTML = '';
+      var first = new Date(ym + '-01T12:00:00Z'), box = $('days'), special = '', event = false; $('month').textContent = fmt(ym + '-01', { month:'long', year:'numeric' }); box.innerHTML = '';
       for (var i = 0; i < first.getUTCDay(); i++){ var b = document.createElement('span'); b.className = 'day blank'; box.appendChild(b); }
       j.days.forEach(function(d){ if (d.date.slice(0,7) !== ym) return;
-        var ok = d.open && (group() || d.left >= S.guests), btn = document.createElement('button'); btn.type = 'button'; btn.className = 'day' + (d.date === S.date ? ' sel' : ''); btn.disabled = !ok; btn.textContent = String(+d.date.slice(8));
-        btn.setAttribute('aria-label', fmt(d.date, { weekday:'long', month:'long', day:'numeric' }) + (ok ? ', available' + (d.special ? ', ' + d.special : '') : ', not available'));
-        if (ok && d.special){ special = true; btn.appendChild(document.createElement('i')); }
+        var ok = d.event || d.open && (group() || d.left >= S.guests), btn = document.createElement('button'); btn.type = 'button'; btn.className = 'day' + (d.event ? ' ev' : '') + (d.date === S.date ? ' sel' : ''); btn.disabled = !ok; btn.textContent = String(+d.date.slice(8));
+        btn.setAttribute('aria-label', fmt(d.date, { weekday:'long', month:'long', day:'numeric' }) + (d.event ? ', ' + d.special : ok ? ', available' + (d.special ? ', ' + d.special : '') : ', not available'));
+        if (d.event) event = true; else if (ok && d.special){ special = d.special; btn.appendChild(document.createElement('i')); }
         btn.onclick = function(){ S.date = d.date; S.slot = S.table = null; D = null; draw(shown); evening(); update(); }; box.appendChild(btn); });
-      $('sp-key').hidden = !special; $('prev').disabled = ym <= today.slice(0,7);
+      $('sp-key').hidden = !special; if (special) $('sp-key').lastChild.textContent = special; $('ev-key').hidden = !event; $('prev').disabled = ym <= today.slice(0,7);
       var lim = new Date(today + 'T12:00:00Z'); lim.setUTCDate(lim.getUTCDate() + horizon); $('next').disabled = ym >= lim.toISOString().slice(0,7);
     }).catch(function(){ $('month').textContent = 'Couldn’t load dates. Please refresh.'; }); }
   function shift(ym, n){ var d = new Date(ym + '-01T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0,7); }
@@ -282,9 +307,10 @@ details.m>summary h2{margin:0}details.m>summary::after{content:"+";font:300 30px
     return fetch(API + 'day?date=' + d).then(function(r){ return r.json(); }).then(function(j){ if (S.date !== d) return; if (!j.ok) throw j; D = j; drawEvening(); update(); }).catch(function(){ $('time-hint').textContent = 'Couldn’t load the times. Please choose the date again.'; }); }
   function fits(s){ return s.open && (group() || s.left >= S.guests); }
   function drawEvening(){
-    var box = $('time'); box.innerHTML = ''; $('eve').hidden = !(D && D.title); $('time-hint').hidden = !!D; $('seat-box').hidden = $('plan-box').hidden = true; $('menu-card').hidden = !!(D && !D.areas);
+    var box = $('time'); box.innerHTML = ''; $('eve').hidden = !(D && D.title); $('time-hint').hidden = !!D; $('seat-box').hidden = $('plan-box').hidden = true; $('menu-card').hidden = !!(D && !D.areas); $('ev-say').hidden = !(D && D.event); $('h-time').textContent = D && D.event ? 'A special evening' : 'Choose your time'; $('c4').hidden = $('sum').hidden = !!(D && D.event);
     if (!D) return;
     if (D.title){ $('eve-t').textContent = D.title; $('eve-n').textContent = D.note || D.venue; var fire = /bonfire/i.test(D.title + (D.note || '')); $('eve').classList.toggle('np', !fire); $('eve').querySelector('img').hidden = !fire; }
+    if (D.event){ S.slot = S.table = null; return; }
     if (S.slot && !D.slots.some(function(s){ return s.t === S.slot && fits(s); })) S.slot = S.table = null;
     D.slots.forEach(function(s){ var b = document.createElement('button'); b.type = 'button'; b.textContent = s.label; b.disabled = !fits(s); b.setAttribute('aria-pressed', S.slot === s.t); b.onclick = function(){ S.slot = s.t; S.table = null; drawEvening(); update(); }; box.appendChild(b); });
     if (!D.slots.some(fits)){ $('time-hint').hidden = false; $('time-hint').textContent = 'There is no free time for all of you that evening. Please choose another date.'; }
@@ -295,6 +321,8 @@ details.m>summary h2{margin:0}details.m>summary::after{content:"+";font:300 30px
   }
   $('seat').querySelectorAll('button').forEach(function(b){ b.onclick = function(){ S.area = b.dataset.a; drawEvening(); update(); }; });
 
+  var tabs = document.querySelectorAll('.mtabs button'), secs = document.querySelectorAll('.msec');
+  tabs.forEach(function(b, i){ b.onclick = function(){ tabs.forEach(function(x, j){ x.setAttribute('aria-pressed', i === j); secs[j].hidden = i !== j; }); }; });
   function changed(){ if (shown) draw(shown); if (D) drawEvening(); update(); }
   function label(){ var s = D && D.slots.find(function(x){ return x.t === S.slot; }); return s ? s.label : ''; }
   function update(){

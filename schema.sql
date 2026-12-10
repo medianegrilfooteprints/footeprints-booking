@@ -111,9 +111,9 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('table_plan', '[]'),           -- [{id, seats, area, shape, x, y}], drawn on the desk screen
   ('table_plan_live', '0');       -- 1 = guests choose their table on the plan
 INSERT OR IGNORE INTO settings (key, value) VALUES ('hook_secret', lower(hex(randomblob(20))));
--- Friday (Karina, 9 December 2026): dinner is at Blushy's with the bonfire. Times and seats to confirm with the hotel.
+-- Saturday (Karina, 9 December 2026): dinner is at Blushy's with the bonfire, at the usual times. Seats to confirm with the hotel.
 INSERT OR IGNORE INTO evenings (key, venue, title, note, updated_at) VALUES
-  ('dow5', 'Blushy’s Bar & Grill', 'Friday dinner by the bonfire', 'On Fridays, dinner is at Blushy’s Bar & Grill by the beach, with the bonfire.', '2026-12-09');
+  ('dow6', 'Blushy’s Bar & Grill', 'Saturday dinner by the bonfire', 'On Saturdays, dinner is at Blushy’s Bar & Grill by the beach. The bonfire starts at 7 PM.', '2026-12-09');
 -- Festive dinners 2026 have their own hours and are booked in Eat App.
 INSERT OR IGNORE INTO closures (product, date, reason, added_at) VALUES
   ('table', '2026-12-24', 'Festive dinner, booked in Eat App', '2026-12-09'),

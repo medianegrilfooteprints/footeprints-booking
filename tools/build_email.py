@@ -1,8 +1,9 @@
-"""Writes emails/daypass.html: the guest email for Formspark's autoresponder (Handlebars, code mode).
+"""Writes emails/daypass.html and emails/table.html: the guest emails for Formspark's autoresponder (Handlebars, code mode).
 
 One template for every Day Pass email. The service sends a field only when it applies:
 moved (new date), cancelled, reminder (the evening before). Paste the file into the autoresponder of
-both forms, "Day Pass bookings" and "Day Pass reminders"; the subject lines are in emails/subjects.txt.
+both Day Pass forms, "Your Day Pass" and "Your Day Pass tomorrow"; the subject lines are in emails/subjects.txt.
+table.html goes into the form "Your table": booked, moved, reminder, cancelled, and group (a request for 6 or more).
 """
 import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'emails')
@@ -28,22 +29,21 @@ good = ''.join([li('Arrive any time from 9 AM and give your name at the front de
                 li('The Day Pass goes ahead rain or shine.'),
                 li('Food and drinks are extra. Order from Blushy’s Bar &amp; Grill and they’re brought to your lounger.')])
 A = 'style="color:#0C4A3F;font-weight:600;text-decoration:underline;"'
-html = f'''<div style="display:none;max-height:0;overflow:hidden;">{{{{data.date}}}} &middot; {{{{data.guests}}}}</div>
+def good_list(items): return (f'<p style="margin:0 0 6px;font:400 20px/1.3 {SERIF};color:#16343A;">Good to know</p>'
+                              f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">{items}</table>')
+def page(img, alt, eyebrow, title, intro, details, rest):
+    return f'''<div style="display:none;max-height:0;overflow:hidden;">{{{{data.date}}}} &middot; {{{{data.guests}}}}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#EFEBE3;"><tr><td align="center" style="padding:24px 10px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;">
 <tr><td align="center" style="background:#0F3D44;padding:22px 24px;"><img src="{IMG}logo-white.png" width="140" alt="Negril FootePrints Hotel" style="display:block;width:140px;height:auto;border:0;color:#FFFFFF;font:600 16px {SANS};"></td></tr>
-<tr><td style="background:#0F3D44;"><img src="{IMG}email-daypass.jpg" width="600" alt="The infinity pool, the Skywalk and the sea" style="display:block;width:100%;max-width:600px;height:auto;border:0;"></td></tr>
+<tr><td style="background:#0F3D44;"><img src="{IMG}{img}" width="600" alt="{alt}" style="display:block;width:100%;max-width:600px;height:auto;border:0;"></td></tr>
 <tr><td style="padding:34px 28px 8px;">
-<p style="margin:0 0 10px;font:600 12px/1.4 {SANS};letter-spacing:.18em;text-transform:uppercase;color:#0C4A3F;">Day Pass</p>
+<p style="margin:0 0 10px;font:600 12px/1.4 {SANS};letter-spacing:.18em;text-transform:uppercase;color:#0C4A3F;">{eyebrow}</p>
 <h1 style="margin:0 0 20px;font:400 30px/1.2 {SERIF};color:#16343A;">{title}</h1>
 {p('Hello {{data.first_name}},')}
 {intro}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:8px 0 26px;">{details}</table>
-{{{{#if data.cancelled}}}}{btn('{{data.book_again}}', 'Book another day')}{{{{else}}}}
-<p style="margin:0 0 6px;font:400 20px/1.3 {SERIF};color:#16343A;">Good to know</p>
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">{good}</table>
-{p('Plans changed? You can move or cancel your Day Pass yourself until one hour before 9 AM on the day.')}
-{btn('{{data.manage}}', 'Change the date or cancel')}{{{{/if}}}}
+{rest}
 {p(f'Questions? Reply to this email or WhatsApp us on <a href="https://wa.me/18558223591" {A}><span style="white-space:nowrap;">+1 (855) 822-3591</span></a>.')}
 {p('Warm regards,<br><strong>The team at Negril FootePrints Hotel</strong>', '0 0 30px')}
 </td></tr>
@@ -53,7 +53,26 @@ html = f'''<div style="display:none;max-height:0;overflow:hidden;">{{{{data.date
 <p style="margin:0;font:600 13px/1.6 {SANS};"><a href="https://www.instagram.com/negrilfooteprintshotel/" style="color:#7DD3BC;text-decoration:underline;">@negrilfooteprintshotel</a></p>
 </td></tr></table></td></tr></table>
 '''
+
+daypass = page('email-daypass.jpg', 'The infinity pool, the Skywalk and the sea', 'Day Pass', title, intro, details,
+    '{{#if data.cancelled}}' + btn('{{data.book_again}}', 'Book another day') + '{{else}}' + good_list(good)
+    + p('Plans changed? You can move or cancel your Day Pass yourself until one hour before 9 AM on the day.') + btn('{{data.manage}}', 'Change the date or cancel') + '{{/if}}')
+
+# ---------- tables ----------
+def group(yes, no): return '{{#if data.group}}' + yes + '{{else}}' + no + '{{/if}}'
+t_title = group('We have your request', pick('Your table is booked', 'Your table has a new time', 'See you tomorrow', 'Your table is cancelled'))
+t_intro = group(p('Thank you for choosing us for your group. Your table isn’t confirmed yet: we’ll reply by email to confirm it and explain how to pay the deposit.'),
+    pick(p('Your table is reserved, and we look forward to welcoming you for dinner.'), p('Your table has moved to the time below. We look forward to welcoming you.'),
+         p('A quick note before dinner tomorrow. Everything you need is below.'), p('Your table below has been cancelled. If you’d like to come another evening, you’re always welcome.')))
+t_details = ''.join(['{{#if data.booking}}' + row('Booking', '{{data.booking}}') + '{{/if}}', row('Name', '{{data.name}}'), row('Date', '{{data.date}}'), row('Time', '{{data.time}}'), row('Guests', '{{data.guests}}'),
+    row('Where', '{{data.where}}'), '{{#if data.seating}}' + row('Seating', '{{data.seating}}') + '{{/if}}'])
+t_good = '{{#if data.group}}' + li('Groups of 6 or more pay a US$100 non-refundable deposit.') + '{{else}}' + li('We hold your table for 15 minutes.') + li('Your table is yours for two hours.') + '{{/if}}'
+t_good += '{{#if data.gatsbys}}' + li('The dress code is resort casual: no swimwear, cover-ups or bare feet.') + '{{/if}}' + li('The property is cashless: please pay by card.')
+t_rest = ('{{#if data.cancelled}}' + btn('{{data.book_again}}', 'Book another table') + '{{else}}' + good_list(t_good)
+    + '{{#unless data.group}}' + p('Plans changed? You can change the time or cancel yourself until two hours before.') + btn('{{data.manage}}', 'Change the time or cancel') + '{{/unless}}{{/if}}')
+table = page('email-table.jpg', 'The dining room at Gatsby’s Restaurant', 'Dinner', t_title, t_intro, t_details, t_rest)
+
 os.makedirs(OUT, exist_ok=True)
-open(os.path.join(OUT, 'daypass.html'), 'w', encoding='utf-8').write(html)
-open(os.path.join(OUT, 'subjects.txt'), 'w', encoding='utf-8').write('Subject of both guest emails (the service writes the text):\n{{data.update}}\n')
-print(len(html), 'characters')
+for name, html in (('daypass', daypass), ('table', table)):
+    open(os.path.join(OUT, name + '.html'), 'w', encoding='utf-8').write(html); print(name, len(html), 'characters')
+open(os.path.join(OUT, 'subjects.txt'), 'w', encoding='utf-8').write('Subject of every guest email (the service writes the text):\n{{data.update}}\n')

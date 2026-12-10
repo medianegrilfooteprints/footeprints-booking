@@ -1,4 +1,4 @@
-"""Puts the same top bar, menu and footer on the guest pages (public/daypass, public/manage).
+"""Puts the same top bar, menu and footer on the guest pages (public/daypass, public/table, public/manage).
 
 They copy the multi-page website (branch "full" of the footeprints repository). Run after changing anything here:
     python3 tools/build_shell.py
@@ -14,7 +14,7 @@ PAGES = [('/', 'Home', 'Back to the main page'), ('/stay/', 'Stay', 'Rooms by th
   ('/spa/', 'Spa', 'Audrey’s Spa, open to everyone'), ('/soundscape/', 'Soundscape', 'Music, wellness and food by the sea'),
   ('/celebrations/', 'Celebrations', 'Weddings, birthdays, private dinners'), ('/retreats/', 'Retreats', 'Wellness, corporate and group stays'),
   ('/work-with-us/', 'Work with us', 'Creators, press and careers')]
-nav = ''.join(f'<a href="{SITE}{p}"{" aria-current=page" if p == "/day-pass/" else ""}><span class="n">{n}</span><span class="d">{d}</span></a>' for p, n, d in PAGES)
+nav = ''.join(f'<a href="{SITE}{p}"@@{p}@@><span class="n">{n}</span><span class="d">{d}</span></a>' for p, n, d in PAGES)
 BOOK = f'<a class="bk" href="{SITE}/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a>'
 
 TOP = f'''<div class="topbar"><div class="tb-in"><button class="mb" type="button" aria-haspopup="dialog" aria-controls="fp-menu" aria-label="Menu"><i class="ham" aria-hidden="true"><b></b><b></b><b></b></i><span class="mb-l">Menu</span></button><a class="brand" href="{SITE}/"><img src="/img/logo-horiz-ocean.png" alt="Negril FootePrints Hotel" width="152" height="34"></a>{BOOK}</div></div>
@@ -27,9 +27,9 @@ pill = lambda u, i, t: f'<a class="pill" href="{u}" target="_blank" rel="noopene
 FOOT = f'''<footer><div class="foot"><div class="pills">{pill("https://www.instagram.com/negrilfooteprintshotel/", IG, "Hotel")}{pill("https://www.instagram.com/footeprints_dining/", IG, "Dining")}{pill("https://www.tiktok.com/@negrilfooteprintshotel", TT, "TikTok")}{pill("https://www.facebook.com/footeprintsnegril", FB, "Facebook")}</div><p>Family-owned on Seven Mile Beach since 1985<br>Owned and operated by <span class="nw">Foote Prints on the Sands Hotel Limited</span><br>Norman Manley Boulevard, Negril, Jamaica<br>AAA Three Diamond · All prices in US dollars (USD)</p><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="140"><div class="credit"><span>© 2026 Negril FootePrints Hotel. All rights reserved. <a class="nw" href="{SITE}/privacy-policy/">Privacy policy</a></span><span>Website design &amp; development by <a href="https://www.instagram.com/kari_gall_ja/" target="_blank" rel="noopener">Karina Galliamova</a></span></div></div></footer>
 <script src="/assets/shell.js"></script>'''
 
-for page in ('daypass', 'manage'):
+for page, here in (('daypass', '/day-pass/'), ('table', '/dining/'), ('manage', None)):
     f = os.path.join(ROOT, page, 'index.html'); s = open(f, encoding='utf-8').read()
     for name, html in (('TOP', TOP), ('FOOT', FOOT)):
-        s, n = re.subn(rf'<!--{name}-->.*?<!--/{name}-->', lambda m: f'<!--{name}-->{html}<!--/{name}-->', s, flags=re.S)
+        s, n = re.subn(rf'<!--{name}-->.*?<!--/{name}-->', lambda m: f'<!--{name}-->' + re.sub(r'@@(.*?)@@', lambda x: ' aria-current=page' if x.group(1) == here else '', html) + f'<!--/{name}-->', s, flags=re.S)
         assert n == 1, (page, name, n)
     open(f, 'w', encoding='utf-8').write(s); print('ok', page)

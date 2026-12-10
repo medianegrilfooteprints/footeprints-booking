@@ -509,10 +509,10 @@ async function addRequest(env, kind, data, o) {
   for (const k of Object.keys(data).slice(0, 40)) if (k[0] !== '_' && k !== 'botcheck') small[clean(k, 60)] = clean(typeof data[k] === 'object' ? JSON.stringify(data[k]) : data[k], 1500);
   const r = await env.DB.prepare(`INSERT OR IGNORE INTO requests (ext, kind, name, email, phone, about, when_text, guests, data, channel, is_test, received_at)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(o.ext || null, kind, f.name, f.email, f.phone, f.about, f.when_text, f.guests, JSON.stringify(small),
-    o.channel || 'website', /\btest\b/i.test(f.name) ? 1 : 0, nowIso()).run();
+    o.channel || 'website', /\btest\b/i.test(f.name) ? 1 : 0, o.received || nowIso()).run();
   if (r.meta.changes !== 1) return null;                 // already here: a retry
   const id = r.meta.last_row_id;
-  await env.DB.prepare('INSERT INTO request_log (request, at, who, action) VALUES (?, ?, ?, ?)').bind(id, nowIso(), o.who || 'website', 'received').run();
+  await env.DB.prepare('INSERT INTO request_log (request, at, who, action) VALUES (?, ?, ?, ?)').bind(id, o.received || nowIso(), o.who || 'website', 'received').run();
   return id;
 }
 // The website's own request forms. Formspark sends each new submission here (form -> Settings -> Webhook).
@@ -533,12 +533,33 @@ async function formHook(env, request, path) {            // /api/form/<form id>
 async function hook(env, request, path) {                // /api/hook/<secret>/<kind>, for anything that isn't a public form
   const [, , , secret, kind] = path.split('/');
   const real = await env.DB.prepare(`SELECT value FROM settings WHERE key = 'hook_secret'`).first();
-  if (!real || real.value.length < 30 || secret !== real.value || !KINDS.includes(kind)) return bad('not_found', 404);
+  if (!real || real.value.length < 30 || secret !== real.value || !(KINDS.includes(kind) || kind === 'booking')) return bad('not_found', 404);
   const raw = await request.text(); if (raw.length > 60000) return bad('too_big', 413);
   let data; try { data = JSON.parse(raw); } catch (e) { return bad('format'); }
   if (!data || typeof data !== 'object' || Array.isArray(data)) return bad('format');
-  await addRequest(env, kind, data, { ext: clean(request.headers.get('formspark-submission-id'), 80) || null });
-  return json({ ok: true });
+  if (kind === 'booking') return importBooking(env, data);
+  const t = Date.parse(data._received || '');            // an older request keeps its own date
+  const id = await addRequest(env, kind, data, { ext: clean(request.headers.get('formspark-submission-id'), 80) || null, received: Number.isFinite(t) && t < Date.now() ? new Date(t).toISOString() : null });
+  return json({ ok: true, added: !!id });
+}
+// A booking made in Ticket Tailor or Eat App, copied here so the desk sees everyone. Safe to run again: the old system's
+// number is the key. The guest gets no email from us (no confirmation, no reminder), because the old system writes to them.
+const OLD = { tickettailor: 'Ticket Tailor', eatapp: 'Eat App' };
+async function importBooking(env, d) {
+  const ref = clean(d.ref, 60), from = OLD[d.from] ? d.from : null, product = from === 'eatapp' ? 'table' : 'daypass', date = clean(d.date, 10), slot = clean(d.slot, 5);
+  const adults = int(d.adults, 0, 100), children = int(d.children || 0, 0, 100), infants = int(d.infants || 0, 0, 100), name = clean(d.name, 80), t = Date.parse(d.created || '');
+  if (!ref || !from || !DAY.test(date) || adults === null || children === null || infants === null || !(adults + children + infants) || !name || (product === 'table' && !HM.test(slot))) return bad('format');
+  const status = ['confirmed', 'arrived', 'noshow', 'cancelled'].includes(d.status) ? d.status : 'confirmed';
+  const venue = product === 'table' ? evening(await eveningRules(env), date, (await settings(env)).table).venue : null;
+  for (let i = 0; i < 4; i++) {
+    const r = await env.DB.prepare(`INSERT OR IGNORE INTO bookings (code, token, idem, product, date, slot, adults, children, infants, guests, name, email, phone, notes, status, channel, source, is_test, created_at, reminder_at, venue)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(randomCode(product === 'table' ? 'GT-' : 'DP-'), randomToken(), from + '-' + ref, product, date, product === 'table' ? slot : null,
+      adults, children, infants, adults + children + infants, name, clean(d.email, 120).toLowerCase() || null, clean(d.phone, 40) || null, clean(d.notes, 500) || null, status, from, JSON.stringify({ ref }),
+      /\btest\b/i.test(name) ? 1 : 0, Number.isFinite(t) ? new Date(t).toISOString() : nowIso(), nowIso(), venue).run();
+    if (r.meta.changes === 1) return json({ ok: true, added: true });
+    if (await env.DB.prepare('SELECT 1 FROM bookings WHERE idem = ?').bind(from + '-' + ref).first()) return json({ ok: true, added: false });
+  }
+  return bad('server', 500);
 }
 async function groupTable(env, request) {                // 6 or more: a request, not a booking
   let body; try { body = await request.json(); } catch (e) { return bad('format'); }
@@ -785,7 +806,7 @@ async function deskApi(env, request, url, path) {
       cancelled_by = CASE WHEN ? = 'cancelled' THEN 'desk' ELSE cancelled_by END WHERE id = ?`)
       .bind(status, nowIso(), status, nowIso(), status, id).run();
     await log(env, id, 'status:' + status, who);
-    if (status === 'cancelled' && b.email && body.notify) {
+    if (status === 'cancelled' && b.email && body.notify && !OLD[b.channel]) {
       const gone = { cancelled: 'By the front desk' };
       await (b.product === 'table' ? sendTable(env, b, 'Table cancelled', gone) : sendBooking(env, b, S, 'Day Pass cancelled', gone));
     }

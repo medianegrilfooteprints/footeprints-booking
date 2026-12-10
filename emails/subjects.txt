@@ -1,5 +1,2 @@
-Day Pass bookings:
-{{#if data.cancelled}}Your Day Pass is cancelled{{else}}{{#if data.moved}}Your Day Pass has a new date: {{data.date}}{{else}}Your Day Pass is booked: {{data.date}}{{/if}}{{/if}}
-
-Day Pass reminders:
-See you tomorrow at Negril FootePrints Hotel
+Subject of every guest email (the service writes the text):
+{{data.update}}

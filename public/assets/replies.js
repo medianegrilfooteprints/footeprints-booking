@@ -99,6 +99,17 @@ window.FPReplies = (function(){
         'Thank you for choosing us for your group. Unfortunately, we don’t have a table for ' + (q.guests || 'your group') + ' at ' + (time || 'that time') + ' on ' + (day || 'that evening') + '.',
         'We can offer you {{Other times, with dates}}. Which would you like?']) }];
   }
-  var MAKE = { unfinished:unfinished, rooms:rooms, celebrations:celebrations, retreats:retreats, spa:spa, group:group };
+  function waitlist(q, d, me){
+    var T = 'Gatsby’s Restaurant', title = v(d, 'Event') || 'our special evening', day = v(d, 'Date'), time = v(d, 'Time'), link = location.origin + '/table/' + (q.date ? '?date=' + q.date : '');
+    return [
+      { label:'Tables are open', subject:'Bookings are open: ' + title + (day ? ', ' + day : ''), text:letter(q, me, T, [
+        'Good news: tables are now open for ' + title + (day ? ' on ' + day : '') + '.',
+        'You asked for a table for ' + (q.guests || 'you') + (time ? ' at ' + time : '') + '. You can see the details and reserve here:\n' + link,
+        'Seating is limited, so please reserve ahead.']) },
+      { label:'The evening isn’t going ahead', subject:title + (day ? ', ' + day : ''), text:letter(q, me, T, [
+        'Thank you for your interest in ' + title + (day ? ' on ' + day : '') + '. Unfortunately, the special dinner isn’t going ahead this time.',
+        'We’d still love to welcome you for dinner. You can reserve a table for another evening here:\n' + location.origin + '/table/']) }];
+  }
+  var MAKE = { unfinished:unfinished, rooms:rooms, celebrations:celebrations, retreats:retreats, spa:spa, group:group, waitlist:waitlist };
   return { make:function(q, me){ return (MAKE[q.kind] || group)(q, q.data || {}, me || ''); } };
 })();

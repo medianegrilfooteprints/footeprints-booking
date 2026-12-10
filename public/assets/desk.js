@@ -3,8 +3,8 @@
   var $ = function(id){ return document.getElementById(id); };
   var page = $('page'), tab = 'home', day = {}, counts = {}, showAll = {}, openReq = null, draft = null, openList = {}, ovMonth = null, clash = {}, plannerReload = null;
   var TABS = [['home','Home'],['daypass','Day Pass'],['gatsbys','Gatsby’s'],['rooms','Rooms'],['celebrations','Celebrations'],['retreats','Retreats'],['spa','Spa']];
-  var KIND = { unfinished:'Unfinished bookings', rooms:'Rooms', celebrations:'Celebrations', retreats:'Retreats', spa:'Spa', group:'Group table' };
-  var TAB_OF = { unfinished:'rooms', rooms:'rooms', celebrations:'celebrations', retreats:'retreats', spa:'spa', group:'gatsbys' };
+  var KIND = { unfinished:'Unfinished bookings', rooms:'Rooms', celebrations:'Celebrations', retreats:'Retreats', spa:'Spa', group:'Group table', waitlist:'Special evening' };
+  var TAB_OF = { unfinished:'rooms', rooms:'rooms', celebrations:'celebrations', retreats:'retreats', spa:'spa', group:'gatsbys', waitlist:'gatsbys' };
   var ST = { 'new':'New', replied:'Replied', held:'Held for guest', confirmed:'Confirmed', declined:'Declined', quiet:'No answer from guest', closed:'Closed' };
   var BST = { confirmed:'Booked', arrived:'Arrived', noshow:'No-show', cancelled:'Cancelled' };
   var HERO = {
@@ -56,7 +56,7 @@
   function drawTabs(){
     $('tabs').innerHTML = '';
     TABS.forEach(function(t){
-      var k = t[0] === 'gatsbys' ? counts.group : t[0] === 'rooms' ? (counts.rooms || 0) + (counts.unfinished || 0) : counts[t[0]], b = el('<button type="button" class="tab">' + t[1] + (k ? '<span class="n" title="New requests">' + k + '</span>' : '') + '</button>');
+      var k = t[0] === 'gatsbys' ? (counts.group || 0) + (counts.waitlist || 0) : t[0] === 'rooms' ? (counts.rooms || 0) + (counts.unfinished || 0) : counts[t[0]], b = el('<button type="button" class="tab">' + t[1] + (k ? '<span class="n" title="New requests">' + k + '</span>' : '') + '</button>');
       if (t[0] === tab) b.setAttribute('aria-current', 'page');
       b.onclick = function(){ if (location.hash === '#' + t[0]) route(); else location.hash = t[0]; }; $('tabs').appendChild(b);
       if (t[0] === tab) requestAnimationFrame(function(){ var box = $('tabs'); box.scrollLeft = b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2; });
@@ -150,12 +150,13 @@
 
   // ---------- requests ----------
   function reqRow(q, withKind){
-    var late = q.status === 'new' && Date.now() - Date.parse(q.received_at) > 864e5;
-    var r = el('<div class="rq"><button type="button" class="rq-h" aria-expanded="false"><span><span class="nm"></span><span class="tag t-' + q.status + (q.status === 'confirmed' ? '-r' : '') + '">' + ST[q.status] + '</span>' + (q.kind === 'unfinished' && q.status === 'new' ? '<span class="tag t-first">Answer first</span>' : '') + (q.is_test ? '<span class="tag t-test">Test</span>' : '') + '<span class="meta" style="display:block"></span></span><span class="wait' + (late ? ' late' : '') + '"></span></button></div>');
+    var list = q.kind === 'waitlist' && q.status === 'new' && !q.open;                       // waits for the evening to open, not for us
+    var late = q.status === 'new' && q.kind !== 'waitlist' && Date.now() - Date.parse(q.received_at) > 864e5;
+    var r = el('<div class="rq"><button type="button" class="rq-h" aria-expanded="false"><span><span class="nm"></span><span class="tag t-' + q.status + (q.status === 'confirmed' ? '-r' : '') + '">' + (list ? 'On the list' : ST[q.status]) + '</span>' + (q.kind === 'waitlist' && q.open && q.status === 'new' ? '<span class="tag t-first">Tables are open: write to them</span>' : '') + (q.kind === 'unfinished' && q.status === 'new' ? '<span class="tag t-first">Answer first</span>' : '') + (q.is_test ? '<span class="tag t-test">Test</span>' : '') + '<span class="meta" style="display:block"></span></span><span class="wait' + (late ? ' late' : '') + '"></span></button></div>');
     r.dataset.id = q.id; if ((clash[q.id] || []).length && /^(new|replied|held|confirmed)$/.test(q.status)){ var cl = el('<span class="tag t-clash"></span>'); cl.textContent = 'Same date: ' + clash[q.id].join(', '); r.querySelector('.meta').before(cl); }
     r.querySelector('.nm').textContent = q.name;
     r.querySelector('.meta').textContent = [withKind ? KIND[q.kind] : null, q.about && q.about.replace(/ \| /g, ', '), q.when_text, q.guests && (/^\d+$/.test(q.guests) ? n(+q.guests, 'guest', 'guests') : q.guests)].filter(Boolean).join(' · ') || 'No details';
-    r.querySelector('.wait').textContent = q.status === 'new' ? 'waiting ' + ago(q.received_at) : ago(q.received_at) + ' ago';
+    r.querySelector('.wait').textContent = q.status === 'new' && q.kind !== 'waitlist' ? 'waiting ' + ago(q.received_at) : ago(q.received_at) + ' ago';
     var h = r.querySelector('.rq-h');
     h.onclick = function(){ var b = r.querySelector('.rq-b'); if (b){ b.remove(); h.setAttribute('aria-expanded', 'false'); return; } h.setAttribute('aria-expanded', 'true'); openRow(r, q); };
     if (openReq === q.id){ openReq = null; setTimeout(function(){ h.click(); r.scrollIntoView({ block:'center' }); }, 0); }
@@ -183,6 +184,7 @@
   }
   // The ready message: choose one, fill in what only the team knows, copy it or open it in email or WhatsApp.
   function reply(box, q, wa, sent){
+    if (q.kind === 'waitlist' && !q.open && q.status === 'new'){ box.innerHTML = '<h3>Nothing to send yet</h3><p style="margin:0">Our email already told the guest that we’ll write when tables open. Once this date is open for booking (Closed days, Reopen), the message to send appears here.</p>'; return; }
     var list = FPReplies.make(q, who()), cur = null, fields = [];
     box.innerHTML = '<h3>Reply to ' + esc(q.name.split(' ')[0]) + '</h3><div class="seg"></div><div class="grid2 need"></div><label class="lt">Message, ready to send</label><textarea class="msg-t"></textarea><div class="bar"><button type="button" class="b s" data-a="copy">Copy the message</button>' + (q.email ? '<button type="button" class="b" data-a="mail">Open in email</button>' : '') + (wa.length >= 10 ? '<button type="button" class="b" data-a="wa">Open in WhatsApp</button>' : '') + '<button type="button" class="b p" data-a="sent" hidden>I’ve sent it</button></div>';
     var seg = box.querySelector('.seg'), need = box.querySelector('.need'), t = box.querySelector('.msg-t'), B = function(a){ return box.querySelector('[data-a=' + a + ']'); };
@@ -209,6 +211,8 @@
       return api('requests?kind=' + kind + (showAll[kind] ? '&show=all' : '')).then(function(j){ l.innerHTML = '';
         if (!j.requests.length) l.innerHTML = '<p class="muted" style="margin:0">' + (showAll[kind] ? 'No requests yet.' : 'No open requests.') + '</p>';
         fold(l, j.requests, function(q){ return reqRow(q); }, 5, kind);
+        if (kind === 'waitlist'){ var by = {}, o = c.querySelector('.by') || c.insertBefore(el('<p class="by muted"></p>'), l); j.requests.filter(function(q){ return q.date && /^(new|replied|held)$/.test(q.status); }).forEach(function(q){ var x = by[q.date] = by[q.date] || { t:q.about, r:0, g:0 }; x.r++; x.g += +q.guests || 0; });
+          o.textContent = Object.keys(by).sort().map(function(d){ return by[d].t + ', ' + fmt(d) + ': ' + n(by[d].g, 'guest', 'guests') + ' in ' + n(by[d].r, 'request', 'requests'); }).join(' · ') || 'Guests who asked us to write when tables open for a special evening.'; }
         var w = j.requests.filter(function(q){ return q.status === 'new'; }).length, h = j.requests.filter(function(q){ return q.status === 'held'; }).length;
         if (say) say.textContent = (w ? n(w, 'request is', 'requests are') + ' waiting for an answer.' : 'Every request is answered.') + (h ? ' ' + n(h, 'is', 'are') + ' held for a guest.' : ''); }); }
     sw.onclick = function(){ showAll[kind] = !showAll[kind]; load().catch(function(){}); }; load().catch(function(){}); return load;
@@ -218,7 +222,7 @@
     if (kind === 'rooms') reqList('unfinished', 'Unfinished bookings (from the old website)');
     if (kind !== 'celebrations' && kind !== 'retreats'){ addRequest(kind, reqList(kind, kind === 'rooms' ? 'Requests (from the request form on the new website)' : 'Requests', say)); return; }
     api('planner').catch(function(){ return null; }).then(function(p){ if (tab !== kind) return; readClash(p);       // dates first, so each request can say what it meets
-      var box = kind === 'celebrations' && p ? card() : null, load = reqList(kind, 'Requests', say); addRequest(kind, function(){ load(); if (plannerReload) plannerReload(); }); if (box) planner(box, p, load); });
+      var load = reqList(kind, 'Requests', say); addRequest(kind, function(){ load(); if (plannerReload) plannerReload(); }); if (kind === 'celebrations' && p) planner(card(), p, load); });
   }
   function readClash(p){ if (p && p.ok){ clash = {}; p.requests.forEach(function(q){ clash[q.id] = q.clash || []; }); } }
   // The year: the hotel's events, celebration and retreat requests, special dinners and public holidays on one calendar.
@@ -374,12 +378,13 @@
         l.appendChild(r); }); }).catch(function(){}); }
     go(day.gatsbys);
     reqList('group', 'Group requests, 6 or more');
+    var wl = reqList('waitlist', 'Special evenings not open yet');
 
     var times = ''; for (var m = 1080; m <= 1410; m += 30){ var hm = Math.floor(m / 60) + ':' + (m % 60 ? '30' : '00'); times += '<option value="' + hm + '">' + to12(hm) + '</option>'; }
     var a = card('<details class="more"><summary>Add a table (phone or walk-in)</summary><form><div class="grid2"><div><label for="t-date">Date</label><input id="t-date" name="date" type="date" required></div><div><label for="t-slot">Time</label><select id="t-slot" name="slot">' + times + '</select></div><div><label for="t-g">Guests</label><input id="t-g" name="guests" type="number" min="1" value="2"></div><div><label for="t-area">Seating</label><select id="t-area" name="area"><option value="">No preference</option><option value="inside">Inside</option><option value="outside">Outside</option></select></div></div><div class="grid2"><div><label for="t-name">Name</label><input id="t-name" name="name" required></div><div><label for="t-phone">Phone</label><input id="t-phone" name="phone" type="tel"></div><div><label for="t-email">Email (optional)</label><input id="t-email" name="email" type="email"></div></div><div style="margin-top:10px"><label for="t-notes">Notes</label><input id="t-notes" name="notes"></div><label class="ck"><input type="checkbox" name="notify">Email the guest a confirmation</label><label class="ck"><input type="checkbox" name="override">Add anyway, even if the evening is full or closed</label><button class="b p">Add table</button> <span class="err" role="alert"></span></form></details>');
     adder(a, 'tables/add', ['guests'], function(d){ go(d); }, day.gatsbys);
     evenings(function(){ go(day.gatsbys); });
-    closures('table', 'Close an evening for a private event, and guests can’t book it online.', function(){ go(day.gatsbys); });
+    closures('table', 'Close an evening for a private event, and guests can’t book it online.', function(){ go(day.gatsbys); wl().catch(function(){}); refreshCounts().catch(function(){}); });
     planEditor();
     var s = card('<details class="more"><summary>Limits and monthly numbers</summary><div><div class="grid2"><div><label for="g-l">Online guests per evening</label><input id="g-l" type="number" min="1"></div><div><label for="g-s">Online guests at the same time</label><input id="g-s" type="number" min="1"></div><div><label for="g-m">Guests per booking</label><input id="g-m" type="number" min="1"></div></div><p style="margin-top:12px"><button class="b p" type="button">Save limits</button></p><div class="bar"><input type="month" aria-label="Month" value="' + today().slice(0,7) + '"><button class="b x" type="button">Download the month (CSV)</button></div></div></details>');
     api('settings').then(function(j){ var t = j.settings.table; $('g-l').value = t.limit; $('g-s').value = t.slotLimit; $('g-m').value = t.max; }).catch(function(){});

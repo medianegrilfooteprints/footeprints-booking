@@ -1,4 +1,4 @@
--- FootePrints booking (Day Pass first, Gatsby's later). Cloudflare D1 (SQLite).
+-- FootePrints booking: Day Pass, tables at Gatsby's, requests from the website. Cloudflare D1 (SQLite).
 -- Run once on a new database; safe to run again (IF NOT EXISTS / INSERT OR IGNORE).
 
 CREATE TABLE IF NOT EXISTS bookings (
@@ -8,7 +8,7 @@ CREATE TABLE IF NOT EXISTS bookings (
   idem          TEXT UNIQUE,                   -- idempotency key from the booking page (double taps)
   product       TEXT NOT NULL DEFAULT 'daypass',
   date          TEXT NOT NULL,                 -- YYYY-MM-DD, Jamaica
-  slot          TEXT,                          -- HH:MM for tables later; NULL for Day Pass
+  slot          TEXT,                          -- HH:MM for tables; NULL for Day Pass
   adults        INTEGER NOT NULL DEFAULT 0,
   children      INTEGER NOT NULL DEFAULT 0,    -- 4–12
   infants       INTEGER NOT NULL DEFAULT 0,    -- 0–3, free, still counted in the daily limit
@@ -27,7 +27,11 @@ CREATE TABLE IF NOT EXISTS bookings (
   cancelled_at  TEXT,
   cancelled_by  TEXT,                          -- guest | desk
   reminder_at   TEXT,                          -- when the reminder went out
-  purged_at     TEXT                           -- personal details removed (retention)
+  purged_at     TEXT,                          -- personal details removed (retention)
+  venue         TEXT,                          -- tables: Gatsby's Restaurant, or where dinner is that evening
+  area          TEXT,                          -- tables: inside | outside | NULL (no preference)
+  table_no      TEXT,                          -- tables: table chosen on the plan or given by the desk
+  occasion      TEXT                           -- tables: birthday, anniversary…
 );
 CREATE INDEX IF NOT EXISTS bookings_day ON bookings (product, date, status);
 CREATE INDEX IF NOT EXISTS bookings_email ON bookings (email);
@@ -79,3 +83,71 @@ INSERT OR IGNORE INTO closures (product, date, reason, added_at) VALUES
   ('daypass', '2027-08-06', 'Independence Day', '2026-12-09'),
   ('daypass', '2027-10-18', 'National Heroes Day', '2026-12-09'),
   ('daypass', '2027-12-27', 'Boxing Day (observed)', '2026-12-09');
+
+
+-- ---------- Gatsby's tables ----------
+-- A weekday (dow0 Sunday … dow6 Saturday) or one date (YYYY-MM-DD) when dinner is different. A date wins over a weekday.
+CREATE TABLE IF NOT EXISTS evenings (
+  key        TEXT PRIMARY KEY,
+  venue      TEXT NOT NULL,
+  title      TEXT NOT NULL,
+  note       TEXT,
+  first      TEXT,                             -- first and last booking time, HH:MM; NULL = as usual
+  last       TEXT,
+  cap        INTEGER,                          -- online guests that evening; NULL = as usual
+  updated_at TEXT
+);
+INSERT OR IGNORE INTO settings (key, value) VALUES
+  ('table_limit', '20'),          -- online guests per evening (as in Eat App); real capacity to confirm with the hotel
+  ('table_slot_limit', '20'),     -- online guests arriving at the same time
+  ('table_max', '5'),             -- guests per online booking; more = group request
+  ('table_first', '18:00'),
+  ('table_last', '21:00'),
+  ('table_step', '30'),
+  ('table_lead_min', '60'),       -- the latest a guest can book: 60 min before
+  ('table_cancel_min', '120'),    -- guest can change or cancel until 2 hours before
+  ('table_stay_min', '120'),      -- a table is kept for 2 hours (only matters with the table plan)
+  ('table_horizon_days', '120'),
+  ('table_plan', '[]'),           -- [{id, seats, area, shape, x, y}], drawn on the desk screen
+  ('table_plan_live', '0');       -- 1 = guests choose their table on the plan
+INSERT OR IGNORE INTO settings (key, value) VALUES ('hook_secret', lower(hex(randomblob(20))));
+-- Friday (Karina, 9 December 2026): dinner is at Blushy's with the bonfire. Times and seats to confirm with the hotel.
+INSERT OR IGNORE INTO evenings (key, venue, title, note, updated_at) VALUES
+  ('dow5', 'Blushy’s Bar & Grill', 'Friday dinner by the bonfire', 'On Fridays, dinner is at Blushy’s Bar & Grill by the beach, with the bonfire.', '2026-12-09');
+-- Festive dinners 2026 have their own hours and are booked in Eat App.
+INSERT OR IGNORE INTO closures (product, date, reason, added_at) VALUES
+  ('table', '2026-12-24', 'Festive dinner, booked in Eat App', '2026-12-09'),
+  ('table', '2026-12-25', 'Festive dinner, booked in Eat App', '2026-12-09'),
+  ('table', '2026-12-31', 'Festive dinner, booked in Eat App', '2026-12-09');
+
+-- ---------- requests from the website forms ----------
+CREATE TABLE IF NOT EXISTS requests (
+  id             INTEGER PRIMARY KEY AUTOINCREMENT,
+  ext            TEXT UNIQUE,                  -- Formspark submission id (a retry never makes a second request)
+  kind           TEXT NOT NULL,                -- rooms | celebrations | retreats | spa | group
+  name           TEXT NOT NULL,
+  email          TEXT,
+  phone          TEXT,
+  about          TEXT,                         -- room, treatment, celebration…
+  when_text      TEXT,
+  guests         TEXT,
+  data           TEXT,                         -- every field of the form, JSON
+  status         TEXT NOT NULL DEFAULT 'new',  -- new | replied | held | confirmed | declined | quiet
+  note           TEXT,                         -- the team's note
+  channel        TEXT NOT NULL DEFAULT 'website',  -- website | desk
+  is_test        INTEGER NOT NULL DEFAULT 0,
+  received_at    TEXT NOT NULL,
+  first_reply_at TEXT,
+  updated_at     TEXT,
+  updated_by     TEXT,
+  purged_at      TEXT
+);
+CREATE INDEX IF NOT EXISTS requests_kind ON requests (kind, status, received_at);
+CREATE TABLE IF NOT EXISTS request_log (
+  id      INTEGER PRIMARY KEY AUTOINCREMENT,
+  request INTEGER NOT NULL,
+  at      TEXT NOT NULL,
+  who     TEXT,
+  action  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS request_log_r ON request_log (request);

@@ -1,5 +1,5 @@
 {
-  // FootePrints booking: Day Pass (tables at Gatsby's next). Deployed by Cloudflare from GitHub.
+  // FootePrints booking: Day Pass, tables at Gatsby's, Online Desk. Deployed by Cloudflare from GitHub.
   "name": "footeprints-booking",
   "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
@@ -15,6 +15,7 @@
     // Formspark form ids (submit-form.com/<id>); empty = that email is not sent yet.
     "FS_BOOKING": "F5qqbCoyD",
     "FS_REMINDER": "iCYuHPA6I",
+    "FS_TABLE": "JYa1tOidP",
     "FS_SUMMARY": "TFFhYeJ2z"
   }
   // Secrets, set in the Cloudflare dashboard (Settings -> Variables and secrets), never in this file:

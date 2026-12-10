@@ -5,7 +5,8 @@
 //         /table/            table at Gatsby's    -> GET /api/table/calendar, /day, POST /api/table/book, /group (6 or more)
 //         /manage/?c=&t=     the guest's booking  -> GET /api/booking, POST /api/booking/cancel, /move
 // Desk:   /desk/             FootePrints Online Desk (password in the secret DESK_PASSWORD)
-// Hooks:  /api/hook/<hook_secret>/<kind>  requests from the website forms (Formspark webhook), kind = unfinished, rooms, celebrations, retreats, spa, group
+// Hooks:  /api/form/<form id>             requests from the website forms (Formspark webhook)
+//         /api/hook/<hook_secret>/<kind>  anything else that adds requests, kind = unfinished, rooms, celebrations, retreats, spa, group
 // Emails: Formspark forms (vars FS_BOOKING, FS_REMINDER, FS_TABLE, FS_SUMMARY). Formspark emails the guest
 //         (autoresponder, templates in emails/) and notifies the hotel inbox.
 // Cron:   23:00 UTC = 6 PM Jamaica  reminders for tomorrow
@@ -514,7 +515,22 @@ async function addRequest(env, kind, data, o) {
   await env.DB.prepare('INSERT INTO request_log (request, at, who, action) VALUES (?, ?, ?, ?)').bind(id, nowIso(), o.who || 'website', 'received').run();
   return id;
 }
-async function hook(env, request, path) {                // /api/hook/<secret>/<kind>
+// The website's own request forms. Formspark sends each new submission here (form -> Settings -> Webhook).
+// The form ids are public, as they are in the website's code, so this address is as open as the form itself:
+// it can only add a request to the desk, never read one, and a daily cap stops a flood (Formspark tries again later).
+const FORMS = { QnrpYdX5T: 'rooms', Whc6lvhsR: 'spa', E6NtwKNUZ: 'celebrations', x7wi7hKie: 'retreats', mMM7Kjbpw: 'retreats', ruYyzSOmH: 'group' };
+async function formHook(env, request, path) {            // /api/form/<form id>
+  const kind = FORMS[path.split('/')[3]], ext = request.headers.get('formspark-submission-id') || '';
+  if (!kind || !/^[\w-]{6,80}$/.test(ext)) return bad('not_found', 404);
+  const raw = await request.text(); if (raw.length > 60000) return bad('too_big', 413);
+  let data; try { data = JSON.parse(raw); } catch (e) { return bad('format'); }
+  if (!data || typeof data !== 'object' || Array.isArray(data) || !Object.keys(data).length) return bad('format');
+  const n = await env.DB.prepare(`SELECT COUNT(*) AS n FROM requests WHERE channel = 'website' AND received_at > ?`).bind(new Date(Date.now() - 864e5).toISOString()).first();
+  if (n.n >= 200) return bad('busy', 429);
+  await addRequest(env, kind, data, { ext });
+  return json({ ok: true });
+}
+async function hook(env, request, path) {                // /api/hook/<secret>/<kind>, for anything that isn't a public form
   const [, , , secret, kind] = path.split('/');
   const real = await env.DB.prepare(`SELECT value FROM settings WHERE key = 'hook_secret'`).first();
   if (!real || real.value.length < 30 || secret !== real.value || !KINDS.includes(kind)) return bad('not_found', 404);
@@ -877,6 +893,7 @@ export default {
       if (p === '/api/table/day') return await tableSlots(env, url);
       if (p === '/api/table/book' && request.method === 'POST') return await bookTable(env, request);
       if (p === '/api/table/group' && request.method === 'POST') return await groupTable(env, request);
+      if (p.startsWith('/api/form/') && request.method === 'POST') return await formHook(env, request, p);
       if (p.startsWith('/api/hook/') && request.method === 'POST') return await hook(env, request, p);
       if (p === '/api/booking') return await getBooking(env, url);
       if (p === '/api/booking/cancel' && request.method === 'POST') return await guestCancel(env, request, url);

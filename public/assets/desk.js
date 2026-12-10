@@ -264,7 +264,7 @@
       if (day.gatsbys !== d) return; plan = j.plan;
       say.textContent = j.booked ? n(j.booked, 'guest is', 'guests are') + ' booked for dinner ' + dayName(d) + '.' : 'No tables are booked ' + dayName(d) + (d < today() ? '.' : ' yet.');
       var at = {}; j.bookings.forEach(function(b){ if (b.status === 'confirmed' || b.status === 'arrived') at[b.slot] = (at[b.slot] || 0) + b.guests; });
-      info.innerHTML = '<h2 style="margin:16px 0 0">' + esc(j.pretty) + '</h2>' + (j.title ? '<div class="special"><b>' + esc(j.title) + '</b> · ' + esc(j.venue) + '</div>' : '')
+      info.innerHTML = '<h2 style="margin:16px 0 0">' + esc(j.pretty) + '</h2>' + (j.title ? '<div class="special"><b>' + esc(j.title) + '</b> · ' + esc(j.venue) + (j.price ? ' · US$' + j.price + ' per person, plus tax and service charge' : '') + '</div>' : '')
         + stats([[j.booked, 'guests booked of ' + j.limit], [Math.max(0, j.limit - j.booked), 'places left online'], [j.arrived, 'arrived']]) + (j.closed ? '<div class="closed">Closed to online bookings: ' + esc(j.closed) + '</div>' : '')
         + '<div class="slots">' + j.slots.map(function(s){ return '<span class="' + (at[s.t] ? 'on' : '') + '">' + s.label + (at[s.t] ? ': ' + n(at[s.t], 'guest', 'guests') : '') + '</span>'; }).join('') + '</div>';
       l.innerHTML = j.bookings.length ? '' : '<p class="muted" style="margin:0">No tables booked for this evening.</p>';
@@ -280,7 +280,7 @@
     go(day.gatsbys);
     reqList('group', 'Group requests, 6 or more');
 
-    var times = ''; for (var m = 1080; m <= 1260; m += 30){ var hm = Math.floor(m / 60) + ':' + (m % 60 ? '30' : '00'); times += '<option value="' + hm + '">' + to12(hm) + '</option>'; }
+    var times = ''; for (var m = 1080; m <= 1410; m += 30){ var hm = Math.floor(m / 60) + ':' + (m % 60 ? '30' : '00'); times += '<option value="' + hm + '">' + to12(hm) + '</option>'; }
     var a = card('<details class="more"><summary>Add a table (phone or walk-in)</summary><form><div class="grid2"><div><label for="t-date">Date</label><input id="t-date" name="date" type="date" required></div><div><label for="t-slot">Time</label><select id="t-slot" name="slot">' + times + '</select></div><div><label for="t-g">Guests</label><input id="t-g" name="guests" type="number" min="1" value="2"></div><div><label for="t-area">Seating</label><select id="t-area" name="area"><option value="">No preference</option><option value="inside">Inside</option><option value="outside">Outside</option></select></div></div><div class="grid2"><div><label for="t-name">Name</label><input id="t-name" name="name" required></div><div><label for="t-phone">Phone</label><input id="t-phone" name="phone" type="tel"></div><div><label for="t-email">Email (optional)</label><input id="t-email" name="email" type="email"></div></div><div style="margin-top:10px"><label for="t-notes">Notes</label><input id="t-notes" name="notes"></div><label class="ck"><input type="checkbox" name="notify">Email the guest a confirmation</label><label class="ck"><input type="checkbox" name="override">Add anyway, even if the evening is full or closed</label><button class="b p">Add table</button> <span class="err" role="alert"></span></form></details>');
     adder(a, 'tables/add', ['guests'], function(d){ go(d); }, day.gatsbys);
     evenings(function(){ go(day.gatsbys); });

@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0f3d44">
+<title>Your stay · Negril FootePrints Hotel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..400&display=swap">
+<link rel="stylesheet" href="/assets/desk.css">
+<link rel="stylesheet" href="/assets/stay.css">
+</head>
+<body>
+<div id="login" hidden>
+  <form id="lf">
+    <img src="/img/logo-white.png" alt="Negril FootePrints Hotel">
+    <h1>Welcome <em>to your stay</em></h1>
+    <p class="lsay">Order food to your room, book Audrey’s Spa or ask us for anything. Your room number and code are on the card from the front desk.</p>
+    <input id="room" inputmode="numeric" autocomplete="off" placeholder="Room number" aria-label="Room number" maxlength="10">
+    <input id="code" autocomplete="one-time-code" autocapitalize="characters" placeholder="Your code" aria-label="Your code" maxlength="8">
+    <button class="b s" id="lgo">Open my page</button><p class="err" id="lerr" role="alert"></p>
+  </form>
+</div>
+<div id="app" hidden>
+  <header class="top">
+    <div class="ttl">Your stay at <em>FootePrints</em></div>
+    <img src="/img/logo-white.png" alt="Negril FootePrints Hotel">
+    <div class="me"><span id="myroom"></span><button class="ghost" id="out" type="button">Sign out</button></div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  <main id="page"></main>
+  <div class="bag" id="bag" hidden><div><b id="bag-n"></b><span id="bag-t"></span></div><button class="b s" type="button" id="bag-go">Review my order</button></div>
+</div>
+<div id="toast" role="status" hidden></div>
+<script src="/assets/stay.js"></script>
+</body>
+</html>

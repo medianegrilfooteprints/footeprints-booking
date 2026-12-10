@@ -69,8 +69,7 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('daypass_price_adult', '30'),
   ('daypass_price_child', '20'),
   ('daypass_cancel_min', '60'),     -- guest can cancel or move until 60 min before 9 AM
-  ('daypass_sameday_until', '15:00'),
-  ('daypass_horizon_days', '120');
+  ('daypass_sameday_until', '15:00');
 
 -- Jamaican public holidays 2027 (Day Pass closed). To confirm with the GM; editable on the desk screen.
 -- 24 Dec – 1 Jan is closed every year by a rule in the code.
@@ -108,7 +107,6 @@ INSERT OR IGNORE INTO settings (key, value) VALUES
   ('table_lead_min', '60'),       -- the latest a guest can book: 60 min before
   ('table_cancel_min', '120'),    -- guest can change or cancel until 2 hours before
   ('table_stay_min', '120'),      -- a table is kept for 2 hours (only matters with the table plan)
-  ('table_horizon_days', '120'),
   ('table_plan', '[]'),           -- [{id, seats, area, shape, x, y}], drawn on the desk screen
   ('table_plan_live', '0');       -- 1 = guests choose their table on the plan
 INSERT OR IGNORE INTO settings (key, value) VALUES ('hook_secret', lower(hex(randomblob(20))));
@@ -136,7 +134,7 @@ INSERT OR IGNORE INTO closures (product, date, reason, added_at) SELECT 'table',
 CREATE TABLE IF NOT EXISTS requests (
   id             INTEGER PRIMARY KEY AUTOINCREMENT,
   ext            TEXT UNIQUE,                  -- Formspark submission id (a retry never makes a second request)
-  kind           TEXT NOT NULL,                -- unfinished | rooms | celebrations | retreats | spa | group
+  kind           TEXT NOT NULL,                -- unfinished | rooms | celebrations | retreats | spa | group | waitlist
   name           TEXT NOT NULL,
   email          TEXT,
   phone          TEXT,
@@ -177,3 +175,14 @@ CREATE TABLE IF NOT EXISTS events (
 );
 INSERT INTO events (date, end_date, title, note, blocks, added_at, added_by)
   SELECT '2027-05-28', '2027-05-31', 'Soundscape', 'Beach club weekend, a partnership event.', 1, '2026-12-10', 'setup' WHERE NOT EXISTS (SELECT 1 FROM events WHERE title = 'Soundscape');
+
+-- Soundscape, 28–31 May 2027: no Day Pass and no table bookings (Karina, 10 December 2026).
+INSERT OR IGNORE INTO closures (product, date, reason, added_at) VALUES
+  ('daypass', '2027-05-28', 'Soundscape', '2026-12-10'),
+  ('daypass', '2027-05-29', 'Soundscape', '2026-12-10'),
+  ('daypass', '2027-05-30', 'Soundscape', '2026-12-10'),
+  ('daypass', '2027-05-31', 'Soundscape', '2026-12-10'),
+  ('table', '2027-05-28', 'Soundscape', '2026-12-10'),
+  ('table', '2027-05-29', 'Soundscape', '2026-12-10'),
+  ('table', '2027-05-30', 'Soundscape', '2026-12-10'),
+  ('table', '2027-05-31', 'Soundscape', '2026-12-10');

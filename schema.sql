@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS evenings (
   first      TEXT,                             -- first and last booking time, HH:MM; NULL = as usual
   last       TEXT,
   cap        INTEGER,                          -- online guests that evening; NULL = as usual
+  extra      TEXT,                             -- JSON: theme, price, menu, places, caps
   updated_at TEXT
 );
 INSERT OR IGNORE INTO settings (key, value) VALUES
@@ -114,20 +115,22 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('hook_secret', lower(hex(ran
 -- Saturday (Karina, 9 December 2026): dinner is at Blushy's with the bonfire, at the usual times. Seats to confirm with the hotel.
 INSERT OR IGNORE INTO evenings (key, venue, title, note, updated_at) VALUES
   ('dow6', 'Blushy’s Bar & Grill', 'Saturday dinner by the bonfire', 'On Saturdays, dinner is at Blushy’s Bar & Grill by the beach. The bonfire starts at 7 PM.', '2026-12-09');
--- Special dinners (the hotel's sales calendar, 9 December 2026). Online booking is closed for them; the calendar shows the name and the text.
--- Hours for December 2026: the F&B Manager, 6 December. To open one for booking, reopen the date on the desk and set its times there.
-INSERT OR IGNORE INTO evenings (key, venue, title, note, first, last, updated_at) VALUES
-  ('2026-12-24', 'Gatsby’s Restaurant', 'Christmas Eve dinner', 'Dinner from 6 PM to midnight, with the last seating at 11 PM.', '18:00', '23:00', '2026-12-09'),
-  ('2026-12-25', 'Gatsby’s Restaurant', 'Christmas Day dinner', 'Dinner from 6 PM to 10 PM, with the last seating at 9 PM.', '18:00', '21:00', '2026-12-09'),
-  ('2026-12-31', 'Gatsby’s Restaurant', 'New Year’s Eve dinner', 'Dinner from 6 PM to 1:30 AM, with the last seating at midnight.', '18:00', '23:30', '2026-12-09'),
-  ('2027-02-14', 'Gatsby’s Restaurant', 'Valentine’s dinner', 'A special evening for two. The details are coming soon.', NULL, NULL, '2026-12-09'),
-  ('2027-05-09', 'Gatsby’s Restaurant', 'Mother’s Day', 'A special day for mothers. The details are coming soon.', NULL, NULL, '2026-12-09'),
-  ('2027-06-20', 'Gatsby’s Restaurant', 'Father’s Day', 'A special day for fathers. The details are coming soon.', NULL, NULL, '2026-12-09'),
-  ('2027-11-25', 'Gatsby’s Restaurant', 'Thanksgiving dinner', 'The details are coming soon.', NULL, NULL, '2026-12-09'),
-  ('2027-12-24', 'Gatsby’s Restaurant', 'Christmas Eve dinner', 'The details are coming soon.', NULL, NULL, '2026-12-09'),
-  ('2027-12-25', 'Gatsby’s Restaurant', 'Christmas Day dinner', 'The details are coming soon.', NULL, NULL, '2026-12-09'),
-  ('2027-12-31', 'Gatsby’s Restaurant', 'New Year’s Eve dinner', 'The details are coming soon.', NULL, NULL, '2026-12-09');
-INSERT OR IGNORE INTO closures (product, date, reason, added_at) SELECT 'table', key, 'Special dinner: ' || title, '2026-12-09' FROM evenings WHERE key LIKE '20%';
+-- Special dinners (the hotel's sales calendar). extra = JSON: theme, price, menu, places, caps (see evening() in the service).
+-- December 2026: hours, places, kitchen limits and the Christmas menu from the F&B Manager, 6 December. Open for booking.
+-- The others show on the calendar and wait for their menus: online booking is closed until then.
+INSERT OR IGNORE INTO evenings (key, venue, title, note, first, last, extra, updated_at) VALUES
+  ('2026-12-24', 'Gatsby’s Restaurant', 'Christmas Eve dinner', 'Spend Christmas Eve with us in Negril. Dinner is served from 6 PM to midnight, with the last seating at 11 PM.', '18:00', '23:00', '{"theme": "christmas", "price": 69, "menu": {"title": "The Christmas menu", "sections": [{"t": "Soup", "items": [["Creamy Pumpkin and Potato Soup", "Jamaican pumpkin and potato with garlic and island herbs, finished with a swirl of cream"]]}, {"t": "Salad", "items": [["Garden Fresh Salad with House Dressing", "Crisp lettuce, ripe tomato, cucumber, carrot and sweet pepper"]]}, {"t": "Main course", "h": "Choose one, with any two sides", "items": [["Herb-Roasted Turkey with Cranberry Sauce", "Slow-roasted with fresh thyme, garlic and herbs"], ["Honey-Pineapple Glazed Ham", "Baked with golden honey and fresh pineapple until caramelised"]], "sides": "Jamaican rice and peas, creamy mashed potatoes, baked macaroni and cheese, steamed seasonal vegetables"}, {"t": "Dessert", "h": "Choose one", "items": [["Traditional Pumpkin Pie", "Cinnamon, nutmeg and vanilla in a flaky crust, with whipped cream"], ["Jamaican Fruit Cake", "Dark and rich, with fruits soaked and aged in rum, cinnamon and nutmeg"]]}]}, "places": ["Gatsby’s Restaurant", "Blushy’s Bar & Grill"], "caps": {"first": 25, "hour": 15}}', '2026-12-09'),
+  ('2026-12-25', 'Gatsby’s Restaurant', 'Christmas Day dinner', 'Christmas dinner in Negril, from 6 PM to 10 PM, with the last seating at 9 PM.', '18:00', '21:00', '{"theme": "christmas", "price": 69, "menu": {"title": "The Christmas menu", "sections": [{"t": "Soup", "items": [["Creamy Pumpkin and Potato Soup", "Jamaican pumpkin and potato with garlic and island herbs, finished with a swirl of cream"]]}, {"t": "Salad", "items": [["Garden Fresh Salad with House Dressing", "Crisp lettuce, ripe tomato, cucumber, carrot and sweet pepper"]]}, {"t": "Main course", "h": "Choose one, with any two sides", "items": [["Herb-Roasted Turkey with Cranberry Sauce", "Slow-roasted with fresh thyme, garlic and herbs"], ["Honey-Pineapple Glazed Ham", "Baked with golden honey and fresh pineapple until caramelised"]], "sides": "Jamaican rice and peas, creamy mashed potatoes, baked macaroni and cheese, steamed seasonal vegetables"}, {"t": "Dessert", "h": "Choose one", "items": [["Traditional Pumpkin Pie", "Cinnamon, nutmeg and vanilla in a flaky crust, with whipped cream"], ["Jamaican Fruit Cake", "Dark and rich, with fruits soaked and aged in rum, cinnamon and nutmeg"]]}]}, "places": ["Gatsby’s Restaurant", "Blushy’s Bar & Grill"], "caps": {"first": 25, "hour": 15}}', '2026-12-09'),
+  ('2026-12-31', 'Gatsby’s Restaurant', 'New Year’s Eve dinner', 'Say goodbye to the year with us. The evening runs from 6 PM to 1:30 AM. The New Year’s Eve menu and its price are coming soon, and our dinner menu is served too.', '18:00', '23:30', '{"theme": "newyear", "places": ["Gatsby’s Restaurant", "Blushy’s Bar & Grill"], "caps": {"first": 25, "hour": 15}}', '2026-12-09'),
+  ('2027-02-14', 'Gatsby’s Restaurant', 'Valentine’s dinner', 'A special evening for two. The menu and the price are coming soon.', NULL, NULL, '{"theme": "valentine"}', '2026-12-09'),
+  ('2027-05-09', 'Gatsby’s Restaurant', 'Mother’s Day', 'A special day for mothers. The menu and the price are coming soon.', NULL, NULL, '{"theme": "mother"}', '2026-12-09'),
+  ('2027-06-20', 'Gatsby’s Restaurant', 'Father’s Day', 'A special day for fathers. The menu and the price are coming soon.', NULL, NULL, '{"theme": "father"}', '2026-12-09'),
+  ('2027-08-06', 'Gatsby’s Restaurant', 'Independence Day', 'Happy Independence Day, Jamaica! Dinner is served as usual.', NULL, NULL, '{"theme": "jamaica"}', '2026-12-09'),
+  ('2027-11-25', 'Gatsby’s Restaurant', 'Thanksgiving dinner', 'The menu and the price are coming soon.', NULL, NULL, '{"theme": "thanksgiving"}', '2026-12-09'),
+  ('2027-12-24', 'Gatsby’s Restaurant', 'Christmas Eve dinner', 'The menu and the price are coming soon.', NULL, NULL, '{"theme": "christmas"}', '2026-12-09'),
+  ('2027-12-25', 'Gatsby’s Restaurant', 'Christmas Day dinner', 'The menu and the price are coming soon.', NULL, NULL, '{"theme": "christmas"}', '2026-12-09'),
+  ('2027-12-31', 'Gatsby’s Restaurant', 'New Year’s Eve dinner', 'The menu and the price are coming soon.', NULL, NULL, '{"theme": "newyear"}', '2026-12-09');
+INSERT OR IGNORE INTO closures (product, date, reason, added_at) SELECT 'table', key, 'Special dinner: ' || title, '2026-12-09' FROM evenings WHERE key IN ('2027-02-14', '2027-05-09', '2027-06-20', '2027-11-25', '2027-12-24', '2027-12-25', '2027-12-31');
 
 -- ---------- requests from the website forms ----------
 CREATE TABLE IF NOT EXISTS requests (

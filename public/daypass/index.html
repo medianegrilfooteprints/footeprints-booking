@@ -251,8 +251,7 @@ p,li{text-wrap:pretty}
         box.appendChild(btn);
       });
       $('prev').disabled = !today || ym <= today.slice(0,7);
-      var lim = new Date(today + 'T12:00:00Z'); lim.setUTCDate(lim.getUTCDate() + 120);
-      $('next').disabled = ym >= lim.toISOString().slice(0,7);
+      $('next').disabled = ym >= j.last.slice(0,7);
       $('today-note').textContent = 'Same-day bookings until ' + to12(j.sameDayUntil);
     }).catch(function(){ $('month').textContent = 'Couldn’t load dates. Please refresh.'; });
   }

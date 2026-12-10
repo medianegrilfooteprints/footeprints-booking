@@ -493,7 +493,7 @@ async function moveTable(env, S, b, body) {
 
 // ---------- requests: website forms (Formspark webhook), group tables, phone and WhatsApp ----------
 const KINDS = ['unfinished', 'rooms', 'celebrations', 'retreats', 'spa', 'group'];   // unfinished = a room booking the guest left on the website
-const REQ_STATUS = ['new', 'replied', 'held', 'confirmed', 'declined', 'quiet'];
+const REQ_STATUS = ['new', 'replied', 'held', 'confirmed', 'declined', 'quiet', 'closed'];
 function readFields(data) {                              // the forms use readable field names: find the useful ones
   const low = {}; for (const k of Object.keys(data)) low[k.toLowerCase()] = data[k];
   const pick = (...keys) => { for (const k of keys) { const v = clean(low[k], 160); if (v && v !== '-' && v !== 'Not set') return v; } return null; };
@@ -507,9 +507,9 @@ function readFields(data) {                              // the forms use readab
 async function addRequest(env, kind, data, o) {
   const f = readFields(data), small = {};
   for (const k of Object.keys(data).slice(0, 40)) if (k[0] !== '_' && k !== 'botcheck') small[clean(k, 60)] = clean(typeof data[k] === 'object' ? JSON.stringify(data[k]) : data[k], 1500);
-  const r = await env.DB.prepare(`INSERT OR IGNORE INTO requests (ext, kind, name, email, phone, about, when_text, guests, data, channel, is_test, received_at)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(o.ext || null, kind, f.name, f.email, f.phone, f.about, f.when_text, f.guests, JSON.stringify(small),
-    o.channel || 'website', /\btest\b/i.test(f.name) ? 1 : 0, o.received || nowIso()).run();
+  const r = await env.DB.prepare(`INSERT OR IGNORE INTO requests (ext, kind, name, email, phone, about, when_text, guests, data, channel, is_test, received_at, status, note)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(o.ext || null, kind, f.name, f.email, f.phone, f.about, f.when_text, f.guests, JSON.stringify(small),
+    o.channel || 'website', /\btest\b/i.test(f.name) ? 1 : 0, o.received || nowIso(), REQ_STATUS.includes(o.status) ? o.status : 'new', o.note || null).run();
   if (r.meta.changes !== 1) return null;                 // already here: a retry
   const id = r.meta.last_row_id;
   await env.DB.prepare('INSERT INTO request_log (request, at, who, action) VALUES (?, ?, ?, ?)').bind(id, o.received || nowIso(), o.who || 'website', 'received').run();
@@ -539,7 +539,8 @@ async function hook(env, request, path) {                // /api/hook/<secret>/<
   if (!data || typeof data !== 'object' || Array.isArray(data)) return bad('format');
   if (kind === 'booking') return importBooking(env, data);
   const t = Date.parse(data._received || '');            // an older request keeps its own date
-  const id = await addRequest(env, kind, data, { ext: clean(request.headers.get('formspark-submission-id'), 80) || null, received: Number.isFinite(t) && t < Date.now() ? new Date(t).toISOString() : null });
+  const id = await addRequest(env, kind, data, { ext: clean(request.headers.get('formspark-submission-id'), 80) || null,
+    ...(Number.isFinite(t) && t < Date.now() ? { received: new Date(t).toISOString(), channel: 'import', status: data._status, note: clean(data._note, 300) } : {}) });
   return json({ ok: true, added: !!id });
 }
 // A booking made in Ticket Tailor or Eat App, copied here so the desk sees everyone. Safe to run again: the old system's
@@ -595,7 +596,7 @@ async function deskHome(env, S) {
     eveningRules(env),
     env.DB.prepare(`SELECT ${REQ_COLS} FROM requests WHERE status = 'new' AND purged_at IS NULL ORDER BY kind != 'unfinished', received_at LIMIT 40`).all(),
     env.DB.prepare(`SELECT kind, COUNT(*) AS n FROM requests WHERE status = 'new' AND purged_at IS NULL GROUP BY kind`).all(),
-    env.DB.prepare('SELECT kind, status, received_at, first_reply_at FROM requests WHERE received_at >= ? AND is_test = 0').bind(monthStart).all(),
+    env.DB.prepare('SELECT kind, status, channel, received_at, first_reply_at FROM requests WHERE received_at >= ? AND is_test = 0').bind(monthStart).all(),
   ]);
   const day = date => {
     const of = p => {
@@ -609,8 +610,9 @@ async function deskHome(env, S) {
   };
   const n = {}; for (const k of KINDS) n[k] = 0; for (const r of counts.results) n[r.kind] = r.n;
   const month_ = KINDS.map(kind => {
-    const l = stats.results.filter(r => r.kind === kind), t = l.filter(r => r.first_reply_at).map(r => (Date.parse(r.first_reply_at) - Date.parse(r.received_at)) / 36e5).sort((a, b) => a - b);
-    return { kind, received: l.length, answered: t.length, confirmed: l.filter(r => r.status === 'confirmed').length, declined: l.filter(r => r.status === 'declined').length,
+    const l = stats.results.filter(r => r.kind === kind), a = l.filter(r => r.first_reply_at), t = a.filter(r => r.channel !== 'import').map(r =>   // copied requests may have been answered long before
+      (Date.parse(r.first_reply_at) - Date.parse(r.received_at)) / 36e5).sort((a, b) => a - b);
+    return { kind, received: l.length, answered: a.length, confirmed: l.filter(r => r.status === 'confirmed').length, declined: l.filter(r => r.status === 'declined').length,
       reply_hours: t.length ? Math.round((t.length % 2 ? t[(t.length - 1) / 2] : (t[t.length / 2 - 1] + t[t.length / 2]) / 2) * 10) / 10 : null };
   });
   return json({ ok: true, today: day(today), tomorrow: day(tomorrow), waiting: waiting.results, counts: n, month: month_, limit: S.limit });
@@ -702,7 +704,7 @@ async function deskMore(env, request, url, path, S, method, body, who) {
       if (!REQ_STATUS.includes(status)) return bad('format');
       const now = nowIso(), steps = [];
       // The first answer counts once. Putting a request back to "new" clears it, so a wrong tap doesn't spoil the numbers.
-      const first = status === 'new' ? null : q.first_reply_at || (status === 'quiet' ? null : now);
+      const first = status === 'new' ? null : q.first_reply_at || (status === 'quiet' || status === 'closed' ? null : now);
       steps.push(env.DB.prepare('UPDATE requests SET status = ?, note = ?, first_reply_at = ?, updated_at = ?, updated_by = ? WHERE id = ?').bind(status, note, first, now, who, id));
       const add = a => steps.push(env.DB.prepare('INSERT INTO request_log (request, at, who, action) VALUES (?, ?, ?, ?)').bind(id, now, who, a));
       if (status !== q.status) add(status); if (note !== q.note) add('note');

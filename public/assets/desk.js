@@ -3,8 +3,8 @@
   var $ = function(id){ return document.getElementById(id); };
   var page = $('page'), tab = 'home', day = {}, counts = {}, showAll = {}, openReq = null, draft = null;
   var TABS = [['home','Home'],['daypass','Day Pass'],['gatsbys','Gatsby’s'],['rooms','Rooms'],['celebrations','Celebrations'],['retreats','Retreats'],['spa','Spa']];
-  var KIND = { rooms:'Rooms', celebrations:'Celebrations', retreats:'Retreats', spa:'Spa', group:'Group table' };
-  var TAB_OF = { rooms:'rooms', celebrations:'celebrations', retreats:'retreats', spa:'spa', group:'gatsbys' };
+  var KIND = { unfinished:'Unfinished bookings', rooms:'Rooms', celebrations:'Celebrations', retreats:'Retreats', spa:'Spa', group:'Group table' };
+  var TAB_OF = { unfinished:'rooms', rooms:'rooms', celebrations:'celebrations', retreats:'retreats', spa:'spa', group:'gatsbys' };
   var ST = { 'new':'New', replied:'Replied', held:'Held for guest', confirmed:'Confirmed', declined:'Declined', quiet:'No answer from guest' };
   var BST = { confirmed:'Booked', arrived:'Arrived', noshow:'No-show', cancelled:'Cancelled' };
   var HERO = {
@@ -56,7 +56,7 @@
   function drawTabs(){
     $('tabs').innerHTML = '';
     TABS.forEach(function(t){
-      var k = t[0] === 'gatsbys' ? counts.group : counts[t[0]], b = el('<button type="button" class="tab">' + t[1] + (k ? '<span class="n" title="New requests">' + k + '</span>' : '') + '</button>');
+      var k = t[0] === 'gatsbys' ? counts.group : t[0] === 'rooms' ? (counts.rooms || 0) + (counts.unfinished || 0) : counts[t[0]], b = el('<button type="button" class="tab">' + t[1] + (k ? '<span class="n" title="New requests">' + k + '</span>' : '') + '</button>');
       if (t[0] === tab) b.setAttribute('aria-current', 'page');
       b.onclick = function(){ if (location.hash === '#' + t[0]) route(); else location.hash = t[0]; }; $('tabs').appendChild(b);
       if (t[0] === tab) requestAnimationFrame(function(){ var box = $('tabs'); box.scrollLeft = b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2; });
@@ -122,7 +122,7 @@
   // ---------- requests ----------
   function reqRow(q, withKind){
     var late = q.status === 'new' && Date.now() - Date.parse(q.received_at) > 864e5;
-    var r = el('<div class="rq"><button type="button" class="rq-h" aria-expanded="false"><span><span class="nm"></span><span class="tag t-' + q.status + (q.status === 'confirmed' ? '-r' : '') + '">' + ST[q.status] + '</span>' + (q.is_test ? '<span class="tag t-test">Test</span>' : '') + '<span class="meta" style="display:block"></span></span><span class="wait' + (late ? ' late' : '') + '"></span></button></div>');
+    var r = el('<div class="rq"><button type="button" class="rq-h" aria-expanded="false"><span><span class="nm"></span><span class="tag t-' + q.status + (q.status === 'confirmed' ? '-r' : '') + '">' + ST[q.status] + '</span>' + (q.kind === 'unfinished' && q.status === 'new' ? '<span class="tag t-first">Answer first</span>' : '') + (q.is_test ? '<span class="tag t-test">Test</span>' : '') + '<span class="meta" style="display:block"></span></span><span class="wait' + (late ? ' late' : '') + '"></span></button></div>');
     r.querySelector('.nm').textContent = q.name;
     r.querySelector('.meta').textContent = [withKind ? KIND[q.kind] : null, q.about && q.about.replace(/ \| /g, ', '), q.when_text, q.guests && (/^\d+$/.test(q.guests) ? n(+q.guests, 'guest', 'guests') : q.guests)].filter(Boolean).join(' · ') || 'No details';
     r.querySelector('.wait').textContent = q.status === 'new' ? 'waiting ' + ago(q.received_at) : ago(q.received_at) + ' ago';
@@ -137,20 +137,40 @@
   }
   function detail(b, j, row){
     var q = j.request, tel = (q.phone || '').replace(/[^\d+]/g, ''), wa = tel.replace(/\D/g, ''); if (wa.length === 10) wa = '1' + wa;
-    b.innerHTML = '<div><label>Where is this request now?</label><div class="seg"></div></div><dl></dl><div class="bar contact"></div><div><label>Note for the team</label><textarea maxlength="1000" placeholder="What was agreed, what to check next"></textarea><button type="button" class="b" style="margin-top:8px">Save the note</button></div><ul class="hist"></ul>';
+    b.innerHTML = '<div><label>Where is this request now?</label><div class="seg"></div></div><dl></dl><div class="reply"></div><div class="bar contact"></div><div><label>Note for the team</label><textarea maxlength="1000" placeholder="What was agreed, what to check next"></textarea><button type="button" class="b" style="margin-top:8px">Save the note</button></div><ul class="hist"></ul>';
     Object.keys(ST).forEach(function(s){ var x = el('<button type="button" aria-pressed="' + (q.status === s) + '">' + ST[s] + '</button>'); x.onclick = function(){ if (q.status !== s) save({ status:s }); }; b.querySelector('.seg').appendChild(x); });
     b.querySelector('dl').innerHTML = Object.keys(q.data).filter(function(k){ return q.data[k] && q.data[k] !== '-'; }).map(function(k){ return '<dt>' + esc(k === 'email' ? 'Email' : k) + '</dt><dd>' + esc(String(q.data[k]).replace(/ \| /g, '\n')) + '</dd>'; }).join('');
     var c = b.querySelector('.contact');
-    if (q.email) c.appendChild(el('<a class="b p" href="mailto:' + encodeURIComponent(q.email) + '?subject=' + encodeURIComponent('Your request at Negril FootePrints Hotel') + '">Email</a>'));
-    if (wa.length >= 10) c.appendChild(el('<a class="b" target="_blank" rel="noopener" href="https://wa.me/' + wa + '">WhatsApp</a>'));
     if (tel) c.appendChild(el('<a class="b" href="tel:' + tel + '">Call</a>'));
     var t = b.querySelector('textarea'); t.value = q.note || ''; b.querySelector('textarea + button').onclick = function(){ save({ note:t.value }); };
     b.querySelector('.hist').innerHTML = j.history.map(function(h){ return '<li>' + stamp(h.at) + ': ' + esc({ received:'request received', note:'note changed' }[h.action] || 'marked “' + ST[h.action] + '”') + (h.who && h.who !== 'website' ? ' by ' + esc(h.who === 'desk' ? 'the desk' : h.who) : '') + '</li>'; }).join('');
+    reply(b.querySelector('.reply'), q, wa, function(){ if (q.status === 'new' || q.status === 'quiet') save({ status:'replied' }); else toast('Thank you.'); });
     function save(x){ x.id = q.id; if (x.note === undefined && t.value.trim() !== (q.note || '')) x.note = t.value;
       api('request', x).then(function(r){ if (!r.ok){ toast('Couldn’t save. Please try again.', true); return; }
         toast(x.status ? r.request.name + ': ' + ST[r.request.status] : 'Note saved'); detail(b, r, row);
         var tg = row.querySelector('.tag'); tg.className = 'tag t-' + r.request.status + (r.request.status === 'confirmed' ? '-r' : ''); tg.textContent = ST[r.request.status];
         var w = row.querySelector('.wait'); w.className = 'wait'; w.textContent = r.request.status === 'new' ? 'waiting ' + ago(r.request.received_at) : ago(r.request.received_at) + ' ago'; refreshCounts().catch(function(){}); }).catch(function(){}); }
+  }
+  // The ready message: choose one, fill in what only the team knows, copy it or open it in email or WhatsApp.
+  function reply(box, q, wa, sent){
+    var list = FPReplies.make(q, who()), cur = null, fields = [];
+    box.innerHTML = '<h3>Reply to ' + esc(q.name.split(' ')[0]) + '</h3><div class="seg"></div><div class="grid2 need"></div><label class="lt">Message, ready to send</label><textarea class="msg-t"></textarea><div class="bar"><button type="button" class="b s" data-a="copy">Copy the message</button>' + (q.email ? '<button type="button" class="b" data-a="mail">Open in email</button>' : '') + (wa.length >= 10 ? '<button type="button" class="b" data-a="wa">Open in WhatsApp</button>' : '') + '<button type="button" class="b p" data-a="sent" hidden>I’ve sent it</button></div>';
+    var seg = box.querySelector('.seg'), need = box.querySelector('.need'), t = box.querySelector('.msg-t'), B = function(a){ return box.querySelector('[data-a=' + a + ']'); };
+    function grow(){ t.style.height = 'auto'; t.style.height = t.scrollHeight + 4 + 'px'; }
+    function choose(m){ cur = m; fields = []; need.innerHTML = '';
+      seg.querySelectorAll('button').forEach(function(x, i){ x.setAttribute('aria-pressed', list[i] === m); });
+      t.value = m.text.replace(/\{\{([^|}]+)(?:\|([^}]*))?\}\}/g, function(x, label, val){ var f = fields.find(function(y){ return y.label === label; }); if (!f){ f = { label:label, now:val || '[' + label + ']', val:val || '' }; fields.push(f); } return f.now; });
+      fields.forEach(function(f, i){ var id = 'rf' + q.id + '-' + i, w = el('<div><label for="' + id + '"></label><input id="' + id + '"></div>'), inp = w.querySelector('input'); w.querySelector('label').textContent = f.label; inp.value = f.val;
+        inp.oninput = function(){ var nv = inp.value.trim() || '[' + f.label + ']'; t.value = t.value.split(f.now).join(nv); f.now = nv; inp.classList.remove('miss'); grow(); }; f.inp = inp; need.appendChild(w); });
+      need.hidden = !fields.length; grow(); }
+    function ready(){ var miss = fields.filter(function(f){ return t.value.indexOf('[' + f.label + ']') >= 0; }); miss.forEach(function(f){ f.inp.classList.add('miss'); });
+      if (miss.length){ miss[0].inp.focus(); toast('Please fill in: ' + miss.map(function(f){ return f.label.toLowerCase(); }).join(', ') + '.', true); return false; } B('sent').hidden = false; return true; }
+    list.forEach(function(m){ var x = el('<button type="button"></button>'); x.textContent = m.label; x.onclick = function(){ choose(m); }; seg.appendChild(x); });
+    B('copy').onclick = function(){ if (!ready()) return; var done = function(){ toast('Copied. Paste it into your email or WhatsApp.'); };
+      (navigator.clipboard ? navigator.clipboard.writeText(t.value) : Promise.reject()).then(done, function(){ t.focus(); t.select(); if (document.execCommand('copy')) done(); else toast('Please press and hold the message to copy it.', true); }); };
+    if (B('mail')) B('mail').onclick = function(){ if (ready()) location.href = 'mailto:' + encodeURIComponent(q.email) + '?subject=' + encodeURIComponent(cur.subject) + '&body=' + encodeURIComponent(t.value.replace(/\n/g, '\r\n')); };
+    if (B('wa')) B('wa').onclick = function(){ if (ready()) window.open('https://wa.me/' + wa + '?text=' + encodeURIComponent(t.value), '_blank', 'noopener'); };
+    B('sent').onclick = sent; t.oninput = grow; choose(list[q.status === 'replied' || q.status === 'quiet' ? list.length - 1 : 0]);
   }
   function reqList(kind, title, say){
     var c = card('<div class="dayh" style="margin-bottom:14px"><h2></h2><button type="button" class="link"></button></div><div class="list"></div>'), l = c.querySelector('.list'), sw = c.querySelector('.link'); c.querySelector('h2').textContent = title;
@@ -164,7 +184,9 @@
     sw.onclick = function(){ showAll[kind] = !showAll[kind]; load().catch(function(){}); }; load().catch(function(){}); return load;
   }
   function requestsPage(kind){
-    var h = HERO[kind], say = hero(h[0], h[1], h[2]), load = reqList(kind, 'Requests', say);
+    var h = HERO[kind], say = hero(h[0], h[1], h[2]);
+    if (kind === 'rooms') reqList('unfinished', 'Unfinished bookings');
+    var load = reqList(kind, 'Requests', say);
     addRequest(kind, load);
   }
   function addRequest(kind, load){

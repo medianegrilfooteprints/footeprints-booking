@@ -127,3 +127,13 @@ td.r,th.r{text-align:right}
 }
 @media (prefers-reduced-motion:no-preference){.tab,.b,.seg button{transition:background .15s}}
 .tno{width:120px}.tno select{width:170px}.tno:has(select){width:170px}
+.reply{background:#e9f7f3;border-radius:20px;padding:18px}
+.reply h3{font-size:21px;margin-bottom:12px}
+.reply .seg button{background:#fff}
+.reply .seg button[aria-pressed=true]{background:var(--ocean)}
+.reply .need{grid-template-columns:repeat(auto-fit,minmax(210px,1fr))}
+.reply .lt{margin-top:14px}
+.reply textarea{background:#fff;line-height:1.5;overflow:hidden;margin-bottom:12px}
+.reply input{background:#fff}.reply input.miss{border:2px solid var(--err);background:#fdf1ed}
+.contact:empty{display:none}
+.t-first{background:var(--err);color:#fff}

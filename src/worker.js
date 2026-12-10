@@ -123,6 +123,7 @@ function sendBooking(env, b, S, subject, extra) {
       update: extra.cancelled ? 'Your Day Pass is cancelled' : (extra.moved ? 'Your Day Pass has a new date: ' : 'Your Day Pass is booked: ') + prettyDate(b.date),
       ...mailFields(env, b, S), ...extra }, b.id);
 }
+const deskUrl = env => env.DESK_URL ? env.DESK_URL + '/' : (env.PUBLIC_URL || '') + '/desk/';   // DESK_URL = the desk's own address, once it has one
 function manageLink(env, b) { return (env.PUBLIC_URL || '') + '/manage/?c=' + b.code + '&t=' + b.token; }
 function mailFields(env, b, S) {
   const due = totalDue(b, S);
@@ -598,7 +599,7 @@ async function groupTable(env, request) {                // a request, not a boo
       'Heard about us': HEARD.includes(body.heard) ? body.heard : '-' }, { ext: clean(body.idem, 64) ? 'web-' + clean(body.idem, 64) : null });
     const emailed = !id || await formspark(env, env.FS_TABLE, `Special evening request: ${g.name}, ${d.title}, ${prettyDate(date)}, ${to12(slot)}, ${guestsWord(guests)}`, {
       update: 'You’re on our list: ' + d.title + ', ' + prettyDate(date), name: g.name, first_name: g.name.split(/\s+/)[0], email: g.email, phone: g.phone, evening: d.title,
-      date: prettyDate(date).replace(/ (\d+), (\d{4})$/, ' $1, $2'), time: to12(slot).replace(' ', ' '), guests: guestsWord(guests), occasion: occ, notes: say, waitlist: 'Yes', desk: (env.PUBLIC_URL || '') + '/desk/#gatsbys' }, null, 'Table booking');
+      date: prettyDate(date).replace(/ (\d+), (\d{4})$/, ' $1, $2'), time: to12(slot).replace(' ', ' '), guests: guestsWord(guests), occasion: occ, notes: say, waitlist: 'Yes', desk: deskUrl(env) + '#gatsbys' }, null, 'Table booking');
     return json({ ok: true, emailed, waitlist: true });
   }
   const area = d.areas ? areaText(body.area) : '', occasion = OCCASIONS.includes(body.occasion) ? body.occasion : '', notes = clean(body.notes, 500);
@@ -608,7 +609,7 @@ async function groupTable(env, request) {                // a request, not a boo
   if (id) emailed = await formspark(env, env.FS_TABLE, `Group table request: ${g.name}, ${prettyDate(date)}, ${to12(slot)}, ${guestsWord(guests)}`, {
     update: 'We have your group table request: ' + prettyDate(date), name: g.name, first_name: g.name.split(/\s+/)[0], email: g.email, phone: g.phone,
     date: prettyDate(date).replace(/ (\d+), (\d{4})$/, ' $1, $2'), time: to12(slot).replace(' ', ' '), guests: guestsWord(guests), where: d.places && d.places.includes(body.place) ? body.place : d.venue, ...(area ? { seating: area } : {}), ...(d.event ? { evening: d.title } : {}), ...(d.price ? { menu: priceText(d) } : {}),
-    occasion, notes, group: 'Yes', desk: (env.PUBLIC_URL || '') + '/desk/#gatsbys' }, null, 'Table booking');
+    occasion, notes, group: 'Yes', desk: deskUrl(env) + '#gatsbys' }, null, 'Table booking');
   return json({ ok: true, emailed });
 }
 
@@ -869,12 +870,14 @@ const ROLES = {
   events: { see: ['celebrations', 'retreats'], manage: ['events'] },
   reservations: { see: ['rooms'], manage: [], shared: true },      // shared = one sign-in for a team
   frontdesk: { see: SECTIONS, manage: [], shared: true },
+  owner: { see: SECTIONS, manage: [], readonly: true },            // looks at everything, changes nothing
 };
 const SECTION_OF = { unfinished: 'rooms', rooms: 'rooms', celebrations: 'celebrations', retreats: 'retreats', spa: 'spa', group: 'gatsbys', waitlist: 'gatsbys', daypass: 'daypass', table: 'gatsbys' };
 const person = p => ({ id: p.id, name: p.name, email: p.email, role: p.role, ...(ROLES[p.role] || { see: [], manage: [] }) });
 // Every request to the desk passes here first. Anything not named is refused.
 async function allowed(env, me, path, method, url, body) {
   const see = x => me.see.includes(x), man = x => me.manage.includes(x), post = method === 'POST', sec = (body.product || url.searchParams.get('product')) === 'table' ? 'gatsbys' : 'daypass';
+  if (me.readonly && method !== 'GET' && path !== '/api/desk/logout') return false;
   switch (path.slice('/api/desk/'.length)) {
     case 'me': case 'home': case 'overview': case 'find': case 'logout': return true;      // these show only the person's own sections
     case 'day': case 'add': return see('daypass');
@@ -890,7 +893,8 @@ async function allowed(env, me, path, method, url, body) {
     case 'requests': return see(SECTION_OF[url.searchParams.get('kind')]);
     case 'request/add': return see(SECTION_OF[body.kind]);
     case 'request': { const q = await env.DB.prepare('SELECT kind FROM requests WHERE id = ?').bind(int(post ? body.id : url.searchParams.get('id'), 1, 1e9) || 0).first(); return !q || see(SECTION_OF[q.kind]); }
-    case 'export-requests': case 'team': return me.role === 'admin';
+    case 'export-requests': return me.role === 'admin' || me.role === 'owner';
+    case 'team': return me.role === 'admin';
     default: return false;
   }
 }
@@ -967,7 +971,7 @@ async function deskTeam(env, method, body, me) {           // managers only
 async function deskApi(env, request, url, path, me) {
   const method = request.method, body = method === 'POST' ? await request.json().catch(() => null) || {} : {};
   if (!await allowed(env, me, path, method, url, body)) return bad('no_access', 403);
-  if (path === '/api/desk/me') return json({ ok: true, me: { ...me, id: undefined } });
+  if (path === '/api/desk/me') return json({ ok: true, me: { ...me, id: undefined }, site: env.PUBLIC_URL || url.origin, desk: deskUrl(env) });
   if (path === '/api/desk/team') return deskTeam(env, method, body, me);
   const S = await settings(env);
   const who = me.shared ? (clean(body.who, 30) ? clean(body.who, 30) + ', ' : '') + me.name : me.name || 'desk';   // a team that shares one sign-in types who is working
@@ -1082,7 +1086,7 @@ async function morningList(env) {
   await formspark(env, env.FS_SUMMARY, `Day Pass today: ${people} ${people === 1 ? 'person' : 'people'}`, {
     date: prettyDate(today), people: `${people} of ${S.limit}`, bookings: r.results.length,
     list: lines.length ? lines.join('\n') : 'No Day Pass bookings today.',
-    ...(tables.length ? { dinner: `${t.results[0].venue}\n${tables.join('\n')}` } : {}), ...(w.n ? { requests_to_answer: w.n } : {}), desk: (env.PUBLIC_URL || '') + '/desk/',
+    ...(tables.length ? { dinner: `${t.results[0].venue}\n${tables.join('\n')}` } : {}), ...(w.n ? { requests_to_answer: w.n } : {}), desk: deskUrl(env),
   });
 }
 async function purge(env) {
@@ -1099,6 +1103,15 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const p = url.pathname;
+    // Two addresses, one service: guests book on PUBLIC_URL, the team works on DESK_URL. Until DESK_URL is set, everything stays in one place.
+    const team = env.DESK_URL && url.origin === env.DESK_URL;
+    if (env.DESK_URL && !p.startsWith('/api/') && !/^\/(assets|img)\//.test(p)) {
+      if (team && p.startsWith('/desk')) return Response.redirect(env.DESK_URL + '/', 302);
+      if (team && /^\/(table|daypass|manage)\b/.test(p)) return Response.redirect(env.PUBLIC_URL + p + url.search, 302);
+      if (!team && p.startsWith('/desk')) return Response.redirect(env.DESK_URL + '/', 302);
+      if (!team && url.origin !== env.PUBLIC_URL) return Response.redirect(env.PUBLIC_URL + p + url.search, 302);
+    }
+    if (env.DESK_URL && !team && p.startsWith('/api/desk/')) return bad('not_found', 404);      // the desk answers only at its own address
     try {
       if (p === '/api/daypass/calendar') return await calendar(env, url);
       if (p === '/api/daypass/book' && request.method === 'POST') return await book(env, request);
@@ -1123,11 +1136,11 @@ export default {
       console.log('error', p, e && e.stack);
       return bad('server', 500);
     }
-    if (p === '/' || p === '') return Response.redirect(url.origin + '/daypass/' + url.search, 302);
-    const res = await env.ASSETS.fetch(request);
+    if (p === '/' && !team) return Response.redirect(url.origin + '/daypass/' + url.search, 302);
+    const res = await env.ASSETS.fetch(team && p === '/' ? new Request(url.origin + '/desk/', request) : request);
     const h = new Headers(res.headers);
     h.set('x-robots-tag', 'noindex');                     // booking pages stay out of search
-    if (p.startsWith('/desk') || p.startsWith('/manage')) h.set('cache-control', 'no-store');
+    if (team || p.startsWith('/desk') || p.startsWith('/manage')) { if (!/^\/(assets|img)\//.test(p)) h.set('cache-control', 'no-store'); h.set('x-frame-options', 'DENY'); }
     return new Response(res.body, { status: res.status, headers: h });
   },
   async scheduled(event, env, ctx) {

@@ -1,0 +1,301 @@
+// FootePrints Online Desk. One page, a section per tab; the address keeps the tab (#daypass, #gatsbys, #rooms…).
+(function(){
+  var $ = function(id){ return document.getElementById(id); };
+  var page = $('page'), tab = 'home', day = {}, counts = {}, showAll = {}, openReq = null, draft = null;
+  var TABS = [['home','Home'],['daypass','Day Pass'],['gatsbys','Gatsby’s'],['rooms','Rooms'],['celebrations','Celebrations'],['retreats','Retreats'],['spa','Spa']];
+  var KIND = { rooms:'Rooms', celebrations:'Celebrations', retreats:'Retreats', spa:'Spa', group:'Group table' };
+  var TAB_OF = { rooms:'rooms', celebrations:'celebrations', retreats:'retreats', spa:'spa', group:'gatsbys' };
+  var ST = { 'new':'New', replied:'Replied', held:'Held for guest', confirmed:'Confirmed', declined:'Declined', quiet:'No answer from guest' };
+  var BST = { confirmed:'Booked', arrived:'Arrived', noshow:'No-show', cancelled:'Cancelled' };
+  var HERO = {
+    daypass:['/img/daypass-pool.webp','Beach and infinity pool, 9 AM – 5 PM','Day <em>Pass</em>'],
+    gatsbys:['/img/desk-gatsbys.webp','Dinner bookings','Gatsby’s <em>Restaurant</em>'],
+    rooms:['/img/desk-rooms.webp','Requests from the website','Room <em>requests</em>'],
+    celebrations:['/img/desk-celebrations.webp','Weddings, birthdays and private dinners','Cele<em>brations</em>'],
+    retreats:['/img/desk-retreats.webp','Company trips, wellness and group stays','Retreats <em>and groups</em>'],
+    spa:['/img/desk-spa.webp','Treatment requests','Audrey’s <em>Spa</em>']
+  };
+  var DOW = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+
+  // ---------- helpers ----------
+  function jmNow(){ return new Date(Date.now() - 5 * 3600e3); }
+  function today(){ return jmNow().toISOString().slice(0,10); }
+  function add(d, n){ var x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0,10); }
+  function fmt(d){ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone:'UTC', weekday:'short', month:'short', day:'numeric', year:'numeric' }); }
+  function stamp(iso){ return new Date(Date.parse(iso)).toLocaleString('en-US', { timeZone:'America/Jamaica', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }); }
+  function to12(hm){ var h = +hm.slice(0,2); return (h % 12 || 12) + (hm.slice(3) !== '00' ? ':' + hm.slice(3) : '') + (h < 12 ? ' AM' : ' PM'); }
+  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"']/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]; }); }
+  function n(x, one, many){ return x + ' ' + (x === 1 ? one : many); }
+  function ago(iso){ var m = Math.max(0, (Date.now() - Date.parse(iso)) / 6e4); return m < 60 ? n(Math.max(1, Math.round(m)), 'minute', 'minutes') : m < 2880 ? n(Math.round(m / 60), 'hour', 'hours') : n(Math.floor(m / 1440), 'day', 'days'); }
+  function uid(){ return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(); }
+  function el(html){ var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
+  var tt; function toast(text, bad){ var t = $('toast'); t.textContent = text; t.className = bad ? 'bad' : ''; t.hidden = false; clearTimeout(tt); tt = setTimeout(function(){ t.hidden = true; }, bad ? 6000 : 2800); }
+  function who(){ try { return localStorage.getItem('fpdesk-who') || ''; } catch(e){ return ''; } }
+  function api(path, body){
+    if (body) body.who = who();
+    return fetch('/api/desk/' + path, { method: body ? 'POST' : 'GET', headers: body ? { 'content-type':'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, credentials:'same-origin' })
+      .then(function(r){ return r.json().then(function(j){ if (r.status === 401 && j.error === 'signin') { login(); throw j; } return j; }); })
+      .catch(function(e){ if (!e || e.error !== 'signin') toast('No connection. Please try again.', true); throw e; });
+  }
+  function login(){ $('app').hidden = true; $('login').hidden = false; $('pw').focus(); }
+  var ERR = { name:'Please add a name.', date:'Please choose a date.', slot:'Please choose a time.', party:'Please add the number of guests.', need_adult:'Please add at least one adult.', table_taken:'That table is already taken at that time.',
+    closed:'That day is closed. Tick “Add anyway” to add it all the same.', title:'Please add a title.', past:'That date has passed. Tick “Add anyway” to add it all the same.', too_far:'That date isn’t open yet. Tick “Add anyway” to add it all the same.' };
+  function why(r){ return /full|not_enough/.test(r.error) ? 'Not enough room (' + (r.left || 0) + ' left). Tick “Add anyway” to add it all the same.' : ERR[r.error] || 'Couldn’t save. Please try again.'; }
+
+  $('lf').onsubmit = function(e){ e.preventDefault();
+    fetch('/api/desk/login', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ password:$('pw').value }) }).then(function(r){ return r.json(); }).then(function(j){
+      if (!j.ok){ $('lerr').textContent = j.error === 'wait' ? 'Too many tries. Please wait 15 minutes.' : j.error === 'not_set_up' ? 'The desk password isn’t set up yet.' : 'That password isn’t right.'; return; }
+      $('pw').value = ''; $('lerr').textContent = ''; start();
+    }).catch(function(){ $('lerr').textContent = 'No connection. Please try again.'; });
+  };
+  $('out').onclick = function(){ api('logout', {}).then(login); };
+  $('who').value = who();
+  $('who').onchange = function(){ try { localStorage.setItem('fpdesk-who', $('who').value.trim()); } catch(e){} toast($('who').value.trim() ? 'Hello, ' + $('who').value.trim() + '.' : 'Name cleared.'); };
+
+  // ---------- tabs ----------
+  function drawTabs(){
+    $('tabs').innerHTML = '';
+    TABS.forEach(function(t){
+      var k = t[0] === 'gatsbys' ? counts.group : counts[t[0]], b = el('<button type="button" class="tab">' + t[1] + (k ? '<span class="n" title="New requests">' + k + '</span>' : '') + '</button>');
+      if (t[0] === tab) b.setAttribute('aria-current', 'page');
+      b.onclick = function(){ if (location.hash === '#' + t[0]) route(); else location.hash = t[0]; }; $('tabs').appendChild(b);
+      if (t[0] === tab) requestAnimationFrame(function(){ var box = $('tabs'); box.scrollLeft = b.offsetLeft - (box.clientWidth - b.offsetWidth) / 2; });
+    });
+  }
+  function route(){
+    var h = location.hash.slice(1).split('/'); tab = TABS.some(function(t){ return t[0] === h[0]; }) ? h[0] : 'home';
+    if (/^\d{4}-\d\d-\d\d$/.test(h[1] || '')) day[tab] = h[1]; else if (h[1]) openReq = +h[1];
+    drawTabs(); window.scrollTo(0, 0); page.innerHTML = '';
+    if (tab === 'home') home(); else if (tab === 'daypass') daypass(); else if (tab === 'gatsbys') gatsbys(); else requestsPage(tab);
+  }
+  function hero(img, eyebrow, title){ var h = el('<section class="hero"><img src="' + img + '" alt=""><div><p class="eyebrow"></p><h1></h1><p class="say" aria-live="polite"></p></div></section>');
+    h.querySelector('.eyebrow').textContent = eyebrow; h.querySelector('h1').innerHTML = title; page.appendChild(h); return h.querySelector('.say'); }
+  function card(html){ var c = el('<section class="card">' + (html || '') + '</section>'); page.appendChild(c); return c; }
+  function refreshCounts(){ return api('home').then(function(j){ counts = j.counts; drawTabs(); return j; }); }
+
+  // ---------- home ----------
+  function home(){
+    var h = jmNow().getUTCHours(), w = who(), say = hero('/img/desk-home.webp', fmt(today()), 'Good ' + (h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening') + (w ? ', <em>' + esc(w) + '</em>' : ''));
+    var body = el('<div style="display:contents"></div>'); page.appendChild(body);
+    function load(){ return refreshCounts().then(function(j){ if (tab !== 'home') return; say.textContent = sentence(j); body.innerHTML = ''; fill(body, j); }); }
+    load().catch(function(){});
+  }
+  function sentence(j){
+    var t = j.today, m = j.tomorrow, w = 0; Object.keys(j.counts).forEach(function(k){ w += j.counts[k]; });
+    var late = jmNow().getUTCHours() >= 21;
+    function line(when, d){ var p = [d.daypass.people ? n(d.daypass.people, 'person', 'people') + ' on a Day Pass' : '', d.table.people ? n(d.table.people, 'guest', 'guests') + ' for dinner' : ''].filter(Boolean); return when + ': ' + (p.length ? p.join(' and ') : 'no bookings yet') + '. '; }
+    return (late ? '' : line('Today', t)) + line('Tomorrow', m) + (w ? n(w, 'request is', 'requests are') + ' waiting for an answer.' : 'Every request is answered.');
+  }
+  function fill(box, j){
+    var cols = el('<div class="cols"></div>'); box.appendChild(cols);
+    [['Today', j.today], ['Tomorrow', j.tomorrow]].forEach(function(x){
+      var d = x[1], c = el('<section class="card"><div class="dayh"><h2>' + x[0] + '</h2><span class="muted small">' + esc(fmt(d.date)) + '</span></div></section>');
+      [['daypass', 'Day Pass', d.daypass, 'person', 'people'], ['gatsbys', d.table.title || 'Dinner at Gatsby’s', d.table, 'guest', 'guests']].forEach(function(r){
+        var p = r[2], names = p.list.map(function(b){ return (b.time ? b.time + ' ' : '') + b.name + ' (' + b.guests + ')'; }).join(', ') + (p.bookings > p.list.length ? ' and ' + (p.bookings - p.list.length) + ' more' : '');
+        var b = el('<button type="button" class="go"><span class="big' + (p.people ? '' : ' zero') + '">' + p.people + '</span><span><b></b><span class="who"></span></span><span class="arr" aria-hidden="true">›</span></button>');
+        b.querySelector('b').textContent = r[1]; b.querySelector('.who').textContent = p.closed && !p.people ? 'Closed: ' + p.closed : p.people ? names + (p.arrived ? ' · ' + p.arrived + ' arrived' : '') : 'No bookings yet';
+        b.onclick = function(){ location.hash = r[0] + '/' + d.date; }; c.appendChild(b);
+      });
+      cols.appendChild(c);
+    });
+
+    var a = el('<section class="card"><h2>Waiting for an answer</h2><div class="list"></div></section>'), l = a.querySelector('.list'); box.appendChild(a);
+    if (!j.waiting.length) l.innerHTML = '<p class="muted" style="margin:0">Nothing is waiting. New requests from the website appear here.</p>';
+    j.waiting.forEach(function(q){ l.appendChild(reqRow(q, true)); });
+
+    var f = el('<section class="card"><h2>Find a guest</h2><input type="search" placeholder="Name, email, phone or booking code" aria-label="Find a guest"><div class="list" style="margin-top:8px"></div></section>'); box.appendChild(f);
+    var t, inp = f.querySelector('input'), out = f.querySelector('.list');
+    inp.oninput = function(){ clearTimeout(t); t = setTimeout(function(){ var v = inp.value.trim(); if (v.length < 2){ out.innerHTML = ''; return; }
+      api('find?q=' + encodeURIComponent(v)).then(function(r){
+        if (inp.value.trim() !== v) return;
+        out.innerHTML = '<table>' + r.bookings.map(function(b){ return '<tr><td><a href="#' + (b.product === 'table' ? 'gatsbys' : 'daypass') + '/' + b.date + '">' + esc(b.name) + '</a></td><td>' + (b.product === 'table' ? 'Table, ' + esc(b.time) : 'Day Pass') + '</td><td>' + fmt(b.date) + '</td><td>' + b.guests + ' ppl</td><td>' + BST[b.status] + '</td></tr>'; }).join('')
+          + r.requests.map(function(q){ return '<tr><td><a href="#' + TAB_OF[q.kind] + '/' + q.id + '">' + esc(q.name) + '</a></td><td>' + KIND[q.kind] + '</td><td colspan="2">' + esc(q.when_text || q.about || '') + '</td><td>' + ST[q.status] + '</td></tr>'; }).join('') + '</table>';
+        if (!r.bookings.length && !r.requests.length) out.innerHTML = '<p class="muted">Nothing found.</p>';
+      }).catch(function(){}); }, 250); };
+
+    var mon = jmNow().toLocaleDateString('en-US', { timeZone:'UTC', month:'long' });
+    var m = el('<section class="card"><h2>Requests in ' + mon + '</h2><div class="scroll"><table><thead><tr><th></th><th class="r">Received</th><th class="r">Answered</th><th class="r">Confirmed</th><th class="r">Declined</th><th class="r">Usual reply time</th></tr></thead><tbody></tbody></table></div><div class="bar" style="margin-top:14px"><input type="month" aria-label="Month" value="' + today().slice(0,7) + '"><button type="button" class="b">Download the month (CSV)</button></div></section>');
+    m.querySelector('tbody').innerHTML = j.month.map(function(r){ return '<tr><td>' + KIND[r.kind] + '</td><td class="r">' + r.received + '</td><td class="r">' + r.answered + '</td><td class="r">' + r.confirmed + '</td><td class="r">' + r.declined + '</td><td class="r">' + (r.reply_hours == null ? '–' : r.reply_hours < 1 ? 'under an hour' : n(Math.round(r.reply_hours), 'hour', 'hours')) + '</td></tr>'; }).join('');
+    m.querySelector('button').onclick = function(){ location.href = '/api/desk/export-requests?month=' + m.querySelector('input').value; }; box.appendChild(m);
+  }
+
+  // ---------- requests ----------
+  function reqRow(q, withKind){
+    var late = q.status === 'new' && Date.now() - Date.parse(q.received_at) > 864e5;
+    var r = el('<div class="rq"><button type="button" class="rq-h" aria-expanded="false"><span><span class="nm"></span><span class="tag t-' + q.status + (q.status === 'confirmed' ? '-r' : '') + '">' + ST[q.status] + '</span>' + (q.is_test ? '<span class="tag t-test">Test</span>' : '') + '<span class="meta" style="display:block"></span></span><span class="wait' + (late ? ' late' : '') + '"></span></button></div>');
+    r.querySelector('.nm').textContent = q.name;
+    r.querySelector('.meta').textContent = [withKind ? KIND[q.kind] : null, q.about && q.about.replace(/ \| /g, ', '), q.when_text, q.guests && (/^\d+$/.test(q.guests) ? n(+q.guests, 'guest', 'guests') : q.guests)].filter(Boolean).join(' · ') || 'No details';
+    r.querySelector('.wait').textContent = q.status === 'new' ? 'waiting ' + ago(q.received_at) : ago(q.received_at) + ' ago';
+    var h = r.querySelector('.rq-h');
+    h.onclick = function(){ var b = r.querySelector('.rq-b'); if (b){ b.remove(); h.setAttribute('aria-expanded', 'false'); return; } h.setAttribute('aria-expanded', 'true'); openRow(r, q); };
+    if (openReq === q.id){ openReq = null; setTimeout(function(){ h.click(); r.scrollIntoView({ block:'center' }); }, 0); }
+    return r;
+  }
+  function openRow(row, q){
+    var b = el('<div class="rq-b"><p class="muted" style="margin:0">Loading…</p></div>'); row.appendChild(b);
+    api('request?id=' + q.id).then(function(j){ if (j.ok) detail(b, j, row); }).catch(function(){});
+  }
+  function detail(b, j, row){
+    var q = j.request, tel = (q.phone || '').replace(/[^\d+]/g, ''), wa = tel.replace(/\D/g, ''); if (wa.length === 10) wa = '1' + wa;
+    b.innerHTML = '<div><label>Where is this request now?</label><div class="seg"></div></div><dl></dl><div class="bar contact"></div><div><label>Note for the team</label><textarea maxlength="1000" placeholder="What was agreed, what to check next"></textarea><button type="button" class="b" style="margin-top:8px">Save the note</button></div><ul class="hist"></ul>';
+    Object.keys(ST).forEach(function(s){ var x = el('<button type="button" aria-pressed="' + (q.status === s) + '">' + ST[s] + '</button>'); x.onclick = function(){ if (q.status !== s) save({ status:s }); }; b.querySelector('.seg').appendChild(x); });
+    b.querySelector('dl').innerHTML = Object.keys(q.data).filter(function(k){ return q.data[k] && q.data[k] !== '-'; }).map(function(k){ return '<dt>' + esc(k === 'email' ? 'Email' : k) + '</dt><dd>' + esc(String(q.data[k]).replace(/ \| /g, '\n')) + '</dd>'; }).join('');
+    var c = b.querySelector('.contact');
+    if (q.email) c.appendChild(el('<a class="b p" href="mailto:' + encodeURIComponent(q.email) + '?subject=' + encodeURIComponent('Your request at Negril FootePrints Hotel') + '">Email</a>'));
+    if (wa.length >= 10) c.appendChild(el('<a class="b" target="_blank" rel="noopener" href="https://wa.me/' + wa + '">WhatsApp</a>'));
+    if (tel) c.appendChild(el('<a class="b" href="tel:' + tel + '">Call</a>'));
+    var t = b.querySelector('textarea'); t.value = q.note || ''; b.querySelector('textarea + button').onclick = function(){ save({ note:t.value }); };
+    b.querySelector('.hist').innerHTML = j.history.map(function(h){ return '<li>' + stamp(h.at) + ': ' + esc({ received:'request received', note:'note changed' }[h.action] || 'marked “' + ST[h.action] + '”') + (h.who && h.who !== 'website' ? ' by ' + esc(h.who === 'desk' ? 'the desk' : h.who) : '') + '</li>'; }).join('');
+    function save(x){ x.id = q.id; if (x.note === undefined && t.value.trim() !== (q.note || '')) x.note = t.value;
+      api('request', x).then(function(r){ if (!r.ok){ toast('Couldn’t save. Please try again.', true); return; }
+        toast(x.status ? r.request.name + ': ' + ST[r.request.status] : 'Note saved'); detail(b, r, row);
+        var tg = row.querySelector('.tag'); tg.className = 'tag t-' + r.request.status + (r.request.status === 'confirmed' ? '-r' : ''); tg.textContent = ST[r.request.status];
+        var w = row.querySelector('.wait'); w.className = 'wait'; w.textContent = r.request.status === 'new' ? 'waiting ' + ago(r.request.received_at) : ago(r.request.received_at) + ' ago'; refreshCounts().catch(function(){}); }).catch(function(){}); }
+  }
+  function reqList(kind, title, say){
+    var c = card('<div class="dayh" style="margin-bottom:14px"><h2></h2><button type="button" class="link"></button></div><div class="list"></div>'), l = c.querySelector('.list'), sw = c.querySelector('.link'); c.querySelector('h2').textContent = title;
+    if (openReq) showAll[kind] = true;
+    function load(){ sw.textContent = showAll[kind] ? 'Show open only' : 'Show closed too';
+      return api('requests?kind=' + kind + (showAll[kind] ? '&show=all' : '')).then(function(j){ l.innerHTML = '';
+        if (!j.requests.length) l.innerHTML = '<p class="muted" style="margin:0">' + (showAll[kind] ? 'No requests yet.' : 'No open requests.') + '</p>';
+        j.requests.forEach(function(q){ l.appendChild(reqRow(q)); });
+        var w = j.requests.filter(function(q){ return q.status === 'new'; }).length, h = j.requests.filter(function(q){ return q.status === 'held'; }).length;
+        if (say) say.textContent = (w ? n(w, 'request is', 'requests are') + ' waiting for an answer.' : 'Every request is answered.') + (h ? ' ' + n(h, 'is', 'are') + ' held for a guest.' : ''); }); }
+    sw.onclick = function(){ showAll[kind] = !showAll[kind]; load().catch(function(){}); }; load().catch(function(){}); return load;
+  }
+  function requestsPage(kind){
+    var h = HERO[kind], say = hero(h[0], h[1], h[2]), load = reqList(kind, 'Requests', say);
+    addRequest(kind, load);
+  }
+  function addRequest(kind, load){
+    var c = card('<details class="more"><summary>Add a request (phone, WhatsApp, in person)</summary><form><div class="grid2"><div><label for="r-name">Name</label><input id="r-name" name="name" required maxlength="80"></div><div><label for="r-phone">Phone or WhatsApp</label><input id="r-phone" name="phone" type="tel"></div><div><label for="r-email">Email</label><input id="r-email" name="email" type="email"></div></div><div class="grid2"><div><label for="r-when">Dates</label><input id="r-when" name="when"></div><div><label for="r-guests">Guests</label><input id="r-guests" name="guests"></div><div><label for="r-via">Came by</label><select id="r-via" name="via"><option>Phone</option><option>WhatsApp</option><option>In person</option><option>Email</option><option>Instagram</option></select></div></div><div style="margin:10px 0"><label for="r-notes">What they asked for</label><textarea id="r-notes" name="notes"></textarea></div><button class="b p">Add request</button> <span class="err" role="alert"></span></form></details>');
+    var f = c.querySelector('form'), idem = uid();
+    f.onsubmit = function(e){ e.preventDefault(); var x = { kind:kind, idem:idem }; ['name','phone','email','when','guests','via','notes'].forEach(function(k){ x[k] = f.elements[k].value; });
+      api('request/add', x).then(function(r){ f.querySelector('.err').textContent = r.ok ? '' : why(r); if (!r.ok) return; idem = uid(); f.reset(); toast('Request added'); load(); refreshCounts(); }).catch(function(){}); };
+  }
+
+  // ---------- a day of bookings (Day Pass and Gatsby's) ----------
+  function dayBar(c, key, go){
+    var b = el('<div class="bar"><button class="b" type="button" aria-label="Previous day">‹</button><button class="b" type="button">Today</button><button class="b" type="button">Tomorrow</button><button class="b" type="button" aria-label="Next day">›</button><input type="date" aria-label="Date"></div>'), x = b.querySelectorAll('button'), i = b.querySelector('input');
+    x[0].onclick = function(){ go(add(day[key], -1)); }; x[1].onclick = function(){ go(today()); }; x[2].onclick = function(){ go(add(today(), 1)); }; x[3].onclick = function(){ go(add(day[key], 1)); };
+    i.onchange = function(){ if (i.value) go(i.value); }; c.appendChild(b); return i;
+  }
+  function dayName(d){ return d === today() ? 'today' : d === add(today(), 1) ? 'tomorrow' : d === add(today(), -1) ? 'yesterday' : 'on ' + fmt(d); }
+  function bookingRow(b, reload, extra){
+    var r = el('<div class="bk ' + (b.status === 'cancelled' ? 'cancelled' : '') + '"><div><span class="nm"></span><span class="tag t-' + b.status + '">' + BST[b.status] + '</span>' + (b.is_test ? '<span class="tag t-test">Test</span>' : '')
+      + '<div class="meta m1"></div><div class="meta">' + (b.phone ? '<a href="tel:' + esc(b.phone.replace(/[^\d+]/g,'')) + '">' + esc(b.phone) + '</a>' : '') + (b.email ? (b.phone ? ' · ' : '') + esc(b.email) : '') + (b.heard ? ' · heard via ' + esc(b.heard) : '') + '</div>' + (b.notes ? '<div class="notes">' + esc(b.notes) + '</div>' : '') + '</div><div class="acts"></div></div>');
+    r.querySelector('.nm').textContent = (b.time ? b.time + ' · ' : '') + b.name; r.querySelector('.m1').textContent = extra; var acts = r.querySelector('.acts');
+    function btn(label, cls, status){ var x = el('<button type="button" class="b ' + cls + '">' + label + '</button>'); x.onclick = function(){
+      if (status === 'cancelled' && !x.dataset.sure){ x.dataset.sure = 1; x.textContent = b.email ? 'Cancel and email the guest?' : 'Tap again to cancel'; return; }
+      x.disabled = true; api('status', { id:b.id, status:status, notify:true }).then(function(j){ if (!j.ok) toast(j.error === 'full' ? 'There is no room left that day.' : why(j), true); reload(); }).catch(function(){ x.disabled = false; }); }; acts.appendChild(x); }
+    if (b.status === 'confirmed'){ btn('Arrived', 's', 'arrived'); btn('No-show', '', 'noshow'); btn('Cancel', 'd', 'cancelled'); }
+    else btn(b.status === 'cancelled' ? 'Restore' : 'Undo', '', 'confirmed');
+    return r;
+  }
+  function stats(list){ return '<div class="stats">' + list.map(function(s){ return '<div><b>' + s[0] + '</b><span>' + s[1] + '</span></div>'; }).join('') + '</div>'; }
+
+  function closures(product, hint){
+    var c = card('<details class="more"><summary>Closed days</summary><p class="muted small"></p><div class="bar"><input type="date" aria-label="Date to close"><input placeholder="Reason, for example a private event" aria-label="Reason" style="flex:1;min-width:190px;width:auto"><button class="b p" type="button">Close this day</button></div><div class="tb" style="margin-top:12px"></div></details>');
+    c.querySelector('p').textContent = hint; var i = c.querySelectorAll('input'), tb = c.querySelector('.tb');
+    function load(x){ if (x) x.product = product; return api('closures?product=' + product, x).then(function(j){ if (!j.ok){ toast(why(j), true); return; }
+      tb.innerHTML = ''; var t = el('<table></table>'); tb.appendChild(t);
+      j.closures.forEach(function(d){ var r = el('<table><tbody><tr><td>' + fmt(d.date) + '</td><td>' + esc(d.reason || '') + (d.booked ? ' <b class="err">' + d.booked + ' already booked</b>' : '') + '</td><td class="r"><button class="b" type="button">Reopen</button></td></tr></tbody></table>').querySelector('tr'); r.querySelector('button').onclick = function(){ load({ date:d.date, remove:true }).then(function(){ toast('Reopened'); }); }; t.appendChild(r); }); }).catch(function(){}); }
+    c.querySelector('button.p').onclick = function(){ if (!i[0].value){ toast('Please choose a date.', true); return; } load({ date:i[0].value, reason:i[1].value }).then(function(){ toast('Closed'); i[1].value = ''; }); }; load();
+  }
+
+  // ---------- Day Pass ----------
+  function daypass(){
+    day.daypass = day.daypass || today(); var h = HERO.daypass, say = hero(h[0], h[1], h[2]);
+    var top = card(), inp = dayBar(top, 'daypass', go), info = el('<div></div>'); top.appendChild(info);
+    var c = card('<h2>Guests</h2><div class="list"></div>'), l = c.querySelector('.list');
+    function go(d){ day.daypass = d; inp.value = d; return api('day?date=' + d).then(function(j){
+      if (day.daypass !== d) return;
+      say.textContent = j.booked ? n(j.booked, 'person is', 'people are') + ' booked ' + dayName(d) + '.' : 'No one is booked ' + dayName(d) + (d < today() ? '.' : ' yet.');
+      info.innerHTML = '<h2 style="margin:16px 0 0">' + esc(j.pretty) + '</h2>' + stats([[j.booked, 'booked of ' + j.limit], [Math.max(0, j.limit - j.booked), 'places left'], [j.arrived, 'arrived']]) + (j.closed ? '<div class="closed">Closed to day visitors: ' + esc(j.closed) + '</div>' : '');
+      l.innerHTML = j.bookings.length ? '' : '<p class="muted" style="margin:0">No Day Pass bookings for this day.</p>';
+      j.bookings.forEach(function(b){ l.appendChild(bookingRow(b, function(){ go(day.daypass); }, b.guestsText + ' · ' + (b.due ? '$' + b.due + ' to pay' : 'free') + ' · ' + b.code + (b.channel === 'desk' ? ' · added at the desk' : ''))); }); }).catch(function(){}); }
+    go(day.daypass);
+
+    var a = card('<details class="more"><summary>Add a Day Pass (phone or walk-in)</summary><form><div class="grid2"><div><label for="a-date">Date</label><input id="a-date" name="date" type="date" required></div><div><label for="a-ad">Adults (13+)</label><input id="a-ad" name="adults" type="number" min="1" value="2"></div><div><label for="a-ch">Children (4–12)</label><input id="a-ch" name="children" type="number" min="0" value="0"></div><div><label for="a-in">Little ones (0–3)</label><input id="a-in" name="infants" type="number" min="0" value="0"></div></div><div class="grid2"><div><label for="a-name">Name</label><input id="a-name" name="name" required></div><div><label for="a-phone">Phone</label><input id="a-phone" name="phone" type="tel"></div><div><label for="a-email">Email (optional)</label><input id="a-email" name="email" type="email"></div></div><div style="margin-top:10px"><label for="a-notes">Notes</label><input id="a-notes" name="notes"></div><label class="ck"><input type="checkbox" name="notify">Email the guest a confirmation</label><label class="ck"><input type="checkbox" name="override">Add anyway, even if the day is full</label><button class="b p">Add Day Pass</button> <span class="err" role="alert"></span></form></details>');
+    adder(a, 'add', ['adults','children','infants'], function(d){ go(d); }, day.daypass);
+    closures('daypass', '24 December – 1 January is always closed. Close a day for a holiday or a private event, and guests can’t book it.');
+    var s = card('<details class="more"><summary>Limits and monthly numbers</summary><div><div class="grid2"><div><label for="s-l">People per day</label><input id="s-l" type="number" min="1"></div><div><label for="s-m">People per booking</label><input id="s-m" type="number" min="1"></div></div><p style="margin-top:12px"><button class="b p" type="button">Save limits</button></p><div class="bar"><input type="month" aria-label="Month" value="' + today().slice(0,7) + '"><button class="b x" type="button">Download the month (CSV)</button></div></div></details>');
+    api('settings').then(function(j){ $('s-l').value = j.settings.limit; $('s-m').value = j.settings.max; }).catch(function(){});
+    s.querySelector('.p').onclick = function(){ api('settings', { limit:+$('s-l').value, max:+$('s-m').value }).then(function(j){ toast(j.ok ? 'Saved' : 'Please check the numbers.', !j.ok); if (j.ok) go(day.daypass); }).catch(function(){}); };
+    s.querySelector('.x').onclick = function(){ location.href = '/api/desk/export?product=daypass&month=' + s.querySelector('[type=month]').value; };
+  }
+  function adder(c, path, nums, done, d){
+    var f = c.querySelector('form'), idem = uid(); f.elements.date.value = d;
+    f.onsubmit = function(e){ e.preventDefault(); var x = { idem:idem };
+      Array.prototype.forEach.call(f.elements, function(i){ if (i.name) x[i.name] = i.type === 'checkbox' ? i.checked : nums.indexOf(i.name) >= 0 ? +i.value || 0 : i.value; });
+      api(path, x).then(function(r){ f.querySelector('.err').textContent = r.ok ? '' : why(r); if (!r.ok) return; idem = uid(); toast('Added ' + r.code); ['name','phone','email','notes'].forEach(function(k){ f.elements[k].value = ''; }); f.elements.override.checked = false; done(x.date); }).catch(function(){}); };
+  }
+
+  // ---------- Gatsby's ----------
+  function gatsbys(){
+    day.gatsbys = day.gatsbys || today(); var h = HERO.gatsbys, say = hero(h[0], h[1], h[2]), plan = [];
+    var top = card(), inp = dayBar(top, 'gatsbys', go), info = el('<div></div>'); top.appendChild(info);
+    var c = card('<h2>Tables</h2><div class="list"></div>'), l = c.querySelector('.list');
+    function go(d){ day.gatsbys = d; inp.value = d; return api('tables?date=' + d).then(function(j){
+      if (day.gatsbys !== d) return; plan = j.plan;
+      say.textContent = j.booked ? n(j.booked, 'guest is', 'guests are') + ' booked for dinner ' + dayName(d) + '.' : 'No tables are booked ' + dayName(d) + (d < today() ? '.' : ' yet.');
+      var at = {}; j.bookings.forEach(function(b){ if (b.status === 'confirmed' || b.status === 'arrived') at[b.slot] = (at[b.slot] || 0) + b.guests; });
+      info.innerHTML = '<h2 style="margin:16px 0 0">' + esc(j.pretty) + '</h2>' + (j.title ? '<div class="special"><b>' + esc(j.title) + '</b> · ' + esc(j.venue) + '</div>' : '')
+        + stats([[j.booked, 'guests booked of ' + j.limit], [Math.max(0, j.limit - j.booked), 'places left online'], [j.arrived, 'arrived']]) + (j.closed ? '<div class="closed">Closed to online bookings: ' + esc(j.closed) + '</div>' : '')
+        + '<div class="slots">' + j.slots.map(function(s){ return '<span class="' + (at[s.t] ? 'on' : '') + '">' + s.label + (at[s.t] ? ': ' + n(at[s.t], 'guest', 'guests') : '') + '</span>'; }).join('') + '</div>';
+      l.innerHTML = j.bookings.length ? '' : '<p class="muted" style="margin:0">No tables booked for this evening.</p>';
+      j.bookings.forEach(function(b){
+        var r = bookingRow(b, function(){ go(day.gatsbys); }, [b.guestsText, j.areas ? b.areaText || 'inside or outside' : null, b.occasion && b.occasion !== 'Just dinner' ? b.occasion : null, b.code, b.channel === 'desk' ? 'added at the desk' : null].filter(Boolean).join(' · '));
+        if (b.status === 'confirmed' || b.status === 'arrived'){
+          var id = 'tb' + b.id, t = plan.length ? '<select id="' + id + '"><option value="">No table yet</option>' + plan.map(function(p){ return '<option' + (p.id === b.table_no ? ' selected' : '') + ' value="' + esc(p.id) + '">' + esc(p.id) + ' (' + p.seats + ' seats, ' + p.area + ')</option>'; }).join('') + '</select>' : '<input id="' + id + '" maxlength="12" placeholder="Table no." value="' + esc(b.table_no || '') + '">';
+          var w = el('<div class="tno">' + t + '</div>'), f = w.firstElementChild; f.setAttribute('aria-label', 'Table for ' + b.name);
+          f.onchange = function(){ api('tables/assign', { id:b.id, table:f.value.trim() }).then(function(x){ toast(x.ok ? 'Table saved for ' + b.name : why(x), !x.ok); if (!x.ok) f.value = b.table_no || ''; else b.table_no = f.value.trim(); }).catch(function(){}); };
+          r.querySelector('.acts').prepend(w);
+        }
+        l.appendChild(r); }); }).catch(function(){}); }
+    go(day.gatsbys);
+    reqList('group', 'Group requests, 6 or more');
+
+    var times = ''; for (var m = 1080; m <= 1260; m += 30){ var hm = Math.floor(m / 60) + ':' + (m % 60 ? '30' : '00'); times += '<option value="' + hm + '">' + to12(hm) + '</option>'; }
+    var a = card('<details class="more"><summary>Add a table (phone or walk-in)</summary><form><div class="grid2"><div><label for="t-date">Date</label><input id="t-date" name="date" type="date" required></div><div><label for="t-slot">Time</label><select id="t-slot" name="slot">' + times + '</select></div><div><label for="t-g">Guests</label><input id="t-g" name="guests" type="number" min="1" value="2"></div><div><label for="t-area">Seating</label><select id="t-area" name="area"><option value="">No preference</option><option value="inside">Inside</option><option value="outside">Outside</option></select></div></div><div class="grid2"><div><label for="t-name">Name</label><input id="t-name" name="name" required></div><div><label for="t-phone">Phone</label><input id="t-phone" name="phone" type="tel"></div><div><label for="t-email">Email (optional)</label><input id="t-email" name="email" type="email"></div></div><div style="margin-top:10px"><label for="t-notes">Notes</label><input id="t-notes" name="notes"></div><label class="ck"><input type="checkbox" name="notify">Email the guest a confirmation</label><label class="ck"><input type="checkbox" name="override">Add anyway, even if the evening is full or closed</label><button class="b p">Add table</button> <span class="err" role="alert"></span></form></details>');
+    adder(a, 'tables/add', ['guests'], function(d){ go(d); }, day.gatsbys);
+    evenings(function(){ go(day.gatsbys); });
+    closures('table', 'Close an evening for a private event, and guests can’t book it online.');
+    planEditor();
+    var s = card('<details class="more"><summary>Limits and monthly numbers</summary><div><div class="grid2"><div><label for="g-l">Online guests per evening</label><input id="g-l" type="number" min="1"></div><div><label for="g-s">Online guests at the same time</label><input id="g-s" type="number" min="1"></div><div><label for="g-m">Guests per booking</label><input id="g-m" type="number" min="1"></div></div><p style="margin-top:12px"><button class="b p" type="button">Save limits</button></p><div class="bar"><input type="month" aria-label="Month" value="' + today().slice(0,7) + '"><button class="b x" type="button">Download the month (CSV)</button></div></div></details>');
+    api('settings').then(function(j){ var t = j.settings.table; $('g-l').value = t.limit; $('g-s').value = t.slotLimit; $('g-m').value = t.max; }).catch(function(){});
+    s.querySelector('.p').onclick = function(){ api('tables/settings', { limit:+$('g-l').value, slotLimit:+$('g-s').value, max:+$('g-m').value }).then(function(j){ toast(j.ok ? 'Saved' : 'Please check the numbers.', !j.ok); if (j.ok) go(day.gatsbys); }).catch(function(){}); };
+    s.querySelector('.x').onclick = function(){ location.href = '/api/desk/export?product=table&month=' + s.querySelector('[type=month]').value; };
+  }
+  function keyName(k){ return k.slice(0,3) === 'dow' ? 'Every ' + DOW[+k[3]] : fmt(k); }
+  function evenings(changed){
+    var c = card('<details class="more"><summary>Special evenings</summary><p class="muted small">When dinner is somewhere else or at other times. Guests see the title and the text when they choose that date.</p><div class="tb"></div><form style="margin-top:14px"><div class="grid2"><div><label for="e-day">When</label><select id="e-day"><option value="">One date</option>' + DOW.map(function(d, i){ return '<option value="dow' + i + '">Every ' + d + '</option>'; }).join('') + '</select></div><div><label for="e-date">Date</label><input id="e-date" type="date"></div><div><label for="e-venue">Where</label><select id="e-venue"><option>Gatsby’s Restaurant</option><option>Blushy’s Bar &amp; Grill</option><option>The Skywalk</option></select></div></div><div class="grid2"><div><label for="e-title">Title</label><input id="e-title" maxlength="80"></div><div><label for="e-first">First time</label><input id="e-first" type="time" step="1800"></div><div><label for="e-last">Last time</label><input id="e-last" type="time" step="1800"></div><div><label for="e-cap">Online guests</label><input id="e-cap" type="number" min="1" placeholder="As usual"></div></div><div style="margin:10px 0"><label for="e-note">Text for guests</label><input id="e-note" maxlength="300"></div><button class="b p">Save evening</button> <span class="err" role="alert"></span></form></details>');
+    var tb = c.querySelector('.tb'), f = c.querySelector('form'); $('e-day').onchange = function(){ $('e-date').disabled = !!$('e-day').value; };
+    function load(x){ return api('evenings', x).then(function(j){ c.querySelector('.err').textContent = j.ok ? '' : why(j); if (!j.ok) return false; tb.innerHTML = '<table><tbody></tbody></table>';
+      j.evenings.forEach(function(e){ var r = document.createElement('tr'); r.innerHTML = '<td>' + keyName(e.key) + '</td><td><b style="font-weight:600">' + esc(e.title) + '</b><br><span class="muted small">' + esc(e.venue) + (e.first || e.last ? ' · ' + (e.first ? 'from ' + to12(e.first) : '') + (e.last ? ' to ' + to12(e.last) : '') : '') + (e.cap ? ' · ' + e.cap + ' online guests' : '') + '</span></td><td class="r"><button type="button" class="b">Edit</button> <button type="button" class="b d">Remove</button></td>';
+        var b = r.querySelectorAll('button'); b[0].onclick = function(){ var w = e.key.slice(0,3) === 'dow'; $('e-day').value = w ? e.key : ''; $('e-date').disabled = w; $('e-date').value = w ? '' : e.key; $('e-venue').value = e.venue; $('e-title').value = e.title; $('e-first').value = e.first || ''; $('e-last').value = e.last || ''; $('e-cap').value = e.cap || ''; $('e-note').value = e.note || ''; $('e-title').focus(); };
+        b[1].onclick = function(){ if (!b[1].dataset.sure){ b[1].dataset.sure = 1; b[1].textContent = 'Tap again'; return; } load({ key:e.key, remove:true }).then(function(){ toast('Removed'); changed(); }); }; tb.querySelector('tbody').appendChild(r); }); return true; }).catch(function(){}); }
+    f.onsubmit = function(e){ e.preventDefault(); load({ key:$('e-day').value || $('e-date').value, venue:$('e-venue').value, title:$('e-title').value, first:$('e-first').value, last:$('e-last').value, cap:$('e-cap').value, note:$('e-note').value }).then(function(ok){ if (ok){ toast('Saved'); f.reset(); $('e-date').disabled = false; changed(); } }); }; load();
+  }
+  function planEditor(){
+    var c = card('<details class="more"><summary>Table plan</summary><p class="muted small">Add the tables as they stand in the restaurant and drag them into place. Guests see the plan only when you switch it on.</p><div class="pl"></div><div class="fp-key"><span><i></i>Inside</span><span><i class="o"></i>Outside</span></div><div class="grid2"><div><label for="p-id">Table</label><input id="p-id" maxlength="12" placeholder="1"></div><div><label for="p-seats">Seats</label><input id="p-seats" type="number" min="1" max="20" value="4"></div><div><label for="p-area">Where</label><select id="p-area"><option value="inside">Inside</option><option value="outside">Outside</option></select></div><div><label for="p-shape">Shape</label><select id="p-shape"><option value="square">Square</option><option value="round">Round</option></select></div></div><div class="bar" style="margin-top:12px"><button type="button" class="b" data-a="add">Add table</button><button type="button" class="b" data-a="upd" disabled>Change the chosen table</button><button type="button" class="b d" data-a="del" disabled>Remove it</button></div><label class="ck" style="margin-top:16px"><input type="checkbox" id="p-live">Guests choose their table on this plan</label><div class="bar"><button type="button" class="b p" data-a="save">Save the plan</button><span class="muted small st"></span></div></details>');
+    var P = [], sel = null, box = c.querySelector('.pl'), B = function(a){ return c.querySelector('[data-a=' + a + ']'); };
+    function dirty(){ c.querySelector('.st').textContent = 'Not saved yet'; }
+    function draw(){ FPPlan.draw(box, P, { edit:true, selected:sel, pick:function(t, moved, quiet){ sel = t.id; if (moved) dirty(); $('p-id').value = t.id; $('p-seats').value = t.seats; $('p-area').value = t.area; $('p-shape').value = t.shape; if (!quiet) draw(); } }); B('upd').disabled = B('del').disabled = !sel; }
+    function read(){ return { id:$('p-id').value.trim(), seats:+$('p-seats').value, area:$('p-area').value, shape:$('p-shape').value }; }
+    B('add').onclick = function(){ var t = read(); if (!t.id) t.id = String(P.length + 1); if (P.some(function(x){ return x.id === t.id; })){ for (var i = 1; P.some(function(x){ return x.id === String(i); }); i++); t.id = String(i); } if (!(t.seats > 0)) return toast('Please add the number of seats.', true); t.x = 12 + (P.length % 6) * 15; t.y = 16 + Math.floor(P.length / 6) % 4 * 22; P.push(t); sel = t.id; dirty(); draw(); $('p-id').value = t.id; };
+    B('upd').onclick = function(){ var t = P.find(function(x){ return x.id === sel; }), r = read(); if (!t || !r.id || !(r.seats > 0)) return; if (r.id !== sel && P.some(function(x){ return x.id === r.id; })) return toast('There is already a table ' + r.id + '.', true); Object.assign(t, r); sel = r.id; dirty(); draw(); };
+    B('del').onclick = function(){ P = P.filter(function(x){ return x.id !== sel; }); sel = null; dirty(); draw(); };
+    $('p-live').onchange = dirty;
+    B('save').onclick = function(){ api('plan', { plan:P, live:$('p-live').checked }).then(function(j){ if (!j.ok) return toast('Couldn’t save the plan.', true); $('p-live').checked = !!j.live; c.querySelector('.st').textContent = ''; toast(j.live ? 'Saved. Guests can choose a table.' : 'Saved. Guests don’t see the plan.'); }).catch(function(){}); };
+    api('settings').then(function(j){ P = j.settings.table.plan; $('p-live').checked = j.settings.table.planLive; draw(); }).catch(function(){});
+  }
+
+  // ---------- start ----------
+  function start(){ return refreshCounts().then(function(){ $('login').hidden = true; $('app').hidden = false; route(); }).catch(function(){}); }
+  window.addEventListener('hashchange', function(){ if (!$('app').hidden) route(); });
+  // New requests show up by themselves: the numbers on the tabs every minute, the home page too when nobody is typing in it.
+  setInterval(function(){ if (document.hidden || $('app').hidden) return;
+    if (tab === 'home' && !page.querySelector('.rq-b') && !page.contains(document.activeElement) && !(page.querySelector('[type=search]') || {}).value){ page.innerHTML = ''; home(); } else refreshCounts().catch(function(){}); }, 60000);
+  start();
+})();

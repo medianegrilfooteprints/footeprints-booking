@@ -156,6 +156,27 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
 #time-card .fp-plan{background:#fff}
 .day.ev{border-color:#3f9c86;background:#e2f3ee;color:var(--seafoam-ink)}.day.ev.sel{background:var(--ocean);color:#fff}
 .legend i.evk{width:14px;height:14px;border-radius:5px;border:1px solid #3f9c86;background:#e2f3ee;vertical-align:-2px}
+/* special evenings: the picture, the menu and the price of that evening */
+.evb{position:relative;border-radius:20px;overflow:hidden;color:#fff;min-height:230px;display:grid;align-content:center;margin:0 0 18px;background:var(--deep)}
+.evb>svg{position:absolute;inset:0;width:100%;height:100%}
+.evb div{position:relative;padding:26px 0 26px 28px;max-width:56%}
+.evb b{display:block;font:300 clamp(28px,4.6vw,36px)/1.1 var(--serif);margin-bottom:10px}
+.evb p{margin:0;font-size:16px;line-height:1.5;color:rgba(255,255,255,.94)}
+.evb .pr{display:inline-block;margin-top:14px;background:rgba(255,255,255,.95);color:var(--deep);border-radius:999px;font:600 15px/1.2 var(--sans);padding:9px 16px}
+@media (max-width:640px){.evb{align-content:end;min-height:0}.evb>svg{height:190px;bottom:auto}.evb div{max-width:none;padding:204px 20px 22px}}
+.day svg{display:block;width:16px;height:16px}.day.sel svg{filter:brightness(1.9) saturate(.8)}
+.day.ev{gap:1px}
+.sm{--a:#e3bf7a}
+#sp-card{border:0;color:#fff;background:linear-gradient(150deg,var(--c1),var(--c2))}
+#sp-card h2{font-size:30px;font-weight:300}
+#sp-card .price{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:6px 0 4px}#sp-card .price b{font:300 38px/1.1 var(--serif);color:#f2d79d}#sp-card .price span{font-size:15px;color:rgba(255,255,255,.88)}
+#sp-card .secs{display:grid;grid-template-columns:1fr 1fr;gap:22px 34px;margin-top:20px}
+@media (max-width:640px){#sp-card .secs{grid-template-columns:1fr;gap:20px}}
+#sp-card h3{font:400 21px/1.2 var(--serif);color:#f2d79d;margin:0 0 2px;border-top:1px solid rgba(242,215,157,.45);padding-top:12px}
+#sp-card .h{font-size:14px;color:rgba(255,255,255,.82);margin:0 0 4px}
+#sp-card .dish{margin:9px 0 0}#sp-card .dish b{display:block;font-weight:600;line-height:1.35}#sp-card .dish span{display:block;font-size:14.5px;line-height:1.42;color:rgba(255,255,255,.84)}
+#sp-card .fine2{font-size:13.5px;color:rgba(255,255,255,.84);margin:20px 0 0}
+@media (prefers-reduced-motion:reduce){.evb animate,.evb animateTransform{display:none}}
 </style>
 </head>
 <body>
@@ -187,7 +208,7 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
     <div class="cal-head" style="margin-top:12px"><button class="navbtn" id="prev" type="button" aria-label="Previous month">‹</button><b id="month" aria-live="polite"></b><button class="navbtn" id="next" type="button" aria-label="Next month">›</button></div>
     <div class="grid" id="dow"></div>
     <div class="grid" id="days"></div>
-    <div class="legend"><span id="sp-key" hidden><i></i>Dinner by the bonfire</span><span id="ev-key" hidden><i class="evk"></i>A special dinner</span><span>Crossed out: closed or fully booked</span></div>
+    <div class="legend"><span id="sp-key" hidden><i></i>Dinner by the bonfire</span><span id="ev-key" hidden><i class="evk"></i>A special evening</span><span>Crossed out: closed or fully booked</span></div>
   </section>
 
   <section class="card" id="time-card" aria-labelledby="h-time">
@@ -196,8 +217,10 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
     <p class="hint" id="time-hint">Choose your evening first.</p>
     <p class="msg" id="m-time">Please choose a time.</p>
     <div class="eve" id="eve" hidden><img src="/img/table-bonfire.webp" alt="The bonfire on the beach at night" width="800" height="1200" loading="lazy"><div><b id="eve-t"></b><p id="eve-n"></p></div></div>
+    <div class="evb" id="evb" hidden></div>
     <p id="ev-say" hidden>This evening isn’t booked online yet. Please <a href="https://wa.me/18558223591" target="_blank" rel="noopener">message us on WhatsApp</a>, and we’ll tell you more and help you reserve.</p>
     <div class="time" id="time" role="group" aria-labelledby="h-time"></div>
+    <div id="place-box" hidden><h3 class="sub" id="h-place">Where would you like to sit?</h3><div class="seat" id="place" role="group" aria-labelledby="h-place"></div></div>
     <div id="seat-box" hidden>
       <h3 class="sub" id="h-seat">Where would you like to sit?</h3>
       <div class="seat" id="seat" role="group" aria-labelledby="h-seat"><button type="button" data-a="inside"><b>Inside</b><span>The air-conditioned dining room</span></button><button type="button" data-a="outside"><b>Outside</b><span>A table under the stars</span></button><button type="button" data-a=""><b>Either is fine</b><span>We’ll choose for you</span></button></div>
@@ -208,6 +231,8 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
       <p class="hint" style="margin:10px 0 0">No favourite? Leave it, and we’ll choose a good one for you.</p>
     </div>
   </section>
+
+  <section class="card" id="sp-card" hidden aria-live="polite"></section>
 
   <section class="card" id="menu-card">
     <details class="m"><summary><img src="/img/table-dish.webp" alt="" width="84" height="84" loading="lazy"><div><h2>The dinner menu</h2><p>Starters, mains and sides, with prices</p></div></summary><div class="menu"><!--MENU--><div class="mtabs" role="group" aria-label="Menu sections"><button type="button" aria-pressed="true">Starters</button><button type="button" aria-pressed="false">From the garden</button><button type="button" aria-pressed="false">Easy favourites</button><button type="button" aria-pressed="false">Mains</button><button type="button" aria-pressed="false">On the side</button></div><div class="msec"><div class="it"><div class="r"><span>Chef’s Soup of the Day</span><span>$9</span></div><div class="d">Inspired by seasonal ingredients</div></div><div class="it"><div class="r"><span>Saltfish Fritters</span><span>$12</span></div><div class="d">Tropical fruit salsa, smoked paprika aioli</div></div><div class="it"><div class="r"><span>Panko Shrimp</span><span>$15</span></div><div class="d">Crispy shrimp, piña colada and Scotch bonnet cream</div></div><div class="it"><div class="r"><span>Crispy Fried Calamari</span><span>$18</span></div><div class="d">Sweet chili-lime dipping sauce</div></div><div class="it"><div class="r"><span>Watermelon &amp; Feta Salad<em>G</em></span><span>$18</span></div><div class="d">Fresh greens, feta, ginger-balsamic drizzle</div></div><div class="it"><div class="r"><span>Organic Mixed Green Salad<em>V</em><em>G</em></span><span>$15</span></div><div class="d">Roasted tomato, almonds, papaya, guava vinaigrette</div></div><div class="it"><div class="r"><span>Pak Choy Salad</span><span>$14</span></div><div class="d">Local pak choy, honey-garlic vinaigrette, crispy noodles</div></div><div class="it"><div class="r"><span>Vegetarian Spring Rolls<em>V</em></span><span>$15</span></div><div class="d">Crisp vegetable rolls, soursop-lime sesame dip</div></div><div class="it"><div class="r"><span>Hummus Dip Platter<em>V</em></span><span>$14</span></div><div class="d">Warm pita or corn chips</div></div></div><div class="msec" hidden><div class="it"><div class="r"><span>Curried Vegetables<em>V</em><em>G</em></span><span>$24</span></div><div class="d">Chickpeas, blackened tofu, cucumber raita, with lemongrass rice or a spinach tortilla</div></div><div class="it"><div class="r"><span>Quinoa Bowl<em>V</em><em>G</em></span><span>$24</span></div><div class="d">Sweet and sour tofu, grilled vegetables, mixed greens</div></div><div class="it"><div class="r"><span>Vegetarian Taco Bowl<em>V</em></span><span>$22</span></div><div class="d">Coconut black beans, jasmine rice, roasted vegetables, avocado-lime dip</div></div><div class="it"><div class="r"><span>Rasta Pasta</span><span>$21</span></div><div class="d">Vegetables in tomato or cream sauce</div></div></div><div class="msec" hidden><div class="it"><div class="r"><span>Jerk Fish or Chicken Wrap</span><span>$18</span></div><div class="d">Grilled pineapple, lettuce, tomato, mango aioli</div></div><div class="it"><div class="r"><span>Fish &amp; Chips</span><span>$18</span></div><div class="d">Crispy fried fillet, spicy tartar sauce</div></div><div class="it"><div class="r"><span>FootePrints Signature Burger</span><span>$16</span></div><div class="d">Seasoned beef, house herbs and spices. Add cheese 1, bacon 3, onion rings 2</div></div></div><div class="msec" hidden><div class="it"><div class="r"><span>Grilled or Curried Lobster<em>G</em></span><span>$40</span></div><div class="d">In season. Char-grilled Caribbean lobster, citrus-rum or garlic butter</div></div><div class="it"><div class="r"><span>Sirloin Steak</span><span>$38</span></div><div class="d">Red wine and peppercorn demi-glace, or garlic butter</div></div><div class="it"><div class="r"><span>Cajun Grilled Salmon<em>G</em></span><span>$35</span></div><div class="d">Orange butter sauce</div></div><div class="it"><div class="r"><span>Grilled Smoked Pork Chops<em>G</em></span><span>$35</span></div><div class="d">Mango BBQ glaze, apple-corn salsa</div></div><div class="it"><div class="r"><span>Westmoreland Curry Goat<em>G</em></span><span>$32</span></div><div class="d">Local goat simmered in aromatic curry</div></div><div class="it"><div class="r"><span>Traditional Jamaican Oxtail<em>G</em></span><span>$32</span></div><div class="d">Braised with herbs, broad beans and spinners</div></div><div class="it"><div class="r"><span>Pan-Seared Fish Fillet<em>G</em></span><span>$30</span></div><div class="d">Lemon-garlic, citrus herb beurre blanc</div></div><div class="it"><div class="r"><span>Gatsby’s Jerk Chicken<em>G</em></span><span>$28</span></div><div class="d">Jerk-marinated chicken, natural jerk jus</div></div><div class="it"><div class="r"><span>Jamaican Jerk Pork<em>G</em></span><span>$28</span></div><div class="d">Slow-grilled pork, traditional spices, jerk jus</div></div><div class="it"><div class="r"><span>Grilled Skewers</span><span>$28</span></div><div class="d">Beef, shrimp or chicken, bell peppers, ginger soy glaze</div></div><div class="it"><div class="r"><span>Jerked Penne or Spaghetti</span><span>$21</span></div><div class="d">With vegetables, or add chicken 8 or shrimp 10; tomato or cream sauce</div></div></div><div class="msec" hidden><div class="it"><div class="r"><span>Each side of your choice</span><span>$7</span></div></div><p class="d">Rice &amp; Peas, Jasmine Rice, Festivals, Bammy, Mashed Potato, French Fries, Sautéed Vegetables</p></div><p class="mfine">V vegan · G gluten-free. Prices in US dollars, plus 10% government tax and 15% service charge. <a href="https://menus.negrilfooteprints.com/" target="_blank" rel="noopener">All our menus</a></p><!--/MENU--></div></details>
@@ -258,9 +283,10 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
 <!--FOOT--><footer><div class="foot"><div class="pills"><a class="pill" href="https://www.instagram.com/negrilfooteprintshotel/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg><span>Hotel</span></a><a class="pill" href="https://www.instagram.com/footeprints_dining/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg><span>Dining</span></a><a class="pill" href="https://www.tiktok.com/@negrilfooteprintshotel" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.4 2.3 1.8 3.8 4.1 4.1v3.2c-1.5 0-2.9-.4-4.1-1.2v6.4a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.3a2.4 2.4 0 1 0 1.5 2.2V3h3.2z"/></svg><span>TikTok</span></a><a class="pill" href="https://www.facebook.com/footeprintsnegril" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.6 21v-7.6h2.6l.4-3.1h-3V8.4c0-.9.3-1.5 1.5-1.5h1.6V4.1c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.3H7.9v3.1h2.6V21h3.1z"/></svg><span>Facebook</span></a></div><p>Family-owned on Seven Mile Beach since 1985<br>Owned and operated by <span class="nw">Foote Prints on the Sands Hotel Limited</span><br>Norman Manley Boulevard, Negril, Jamaica<br>AAA Three Diamond · All prices in US dollars (USD)</p><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="140"><div class="credit"><span>© 2026 Negril FootePrints Hotel. All rights reserved. <a class="nw" href="https://full.footeprints.pages.dev/privacy-policy/">Privacy policy</a></span><span>Website design &amp; development by <a href="https://www.instagram.com/kari_gall_ja/" target="_blank" rel="noopener">Karina Galliamova</a></span></div></div></footer>
 <script src="/assets/shell.js"></script><!--/FOOT-->
 <script src="/assets/plan.js"></script>
+<script src="/assets/themes.js"></script>
 <script>
 (function(){
-  var API = '/api/table/', S = { date:null, slot:null, guests:2, area:null, table:null, max:5 }, D = null, shown = null, today = null, horizon = 120, cache = {};
+  var API = '/api/table/', S = { date:null, slot:null, guests:2, area:null, place:null, table:null, max:5 }, D = null, shown = null, today = null, horizon = 120, cache = {};
   var idem = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
   var $ = function(id){ return document.getElementById(id); };
   var MSG = {
@@ -292,10 +318,10 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
       var first = new Date(ym + '-01T12:00:00Z'), box = $('days'), special = '', event = false; $('month').textContent = fmt(ym + '-01', { month:'long', year:'numeric' }); box.innerHTML = '';
       for (var i = 0; i < first.getUTCDay(); i++){ var b = document.createElement('span'); b.className = 'day blank'; box.appendChild(b); }
       j.days.forEach(function(d){ if (d.date.slice(0,7) !== ym) return;
-        var ok = d.event || d.open && (group() || d.left >= S.guests), btn = document.createElement('button'); btn.type = 'button'; btn.className = 'day' + (d.event ? ' ev' : '') + (d.date === S.date ? ' sel' : ''); btn.disabled = !ok; btn.textContent = String(+d.date.slice(8));
+        var ok = d.event || d.open && (group() || d.left >= S.guests), btn = document.createElement('button'); btn.type = 'button'; btn.className = 'day' + (d.event || d.theme && ok ? ' ev' : '') + (d.date === S.date ? ' sel' : ''); btn.disabled = !ok; btn.textContent = String(+d.date.slice(8));
         btn.setAttribute('aria-label', fmt(d.date, { weekday:'long', month:'long', day:'numeric' }) + (d.event ? ', ' + d.special : ok ? ', available' + (d.special ? ', ' + d.special : '') : ', not available'));
-        if (d.event) event = true; else if (ok && d.special){ special = d.special; btn.appendChild(document.createElement('i')); }
-        btn.onclick = function(){ S.date = d.date; S.slot = S.table = null; D = null; draw(shown); evening(); update(); }; box.appendChild(btn); });
+        if (d.event || d.theme && ok){ event = true; btn.insertAdjacentHTML('beforeend', FPTheme.icon(d.theme)); } else if (ok && d.special){ special = d.special; btn.appendChild(document.createElement('i')); }
+        btn.onclick = function(){ S.date = d.date; S.slot = S.table = S.place = null; D = null; draw(shown); evening(); update(); }; box.appendChild(btn); });
       $('sp-key').hidden = !special; if (special) $('sp-key').lastChild.textContent = special; $('ev-key').hidden = !event; $('prev').disabled = ym <= today.slice(0,7);
       var lim = new Date(today + 'T12:00:00Z'); lim.setUTCDate(lim.getUTCDate() + horizon); $('next').disabled = ym >= lim.toISOString().slice(0,7);
     }).catch(function(){ $('month').textContent = 'Couldn’t load dates. Please refresh.'; }); }
@@ -307,9 +333,17 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
     return fetch(API + 'day?date=' + d).then(function(r){ return r.json(); }).then(function(j){ if (S.date !== d) return; if (!j.ok) throw j; D = j; drawEvening(); update(); }).catch(function(){ $('time-hint').textContent = 'Couldn’t load the times. Please choose the date again.'; }); }
   function fits(s){ return s.open && (group() || s.left >= S.guests); }
   function drawEvening(){
-    var box = $('time'); box.innerHTML = ''; $('eve').hidden = !(D && D.title); $('time-hint').hidden = !!D; $('seat-box').hidden = $('plan-box').hidden = true; $('menu-card').hidden = !!(D && !D.areas); $('ev-say').hidden = !(D && D.event); $('h-time').textContent = D && D.event ? 'A special evening' : 'Choose your time'; $('c4').hidden = $('sum').hidden = !!(D && D.event);
+    var box = $('time'), T = D && D.theme, M = D && D.menu; box.innerHTML = '';
+    $('eve').hidden = !(D && D.title && !T); $('evb').hidden = !T; $('time-hint').hidden = !!D; $('seat-box').hidden = $('plan-box').hidden = $('place-box').hidden = true;
+    $('ev-say').hidden = !(D && D.event); $('c4').hidden = $('sum').hidden = !!(D && D.event);
+    $('h-time').textContent = !T ? 'Choose your time' : D.event ? 'A special evening' : 'Your evening and time';
+    // A special menu takes the place of the dinner menu. No menu at all while that evening isn't open, or when dinner is at Blushy's.
+    $('sp-card').hidden = !M; $('menu-card').hidden = !!(D && (M || D.event || !D.areas && !D.places));
     if (!D) return;
-    if (D.title){ $('eve-t').textContent = D.title; $('eve-n').textContent = D.note || D.venue; var fire = /bonfire/i.test(D.title + (D.note || '')); $('eve').classList.toggle('np', !fire); $('eve').querySelector('img').hidden = !fire; }
+    if (T && $('evb').dataset.d !== D.date){ $('evb').dataset.d = D.date; $('evb').innerHTML = FPTheme.art(T) + '<div><b></b><p></p></div>'; $('evb').querySelector('b').textContent = D.title; $('evb').querySelector('p').textContent = (D.note || '').replace(/(\d) (AM|PM)/g, '$1\u00a0$2');
+      if (D.price){ var pr = document.createElement('span'); pr.className = 'pr'; pr.textContent = 'US$' + D.price + ' per person'; $('evb').lastChild.appendChild(pr); } }
+    if (M && $('sp-card').dataset.d !== D.date){ $('sp-card').dataset.d = D.date; special(); }
+    if (D.title && !T){ $('eve-t').textContent = D.title; $('eve-n').textContent = D.note || D.venue; var fire = /bonfire/i.test(D.title + (D.note || '')); $('eve').classList.toggle('np', !fire); $('eve').querySelector('img').hidden = !fire; }
     if (D.event){ S.slot = S.table = null; return; }
     if (S.slot && !D.slots.some(function(s){ return s.t === S.slot && fits(s); })) S.slot = S.table = null;
     D.slots.forEach(function(s){ var b = document.createElement('button'); b.type = 'button'; b.textContent = s.label; b.disabled = !fits(s); b.setAttribute('aria-pressed', S.slot === s.t); b.onclick = function(){ S.slot = s.t; S.table = null; drawEvening(); update(); }; box.appendChild(b); });
@@ -318,6 +352,17 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
     if (plan) FPPlan.draw($('plan'), D.plan, { selected:S.table, pick:function(t){ S.table = S.table === t.id ? null : t.id; drawEvening(); update(); },
       off:function(t){ return t.seats < S.guests ? 'too small' : D.busy.some(function(x){ return x.table === t.id && Math.abs(min(x.slot) - min(S.slot)) < D.stay; }) ? 'taken' : ''; } });
     press($('seat'), function(b){ return S.area === b.dataset.a; });
+    if (D.places){ $('place-box').hidden = false; $('place').innerHTML = ''; D.places.concat('').forEach(function(p){ var b = document.createElement('button'); b.type = 'button'; b.dataset.p = p; b.innerHTML = '<b></b><span></span>'; b.firstChild.textContent = p || 'Either is fine';
+      b.lastChild.textContent = !p ? 'We’ll choose for you' : /Gatsby/.test(p) ? 'Our dining room, air-conditioned' : 'By the beach'; b.onclick = function(){ S.place = p; press($('place'), function(x){ return x.dataset.p === S.place; }); update(); }; $('place').appendChild(b); });
+      press($('place'), function(x){ return x.dataset.p === S.place; }); }
+  }
+  var TONE = { christmas:['#14513f','#0b3330'], newyear:['#17264a','#0a2430'], valentine:['#8f3350','#4b1d36'], mother:['#a04f64','#622a43'], father:['#17535c','#0b333a'], thanksgiving:['#8a4a20','#46230f'], jamaica:['#0d4a2c','#0b1f16'] };
+  function special(){                                       // the menu of that evening
+    var m = D.menu, c = $('sp-card'), t = TONE[D.theme] || ['#0f3d44','#0a2c32'], add = function(p, tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; p.appendChild(e); return e; };
+    c.style.setProperty('--c1', t[0]); c.style.setProperty('--c2', t[1]); c.innerHTML = ''; add(c, 'h2', '', m.title);
+    if (D.price){ var p = add(c, 'div', 'price'); add(p, 'b', '', 'US$' + D.price); add(p, 'span', '', 'per person, plus 10% tax and 15% service charge (US$' + (D.price * 1.25).toFixed(2) + ' in all)'); }
+    var g = add(c, 'div', 'secs'); m.sections.forEach(function(s){ var x = add(g, 'div'); add(x, 'h3', '', s.t); if (s.h) add(x, 'p', 'h', s.h); s.items.forEach(function(i){ var d = add(x, 'div', 'dish'); add(d, 'b', '', i[0]); if (i[1]) add(d, 'span', '', i[1]); }); if (s.sides){ var k = add(x, 'div', 'dish'); add(k, 'b', '', 'Sides'); add(k, 'span', '', s.sides); } });
+    add(c, 'p', 'fine2', 'Any allergies? Please tell us in your booking.');
   }
   $('seat').querySelectorAll('button').forEach(function(b){ b.onclick = function(){ S.area = b.dataset.a; drawEvening(); update(); }; });
 
@@ -330,7 +375,7 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
     $('grp').hidden = !group(); $('go').textContent = group() ? 'Send my request' : 'Reserve my table';
     $('fine-x').textContent = group() ? 'We’ll reply by email to confirm your table.' : 'You can change the time or cancel up to two hours before.';
     $('sum-date').textContent = S.date ? fmt(S.date, { weekday:'long', month:'long', day:'numeric' }) + (S.slot ? ', ' + label() : '') : 'Choose your evening above';
-    $('sum-people').textContent = [S.guests + (S.guests === 1 ? ' guest' : ' guests'), D ? D.venue : 'Gatsby’s Restaurant', S.table ? 'table ' + S.table : D && D.areas && S.area ? (S.area === 'inside' ? 'inside' : 'outside') : ''].filter(Boolean).join(' · ');
+    $('sum-people').textContent = [S.guests + (S.guests === 1 ? ' guest' : ' guests'), D ? (D.places && S.place ? S.place : D.venue) : 'Gatsby’s Restaurant', S.table ? 'table ' + S.table : D && D.areas && S.area ? (S.area === 'inside' ? 'inside' : 'outside') : ''].filter(Boolean).join(' · ');
     if (S.date) $('date-card').classList.remove('bad'); if (S.slot) $('time-card').classList.remove('bad');
     if (!document.querySelector('.bad')) $('err').textContent = '';
   }
@@ -354,7 +399,7 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
       $('err').textContent = 'Almost there. Please check the parts marked in red.';
       if (badMany) goTo($('grp'), $('many')); else if (!S.date) goTo($('date-card')); else if (!S.slot) goTo($('time-card')); else goTo($(bad[0]).closest('.f'), $(bad[0]));
       return; }
-    var q = new URLSearchParams(location.search), g = group(), name = f.elements.name.value.trim(), email = f.elements.email.value.trim(), body = { date:S.date, slot:S.slot, guests:S.guests, area:S.area || '', table:g ? null : S.table, name:name, email:email,
+    var q = new URLSearchParams(location.search), g = group(), name = f.elements.name.value.trim(), email = f.elements.email.value.trim(), body = { date:S.date, slot:S.slot, guests:S.guests, area:S.area || '', place:S.place || '', table:g ? null : S.table, name:name, email:email,
       phone:f.elements.phone.value.trim(), occasion:f.occasion.value, heard:f.heard.value, notes:f.notes.value.trim(), website:f.website.value, idem:idem };
     ['utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(k){ if (q.get(k)) body[k] = q.get(k); });
     $('go').disabled = true; $('go').textContent = g ? 'Sending…' : 'Reserving…'; $('err').textContent = '';
@@ -367,10 +412,10 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
       var first = name.split(' ')[0], when = fmt(S.date, LONG) + '\n' + label();
       $('d-step').textContent = g ? 'Request sent' : 'Booked'; $('d-title').textContent = g ? 'Thank you, ' + first + '.' : 'Your table is booked, ' + first + '.';
       $('d-code').hidden = g; $('d-code').textContent = 'Booking ' + (j.code || '');
-      $('d-line').textContent = when + '\n' + S.guests + (S.guests === 1 ? ' guest' : ' guests') + '\n' + D.venue + (j.table ? ', table ' + j.table : S.area && D.areas ? ', ' + S.area : '');
+      $('d-line').textContent = when + '\n' + S.guests + (S.guests === 1 ? ' guest' : ' guests') + '\n' + (D.theme ? D.title + '\n' : '') + (j.venue || (D.places && S.place ? S.place : D.venue)) + (j.table ? ', table ' + j.table : S.area && D.areas ? ', ' + S.area : '');
       $('d-mail').textContent = j.emailed === false ? (g ? 'We have your request.' : 'Your table is saved, but we couldn’t send the email. Please take a screenshot of this page.')
         : g ? 'Your table isn’t confirmed yet. We’ll reply to ' + email + ' to confirm it and explain how to pay the deposit.' : 'We’ve emailed your confirmation to ' + email + '. If it isn’t there in a few minutes, please check spam.';
-      var know = (g ? ['Groups of ' + (S.max + 1) + ' or more pay a US$100 non-refundable deposit.'] : ['We hold your table for 15 minutes.', 'Your table is yours for two hours.']).concat(D.areas ? ['The dress code is resort casual: no swimwear, cover-ups or bare feet.'] : [], ['The property is cashless: please pay by card.']);
+      var know = (g ? ['Groups of ' + (S.max + 1) + ' or more pay a US$100 non-refundable deposit.'] : ['We hold your table for 15 minutes.'].concat(D.theme ? [] : ['Your table is yours for two hours.'])).concat(D.price ? [(D.menu ? D.menu.title + ': ' : '') + 'US$' + D.price + ' per person, plus 10% tax and 15% service charge.'] : []).concat(D.areas ? ['The dress code is resort casual: no swimwear, cover-ups or bare feet.'] : [], ['The property is cashless: please pay by card.']);
       $('d-know').innerHTML = ''; know.forEach(function(t){ var li = document.createElement('li'); li.textContent = t; $('d-know').appendChild(li); });
       $('d-manage').parentNode.hidden = g; if (!g) $('d-manage').href = j.manage;
       $('form-area').hidden = true; $('done-area').hidden = false; window.scrollTo(0, 0);

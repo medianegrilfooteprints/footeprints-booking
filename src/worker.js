@@ -320,7 +320,7 @@ function evening(rules, date, T) {
   const first = (r && r.first) || T.first, last = (r && r.last) || T.last, slots = [];
   for (let m = toMin(first); m <= toMin(last); m += T.step) slots.push(toHm(m));
   return { venue: r ? r.venue : GATSBYS, title: r ? r.title : null, note: r ? r.note : null, cap: (r && r.cap) || T.limit, slots,
-    areas: !r || r.venue === GATSBYS };                  // inside / outside is a choice at Gatsby's only
+    areas: !r || r.venue === GATSBYS, event: !!rules[date] };   // event: a rule for this one date                  // inside / outside is a choice at Gatsby's only
 }
 function tableDateWhy(date, T, closed) {
   const today = jmParts().date;
@@ -364,7 +364,8 @@ async function tableCalendar(env, url) {
     const d = addDays(from, i), e = evening(rules, d, T), left = Math.max(0, e.cap - (n[d] || 0));
     let why = tableDateWhy(d, T, c.has(d));
     if (!why && !e.slots.some(t => slotOpen(d, t, T))) why = 'too_late';
-    out.push({ date: d, open: !why && left > 0, left: why ? 0 : left, special: e.title || undefined });
+    // A special dinner that isn't booked online (its date is closed) still shows on the calendar, with its name.
+    out.push({ date: d, open: !why && left > 0, left: why ? 0 : left, special: e.title || undefined, event: why === 'closed' && e.event ? true : undefined });
   }
   return json({ ok: true, today, max: T.max, horizon: T.horizon, cancelMin: T.cancelMin, days: out });
 }
@@ -372,7 +373,7 @@ async function tableSlots(env, url) {
   const date = url.searchParams.get('date') || ''; if (!DAY.test(date)) return bad('date');
   const S = await settings(env), d = await tableDay(env, S, date);
   const plan = S.table.planLive && d.areas ? S.table.plan : [];
-  return json({ ok: true, date, why: d.why, venue: d.venue, title: d.title, note: d.note, areas: d.areas, slots: d.slots,
+  return json({ ok: true, date, why: d.why, event: d.why === 'closed' && d.event, venue: d.venue, title: d.title, note: d.note, areas: d.areas, slots: d.slots,
     plan, busy: plan.length ? d.busy : [], stay: S.table.stay });
 }
 

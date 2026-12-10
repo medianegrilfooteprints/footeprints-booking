@@ -644,7 +644,8 @@ async function deskHome(env, S, me) {
     const e = evening(rules, date, S.table);
     return { date, pretty: prettyDate(date), daypass: mine('daypass') ? of('daypass') : null, table: mine('table') ? { ...of('table'), venue: e.venue, title: e.title } : null };
   };
-  const newOrders = me.see.includes('orders') ? (await env.DB.prepare(`SELECT COUNT(*) AS n FROM orders WHERE status = 'new'`).first()).n : 0;
+  const od = me.see.includes('orders') || me.see.includes('spa') ? (await env.DB.prepare(`SELECT dept, COUNT(*) AS n FROM orders WHERE status = 'new' GROUP BY dept`).all()).results.filter(x => !DEPT_ACCESS[me.role] || DEPT_ACCESS[me.role].includes(x.dept)) : [];
+  const newOrders = od.reduce((a, x) => a + x.n, 0), byDept = {}; for (const x of od) byDept['o_' + x.dept] = x.n;
   const answer = (await withOpen(env, waiting.results)).filter(q => (q.kind !== 'waitlist' || q.open) && mine(q.kind));
   const n = {}; for (const k of KINDS) n[k] = 0; for (const r of counts.results) if (mine(r.kind)) n[r.kind] = r.n; n.waitlist = answer.filter(q => q.kind === 'waitlist').length;
   const month_ = KINDS.filter(k => k !== 'waitlist' && mine(k)).map(kind => {
@@ -653,7 +654,7 @@ async function deskHome(env, S, me) {
     return { kind, received: l.length, answered: a.length, confirmed: l.filter(r => r.status === 'confirmed').length, declined: l.filter(r => r.status === 'declined').length,
       reply_hours: t.length ? Math.round((t.length % 2 ? t[(t.length - 1) / 2] : (t[t.length / 2 - 1] + t[t.length / 2]) / 2) * 10) / 10 : null };
   });
-  return json({ ok: true, today: day(today), tomorrow: day(tomorrow), waiting: answer, counts: { ...n, orders: newOrders }, month: month_, limit: S.limit });
+  return json({ ok: true, today: day(today), tomorrow: day(tomorrow), waiting: answer, counts: { ...n, ...byDept, orders: me.see.includes('orders') ? newOrders : 0 }, month: month_, limit: S.limit });
 }
 // A month of Day Pass or dinner bookings for the calendar on the desk: people, bookings and closed days.
 async function deskMonth(env, S, url) {
@@ -734,7 +735,7 @@ const setSetting = (env, key, value) => env.DB.prepare('INSERT OR REPLACE INTO s
 
 async function deskMore(env, request, url, path, S, method, body, who, me) {
   const T = S.table;
-  if (path === '/api/desk/stays' || path === '/api/desk/orders' || path === '/api/desk/spa') return deskStay(env, path, method, body, url, who);
+  if (path === '/api/desk/stays' || path === '/api/desk/orders' || path === '/api/desk/spa') return deskStay(env, path, method, body, url, who, me);
   if (path === '/api/desk/home') return deskHome(env, S, me);
   if (path === '/api/desk/tables') return deskTables(env, S, url);
   if (path === '/api/desk/month') return deskMonth(env, S, url);
@@ -870,8 +871,25 @@ const sha = async text => hex(await crypto.subtle.digest('SHA-256', new TextEnco
 // Everything they order is charged to the room and signed for on delivery, as a paper check is today.
 const CODE_ABC = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const roomCode = () => [...crypto.getRandomValues(new Uint8Array(6))].map(x => CODE_ABC[x % CODE_ABC.length]).join('');
+// The code and the link are kept sealed (AES-GCM, a key made from the service's secrets), so the desk can show them again.
+async function sealKey(env) { return crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sessionKey(env) + '|stay-seal')), 'AES-GCM', false, ['encrypt', 'decrypt']); }
+async function seal(env, obj) { const iv = crypto.getRandomValues(new Uint8Array(12)), ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await sealKey(env), new TextEncoder().encode(JSON.stringify(obj)));
+  return btoa(String.fromCharCode(...iv, ...new Uint8Array(ct))); }
+async function unseal(env, text) { try { const b = Uint8Array.from(atob(text), c => c.charCodeAt(0)); return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b.slice(0, 12) }, await sealKey(env), b.slice(12)))); } catch (e) { return null; } }
 const stayEnd = s => Date.parse(s.depart + 'T18:00:00Z') + JM;                    // the page stays open until 1 PM on check-out day (Jamaica)
 async function roomMenu(env) { const r = await env.ASSETS.fetch(new Request('https://assets.local/assets/room-menu.json')); return r.json(); }
+// Who answers an order, and when their 15 minutes start: dinner → Gatsby’s; breakfast, lunch and drinks → Blushy’s; spa → Audrey’s Spa; the rest → the front desk.
+const DEPTS = { frontdesk: ['07:00', '23:00'], gatsbys: ['07:30', '22:00'], blushys: ['07:30', '22:00'], spa: ['09:00', '17:00'] };
+const ANSWER_MIN = 15;
+const deptOf = (kind, menu) => kind === 'spa' ? 'spa' : kind === 'request' ? 'frontdesk' : menu === 'dinner' ? 'gatsbys' : 'blushys';
+function answerBy(dept, createdIso) {                                     // 15 minutes, counted from when that team is working
+  const [a, b] = DEPTS[dept] || DEPTS.frontdesk, t = Date.parse(createdIso), p = jmParts(t);
+  let start = t;
+  if (p.hm < a) start = Date.parse(p.date + 'T' + a + ':00Z') - JM;
+  else if (p.hm >= b) start = Date.parse(addDays(p.date, 1) + 'T' + a + ':00Z') - JM;
+  return new Date(start + ANSWER_MIN * 60e3).toISOString();
+}
+const DEPT_ACCESS = { fb: ['gatsbys', 'blushys'], spa: ['spa'] };      // everyone else with Orders sees every team
 const ORDER_KINDS = ['food', 'spa', 'request'], ORDER_STATUS = ['new', 'doing', 'onway', 'done', 'cancelled'];
 async function stayOf(env, request) {
   const m = (request.headers.get('cookie') || '').match(/(?:^|;\s*)fpstay=([^;]+)/); if (!m) return null;
@@ -945,10 +963,20 @@ async function stayApi(env, request, url, p) {
       spa = { date, start, end: toHm(toMinJ(start) + min) };
     } else if (body.kind === 'request') {
       const a = M.ask.find(x => x.k === body.what); if (!a) return bad('format'); if (a.k === 'other' && note.length < 3) return bad('note');
-      kind = 'request'; title = a.n; when = clean(body.when, 60) || when;
+      const v = body.details && typeof body.details === 'object' ? body.details : {};
+      for (const f of a.f) {                                                   // each request asks its own questions
+        let x = clean(v[f.k], 80);
+        if (!x) { if (f.r) return bad('details', 400, { field: f.k }); continue; }
+        if (f.t === 'choice' && !f.o.includes(x)) return bad('format');
+        if (f.t === 'number') { const n = int(x, f.o[0], f.o[1]); if (!n) return bad('details', 400, { field: f.k }); x = String(n); }
+        if (f.t === 'date' && (!DAY.test(x) || x < now.date)) return bad('details', 400, { field: f.k });
+        if (f.t === 'time' && !HM.test(x)) return bad('details', 400, { field: f.k });
+        items.push([f.l.replace(/\?$/, ''), f.t === 'date' ? prettyDate(x) : f.t === 'time' ? to12(x) : x]);
+      }
+      kind = 'request'; title = a.n; when = (items.find(x => /^(When|What time suits you|Until when)/.test(x[0])) || [0, ''])[1] || 'As soon as possible';
     } else return bad('format');
-    const r = await env.DB.prepare(`INSERT INTO orders (stay, kind, title, items, note, total, when_text, due, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`)
-      .bind(s.id, kind, title, JSON.stringify(items), note || null, total, when, due, nowIso()).run();
+    const r = await env.DB.prepare(`INSERT INTO orders (stay, kind, title, items, note, total, when_text, due, status, created_at, dept, answer_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?, ?, ?)`)
+      .bind(s.id, kind, title, JSON.stringify(items), note || null, total, when, due, nowIso(), deptOf(kind, body.menu), answerBy(deptOf(kind, body.menu), nowIso())).run();
     if (spa) {                                                                  // the time is taken in the same breath, and given back if someone was quicker
       const b = await env.DB.prepare(`INSERT INTO spa_busy (date, start, end, note, order_id, created_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6
         WHERE (SELECT COUNT(*) FROM spa_busy WHERE date = ?1 AND start < ?3 AND end > ?2) < ?7`).bind(spa.date, spa.start, spa.end, title, r.meta.last_row_id, nowIso(), X.rooms).run();
@@ -965,8 +993,8 @@ async function stayApi(env, request, url, p) {
   return bad('not_found', 404);
 }
 // The desk side: check-in and check-out, the orders, the spa day.
-async function deskStay(env, path, method, body, url, who) {
-  const S = await settings(env);
+async function deskStay(env, path, method, body, url, who, me) {
+  const S = await settings(env), mineDept = d => !DEPT_ACCESS[me.role] || DEPT_ACCESS[me.role].includes(d);
   if (path === '/api/desk/stays') {
     let made = null;
     if (method === 'POST') {
@@ -979,9 +1007,13 @@ async function deskStay(env, path, method, body, url, who) {
         const r = await env.DB.prepare(`INSERT INTO stays (room, name, email, phone, guests, arrive, depart, code, token, status, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'in', ?, ?)`)
           .bind(room, name, email || null, clean(body.phone, 40) || null, int(body.guests, 1, 12) || null, today, depart, await sha('code.' + made.code), await sha(made.token), nowIso(), who).run();
         made.id = r.meta.last_row_id;
+        await env.DB.prepare('UPDATE stays SET secret = ? WHERE id = ?').bind(await seal(env, { code: made.code, token: made.token }), made.id).run();
       } else if (body.do === 'code' && id) {
         made = { code: roomCode(), token: randomToken() + randomToken(), id };
-        await env.DB.prepare(`UPDATE stays SET code = ?, token = ? WHERE id = ? AND status = 'in'`).bind(await sha('code.' + made.code), await sha(made.token), id).run();      // the old code stops working everywhere
+        await env.DB.prepare(`UPDATE stays SET code = ?, token = ?, secret = ? WHERE id = ? AND status = 'in'`).bind(await sha('code.' + made.code), await sha(made.token), await seal(env, { code: made.code, token: made.token }), id).run();      // the old code stops working everywhere
+      } else if ((body.do === 'show' || body.do === 'resend') && id) {          // the same code again: for a guest who lost it, or to send the email again
+        const st = await env.DB.prepare(`SELECT secret FROM stays WHERE id = ? AND status = 'in'`).bind(id).first(), x = st && st.secret && await unseal(env, st.secret);
+        if (!x) return bad('no_code', 404); made = { ...x, id, shown: true };
       } else if (body.do === 'out' && id) {
         await env.DB.prepare(`UPDATE stays SET status = 'out', closed_at = ? WHERE id = ?`).bind(nowIso(), id).run();
       } else if (body.do === 'edit' && id) {                                     // a typo at check-in, a new room, a longer stay
@@ -990,8 +1022,8 @@ async function deskStay(env, path, method, body, url, who) {
         if (await env.DB.prepare(`SELECT 1 FROM stays WHERE room = ? AND status = 'in' AND id != ?`).bind(room, id).first()) return bad('room_taken', 409);
         await env.DB.prepare(`UPDATE stays SET room = ?, name = ?, email = ?, phone = ?, guests = ?, depart = ? WHERE id = ? AND status = 'in'`).bind(room, name, email, clean(body.phone, 40) || null, int(body.guests, 1, 12) || null, depart, id).run();
       } else return bad('format');
-      await log(env, null, 'stay:' + body.do, who, { id: made ? made.id : id });
-      if (made) {                                                               // the welcome email: their code and their link
+      if (body.do !== 'show') await log(env, null, 'stay:' + body.do, who, { id: made ? made.id : id });
+      if (made && (!made.shown || body.do === 'resend')) {                   // the welcome email: their code and their link
         const s = await env.DB.prepare('SELECT * FROM stays WHERE id = ?').bind(made.id).first();
         made.emailed = !!(s && s.email) && await formspark(env, env.FS_STAY, `Your stay: ${s.name}, Room ${s.room}`, {
           update: 'Welcome to Negril FootePrints Hotel, ' + s.name.split(/\s+/)[0], name: s.name, first_name: s.name.split(/\s+/)[0], email: s.email, room: s.room, code: made.code,
@@ -1005,12 +1037,19 @@ async function deskStay(env, path, method, body, url, who) {
   if (path === '/api/desk/orders') {
     if (method === 'POST') {
       const id = int(body.id, 1, 1e9), st = ORDER_STATUS.includes(body.status) ? body.status : null; if (!id || !st) return bad('format');
-      await env.DB.prepare('UPDATE orders SET status = ?, updated_at = ?, updated_by = ? WHERE id = ?').bind(st, nowIso(), who, id).run();
+      const o = await env.DB.prepare('SELECT dept FROM orders WHERE id = ?').bind(id).first(); if (!o || !mineDept(o.dept)) return bad('no_access', 403);
+      if (body.posted !== undefined) await env.DB.prepare('UPDATE orders SET posted_at = ?, posted_by = ? WHERE id = ?').bind(body.posted ? nowIso() : null, body.posted ? who : null, id).run();
+      else await env.DB.prepare(`UPDATE orders SET status = ?1, updated_at = ?2, updated_by = ?3, answered_at = COALESCE(answered_at, CASE WHEN ?1 != 'new' THEN ?2 END), answered_by = COALESCE(answered_by, CASE WHEN ?1 != 'new' THEN ?3 END) WHERE id = ?4`).bind(st, nowIso(), who, id).run();
       if (st === 'cancelled') await env.DB.prepare('DELETE FROM spa_busy WHERE order_id = ?').bind(id).run();
     }
     const since = new Date(Date.now() - 36 * 36e5).toISOString();
-    const r = await env.DB.prepare(`SELECT o.*, s.room, s.name FROM orders o JOIN stays s ON s.id = o.stay WHERE o.status IN ('new', 'doing', 'onway') OR o.created_at > ? ORDER BY COALESCE(o.due, o.created_at) DESC LIMIT 120`).bind(since).all();
-    return json({ ok: true, fee: S.roomFee, orders: r.results.map(x => ({ ...x, items: JSON.parse(x.items || '[]') })) });
+    const r = await env.DB.prepare(`SELECT o.*, s.room, s.name, s.depart FROM orders o JOIN stays s ON s.id = o.stay WHERE o.status IN ('new', 'doing', 'onway') OR o.created_at > ? ORDER BY o.id LIMIT 300`).bind(since).all();
+    // How fast each team answered: the last 7 days, cancelled-before-answer left out
+    const week = new Date(Date.now() - 7 * 864e5).toISOString(), a = await env.DB.prepare(`SELECT dept, created_at, answer_by, answered_at FROM orders WHERE created_at > ? AND dept IS NOT NULL AND NOT (status = 'cancelled' AND answered_at IS NULL)`).bind(week).all();
+    const speed = {}; for (const x of a.results) { if (!mineDept(x.dept)) continue; const d = speed[x.dept] = speed[x.dept] || { all: 0, answered: 0, onTime: 0, minutes: [] };
+      d.all++; if (x.answered_at) { d.answered++; if (x.answered_at <= x.answer_by) d.onTime++; d.minutes.push(Math.max(0, (Date.parse(x.answered_at) - Date.parse(x.answer_by)) / 60e3 + ANSWER_MIN)); } }
+    for (const k of Object.keys(speed)) { const m = speed[k].minutes.sort((p, q) => p - q); speed[k].median = m.length ? Math.round(m[Math.floor(m.length / 2)]) : null; delete speed[k].minutes; }
+    return json({ ok: true, fee: S.roomFee, now: nowIso(), answerMin: ANSWER_MIN, speed, orders: r.results.filter(x => mineDept(x.dept)).map(x => ({ ...x, items: JSON.parse(x.items || '[]') })) });
   }
   if (path === '/api/desk/spa') {
     const date = DAY.test(url.searchParams.get('date') || body.date || '') ? (url.searchParams.get('date') || body.date) : jmParts().date;
@@ -1029,10 +1068,10 @@ async function deskStay(env, path, method, body, url, who) {
 
 // ---------- who sees what ----------
 // see = sections a person can open; manage = sections whose settings they can change (closed days, limits, special evenings, events).
-const SECTIONS = ['guests', 'orders', 'daypass', 'gatsbys', 'rooms', 'celebrations', 'retreats', 'spa'];
+const SECTIONS = ['guests', 'orders', 'daypass', 'gatsbys', 'blushys', 'rooms', 'celebrations', 'retreats', 'spa'];
 const ROLES = {
   admin: { see: SECTIONS, manage: [...SECTIONS, 'events'] },
-  fb: { see: ['orders', 'gatsbys'], manage: ['gatsbys'] },
+  fb: { see: ['orders', 'gatsbys', 'blushys'], manage: ['gatsbys'] },
   spa: { see: ['spa'], manage: [] },                                // Audrey’s Spa: the spa day and spa requests
   events: { see: ['celebrations', 'retreats'], manage: ['events'] },
   reservations: { see: ['rooms'], manage: [], shared: true },      // shared = one sign-in for a team
@@ -1061,7 +1100,7 @@ async function allowed(env, me, path, method, url, body) {
     case 'request/add': return see(SECTION_OF[body.kind]);
     case 'request': { const q = await env.DB.prepare('SELECT kind FROM requests WHERE id = ?').bind(int(post ? body.id : url.searchParams.get('id'), 1, 1e9) || 0).first(); return !q || see(SECTION_OF[q.kind]); }
     case 'stays': return see('guests');
-    case 'orders': return see('orders');
+    case 'orders': return see('orders') || see('spa');
     case 'spa': return see('spa');
     case 'export-requests': return me.role === 'admin' || me.role === 'owner';
     case 'team': return me.role === 'admin';

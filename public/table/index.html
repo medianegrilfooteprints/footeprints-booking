@@ -143,11 +143,12 @@ details.m>summary img{width:84px;height:84px;border-radius:50%;object-fit:cover;
 details.m>summary::after{content:"See the menu";flex:none;background:var(--seafoam);color:var(--deep);font:600 15px/44px var(--sans);border-radius:999px;padding:0 20px}details.m[open]>summary::after{content:"Close"}
 @media (max-width:560px){details.m>summary{flex-wrap:wrap}details.m>summary img{width:64px;height:64px}details.m>summary::after{width:100%;text-align:center;box-sizing:border-box}.mtabs{flex-wrap:nowrap;overflow-x:auto;margin:0 -14px;padding:0 14px;scrollbar-width:none}.mtabs::-webkit-scrollbar{display:none}.mtabs button{flex:none}}
 /* every step has its own colour, so nothing gets lost */
-body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
+/* drawn waves that stay still behind the page, however long it gets */
+body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(/img/waves-sand.svg) 50%/cover no-repeat}
 #c1{background:var(--sand);border-color:#ddd6c9}
 #time-card{background:#e2f3ee;border-color:#c5e3da}
 #c4{background:var(--sand)}
-#menu-card{background:var(--ocean) url(/img/waves-ocean.webp) 50% 40%/1100px auto;border:0;color:#fff}
+#menu-card{background:var(--ocean) url(/img/waves-ocean.svg) 50%/cover no-repeat;border:0;color:#fff}
 #c1 button,#time-card .time button,#time-card .seat button,#c4 input,#c4 select,#c4 textarea,.grp input{background-color:#fff}
 #time-card .time button:disabled{background:transparent}
 #c1 [aria-pressed=true],#time-card [aria-pressed=true]{background-color:var(--ocean)!important}
@@ -164,8 +165,13 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
 .evb p{margin:0;font-size:16px;line-height:1.5;color:rgba(255,255,255,.94)}
 .evb .pr{display:inline-block;margin-top:14px;background:rgba(255,255,255,.95);color:var(--deep);border-radius:999px;font:600 15px/1.2 var(--sans);padding:9px 16px}
 @media (max-width:640px){.evb{align-content:end;min-height:0}.evb>svg{height:190px;bottom:auto}.evb div{max-width:none;padding:204px 20px 22px}}
-.day svg{display:block;width:16px;height:16px}.day.sel svg{filter:brightness(1.9) saturate(.8)}
-.day.ev{gap:1px}
+.day.ev{position:relative;overflow:hidden;font-weight:600;container-type:inline-size}
+.day.ev>span{position:relative;z-index:1}
+.day.ev svg{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,0deg));pointer-events:none}
+.day.t-christmas{background:#e4f3ec;border-color:#4d9b7f}.day.t-newyear{background:#fbf3de;border-color:#d3aa54;color:#4a3a14}.day.t-valentine{background:#fdebee;border-color:#e08a9d;color:#7a2440}.day.t-mother{background:#fdeef0;border-color:#e09aa8;color:#7a2c44}.day.t-father{background:#e4f1f1;border-color:#5fa3a0}.day.t-thanksgiving{background:#fbeedd;border-color:#d59a5c;color:#5f3010}.day.t-jamaica{background:#fdf6d2;border-color:#009b3a;color:#101010}
+.day.ev.sel{background:var(--ocean);border-color:var(--ocean);color:#fff}
+/* on a phone the day is narrow: smaller drawings, pushed to the edges, so the number stays clear */
+@container (max-width:60px){.day.ev>span{font-size:13.5px;letter-spacing:-.02em}.day.ev svg{transform:translate(-50%,-50%) translateX(var(--o,0)) rotate(var(--r,0deg)) scale(var(--k,.84))}.day.t-valentine svg,.day.t-mother svg,.day.t-thanksgiving svg{--k:1.2}}
 .sm{--a:#e3bf7a}
 #sp-card{border:0;color:#fff;background:linear-gradient(150deg,var(--c1),var(--c2))}
 #sp-card h2{font-size:30px;font-weight:300}
@@ -175,7 +181,7 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
 #sp-card h3{font:400 21px/1.2 var(--serif);color:#f2d79d;margin:0 0 2px;border-top:1px solid rgba(242,215,157,.45);padding-top:12px}
 #sp-card .h{font-size:14px;color:rgba(255,255,255,.82);margin:0 0 4px}
 #sp-card .dish{margin:9px 0 0}#sp-card .dish b{display:block;font-weight:600;line-height:1.35}#sp-card .dish span{display:block;font-size:14.5px;line-height:1.42;color:rgba(255,255,255,.84)}
-#sp-card .fine2{font-size:13.5px;color:rgba(255,255,255,.84);margin:20px 0 0}
+#sp-card .fine2 a{color:#f2d79d}#sp-card .fine2{font-size:13.5px;color:rgba(255,255,255,.84);margin:20px 0 0}
 @media (prefers-reduced-motion:reduce){.evb animate,.evb animateTransform{display:none}}
 </style>
 </head>
@@ -318,9 +324,9 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
       var first = new Date(ym + '-01T12:00:00Z'), box = $('days'), special = '', event = false; $('month').textContent = fmt(ym + '-01', { month:'long', year:'numeric' }); box.innerHTML = '';
       for (var i = 0; i < first.getUTCDay(); i++){ var b = document.createElement('span'); b.className = 'day blank'; box.appendChild(b); }
       j.days.forEach(function(d){ if (d.date.slice(0,7) !== ym) return;
-        var ok = d.event || d.open && (group() || d.left >= S.guests), btn = document.createElement('button'); btn.type = 'button'; btn.className = 'day' + (d.event || d.theme && ok ? ' ev' : '') + (d.date === S.date ? ' sel' : ''); btn.disabled = !ok; btn.textContent = String(+d.date.slice(8));
+        var ok = d.event || d.open && (group() || d.left >= S.guests), btn = document.createElement('button'); btn.type = 'button'; btn.className = 'day' + (d.event || d.theme && ok ? ' ev' : '') + (d.date === S.date ? ' sel' : ''); btn.disabled = !ok; btn.innerHTML = '<span>' + (+d.date.slice(8)) + '</span>';
         btn.setAttribute('aria-label', fmt(d.date, { weekday:'long', month:'long', day:'numeric' }) + (d.event ? ', ' + d.special : ok ? ', available' + (d.special ? ', ' + d.special : '') : ', not available'));
-        if (d.event || d.theme && ok){ event = true; btn.insertAdjacentHTML('beforeend', FPTheme.icon(d.theme)); } else if (ok && d.special){ special = d.special; btn.appendChild(document.createElement('i')); }
+        if (d.event || d.theme && ok){ event = true; btn.classList.add('t-' + d.theme); btn.insertAdjacentHTML('beforeend', FPTheme.cell(d.theme)); } else if (ok && d.special){ special = d.special; btn.appendChild(document.createElement('i')); }
         btn.onclick = function(){ S.date = d.date; S.slot = S.table = S.place = null; D = null; draw(shown); evening(); update(); }; box.appendChild(btn); });
       $('sp-key').hidden = !special; if (special) $('sp-key').lastChild.textContent = special; $('ev-key').hidden = !event; $('prev').disabled = ym <= today.slice(0,7);
       var lim = new Date(today + 'T12:00:00Z'); lim.setUTCDate(lim.getUTCDate() + horizon); $('next').disabled = ym >= lim.toISOString().slice(0,7);
@@ -362,7 +368,7 @@ body{background:#f7f4ee url(/img/waves-sand.webp) 50% 0/max(1200px,100%) auto}
     c.style.setProperty('--c1', t[0]); c.style.setProperty('--c2', t[1]); c.innerHTML = ''; add(c, 'h2', '', m.title);
     if (D.price){ var p = add(c, 'div', 'price'); add(p, 'b', '', 'US$' + D.price); add(p, 'span', '', 'per person, plus 10% tax and 15% service charge (US$' + (D.price * 1.25).toFixed(2) + ' in all)'); }
     var g = add(c, 'div', 'secs'); m.sections.forEach(function(s){ var x = add(g, 'div'); add(x, 'h3', '', s.t); if (s.h) add(x, 'p', 'h', s.h); s.items.forEach(function(i){ var d = add(x, 'div', 'dish'); add(d, 'b', '', i[0]); if (i[1]) add(d, 'span', '', i[1]); }); if (s.sides){ var k = add(x, 'div', 'dish'); add(k, 'b', '', 'Sides'); add(k, 'span', '', s.sides); } });
-    add(c, 'p', 'fine2', 'Any allergies? Please tell us in your booking.');
+    var f = add(c, 'p', 'fine2', 'Prefer fish or a vegan dish? Our dinner menu is served this evening too: '), a = add(f, 'a', '', 'see the dinner menu'); a.href = 'https://menus.negrilfooteprints.com/#dinner'; a.target = '_blank'; a.rel = 'noopener'; f.appendChild(document.createTextNode('. Any allergies? Please tell us in your booking.'));
   }
   $('seat').querySelectorAll('button').forEach(function(b){ b.onclick = function(){ S.area = b.dataset.a; drawEvening(); update(); }; });
 

@@ -16,8 +16,11 @@
   <form id="lf">
     <img src="/img/logo-white.png" alt="Negril FootePrints Hotel">
     <h1>FootePrints <em>Online Desk</em></h1>
-    <input id="pw" type="password" autocomplete="current-password" placeholder="Desk password" aria-label="Desk password">
-    <button class="b s">Sign in</button><p class="err" id="lerr" role="alert"></p>
+    <p id="lsay" hidden></p>
+    <input id="em" name="username" type="email" autocomplete="username" placeholder="Your email" aria-label="Your email">
+    <input id="pw" name="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password">
+    <input id="pw2" type="password" autocomplete="new-password" placeholder="Password again" aria-label="Password again" hidden>
+    <button class="b s" id="lgo">Sign in</button><p class="err" id="lerr" role="alert"></p>
   </form>
 </div>
 
@@ -25,7 +28,7 @@
   <header class="top">
     <div class="ttl">FootePrints <em>Online Desk</em></div>
     <img src="/img/logo-white.png" alt="Negril FootePrints Hotel">
-    <div class="me"><label for="who">Working today</label><input id="who" class="top-name" maxlength="30" placeholder="Your name" autocomplete="given-name"><button class="ghost" id="out" type="button">Sign out</button></div>
+    <div class="me"><span id="myname"></span><label for="who">Working today</label><input id="who" class="top-name" maxlength="30" placeholder="Your name" autocomplete="given-name"><button class="ghost" id="out" type="button">Sign out</button></div>
   </header>
   <nav class="tabs" id="tabs" aria-label="Sections"></nav>
   <main id="page"></main>

@@ -207,3 +207,5 @@ td.r,th.r{text-align:right}
   .year{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 14px}.yd{font-size:11.5px;min-height:26px}.yd{border-radius:5px}
   .pl-i{grid-template-columns:1fr}.pl-i .b{justify-self:start}
 }
+#login input{margin-bottom:8px}#login input[readonly]{opacity:.75}#login #lsay{font-size:15px;color:rgba(255,255,255,.88);margin:-6px 0 14px}
+#myname{font-weight:500}

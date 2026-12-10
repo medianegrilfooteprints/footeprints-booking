@@ -2,7 +2,7 @@
 (function(){
   var $ = function(id){ return document.getElementById(id); };
   var page = $('page'), tab = 'home', day = {}, counts = {}, showAll = {}, openReq = null, draft = null, openList = {}, ovMonth = null, clash = {}, plannerReload = null;
-  var TABS = [['home','Home'],['daypass','Day Pass'],['gatsbys','Gatsby’s'],['rooms','Rooms'],['celebrations','Celebrations'],['retreats','Retreats'],['spa','Spa']];
+  var TABS = [['home','Home'],['daypass','Day Pass'],['gatsbys','Gatsby’s'],['rooms','Rooms'],['celebrations','Celebrations'],['retreats','Retreats'],['spa','Spa'],['team','Team']];
   var KIND = { unfinished:'Unfinished bookings', rooms:'Rooms', celebrations:'Celebrations', retreats:'Retreats', spa:'Spa', group:'Group table', waitlist:'Special evening' };
   var TAB_OF = { unfinished:'rooms', rooms:'rooms', celebrations:'celebrations', retreats:'retreats', spa:'spa', group:'gatsbys', waitlist:'gatsbys' };
   var ST = { 'new':'New', replied:'Replied', held:'Held for guest', confirmed:'Confirmed', declined:'Declined', quiet:'No answer from guest', closed:'Closed' };
@@ -30,32 +30,51 @@
   function uid(){ return crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random(); }
   function el(html){ var t = document.createElement('template'); t.innerHTML = html.trim(); return t.content.firstElementChild; }
   var tt; function toast(text, bad){ var t = $('toast'); t.textContent = text; t.className = bad ? 'bad' : ''; t.hidden = false; clearTimeout(tt); tt = setTimeout(function(){ t.hidden = true; }, bad ? 6000 : 2800); }
-  function who(){ try { return localStorage.getItem('fpdesk-who') || ''; } catch(e){ return ''; } }
+  function who(){ if (ME.name && !ME.shared) return ME.name; try { return localStorage.getItem('fpdesk-who') || ''; } catch(e){ return ''; } }
   function api(path, body){
     if (body) body.who = who();
     return fetch('/api/desk/' + path, { method: body ? 'POST' : 'GET', headers: body ? { 'content-type':'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, credentials:'same-origin' })
       .then(function(r){ return r.json().then(function(j){ if (r.status === 401 && j.error === 'signin') { login(); throw j; } return j; }); })
       .catch(function(e){ if (!e || e.error !== 'signin') toast('No connection. Please try again.', true); throw e; });
   }
-  function login(){ $('app').hidden = true; $('login').hidden = false; $('pw').focus(); }
   var ERR = { name:'Please add a name.', date:'Please choose a date.', slot:'Please choose a time.', party:'Please add the number of guests.', need_adult:'Please add at least one adult.', table_taken:'That table is already taken at that time.',
     closed:'That day is closed. Tick “Add anyway” to add it all the same.', title:'Please add a title.', past:'That date has passed. Tick “Add anyway” to add it all the same.', too_far:'That date isn’t open yet. Tick “Add anyway” to add it all the same.' };
   function why(r){ return /full|not_enough/.test(r.error) ? 'Not enough room (' + (r.left || 0) + ' left). Tick “Add anyway” to add it all the same.' : ERR[r.error] || 'Couldn’t save. Please try again.'; }
 
-  $('lf').onsubmit = function(e){ e.preventDefault();
-    fetch('/api/desk/login', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ password:$('pw').value }) }).then(function(r){ return r.json(); }).then(function(j){
-      if (!j.ok){ $('lerr').textContent = j.error === 'wait' ? 'Too many tries. Please wait 15 minutes.' : j.error === 'not_set_up' ? 'The desk password isn’t set up yet.' : 'That password isn’t right.'; return; }
-      $('pw').value = ''; $('lerr').textContent = ''; start();
-    }).catch(function(){ $('lerr').textContent = 'No connection. Please try again.'; });
+  // ---------- signing in ----------
+  var ME = { name:'', role:'', see:[], manage:[] }, mode = 'login', token = '';
+  function can(x){ return ME.manage.indexOf(x) >= 0; }
+  function sees(x){ return ME.see.indexOf(x) >= 0; }
+  function post(path, body){ return fetch('/api/desk/' + path, { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify(body), credentials:'same-origin' }).then(function(r){ return r.json(); }); }
+  // The password never leaves this browser: it becomes a long key here, and only the key is sent.
+  function makeKey(email, pw){ var t = new TextEncoder(); return crypto.subtle.importKey('raw', t.encode(pw), 'PBKDF2', false, ['deriveBits']).then(function(k){ return crypto.subtle.deriveBits({ name:'PBKDF2', hash:'SHA-256', salt:t.encode('fp-desk|' + email.trim().toLowerCase()), iterations:600000 }, k, 256); })
+    .then(function(b){ return Array.prototype.map.call(new Uint8Array(b), function(x){ return ('0' + x.toString(16)).slice(-2); }).join(''); }); }
+  function login(){ $('app').hidden = true; $('login').hidden = false; token = (location.hash.match(/^#join\/([\w-]+)$/) || [])[1] || '';
+    if (token) return post('join', { token:token }).then(function(j){ if (j.ok) return form('join', j); form('login'); $('lerr').textContent = 'This link has been used or has expired. Please ask for a new one, or sign in.'; }).catch(offline);
+    return fetch('/api/desk/state').then(function(r){ return r.json(); }).then(function(j){ form(j.setup ? 'setup' : 'login'); }).catch(function(){ form('login'); }); }
+  function offline(){ $('lerr').textContent = 'No connection. Please try again.'; $('lgo').disabled = false; }
+  function form(m, j){ mode = m; var J = m === 'join'; $('lerr').textContent = ''; $('lgo').disabled = false; $('pw').value = $('pw2').value = '';
+    $('login').querySelector('h1').innerHTML = J ? 'Hello, <em>' + esc(j.name) + '</em>' : 'FootePrints <em>Online Desk</em>';
+    $('lsay').hidden = !J; $('lsay').textContent = J ? 'Choose a password for your own sign-in, at least 10 characters. A few unrelated words work well.' : '';
+    $('em').hidden = m === 'setup'; $('em').readOnly = J; if (J) $('em').value = j.email;
+    $('pw').placeholder = m === 'setup' ? 'Desk password' : J ? 'New password' : 'Password'; $('pw').setAttribute('aria-label', $('pw').placeholder); $('pw').autocomplete = J ? 'new-password' : 'current-password';
+    $('pw2').hidden = !J; $('lgo').textContent = J ? 'Save and sign in' : 'Sign in'; (m === 'login' && !$('em').value ? $('em') : $('pw')).focus(); }
+  $('lf').onsubmit = function(e){ e.preventDefault(); var em = $('em').value.trim(), pw = $('pw').value, err = $('lerr'); err.textContent = '';
+    if (mode !== 'setup' && !em){ err.textContent = 'Please enter your email.'; return; } if (!pw){ err.textContent = 'Please enter your password.'; return; }
+    if (mode === 'join'){ if (pw.length < 10){ err.textContent = 'Please use at least 10 characters.'; return; } if (pw !== $('pw2').value){ err.textContent = 'The two passwords don’t match.'; return; } if (pw.toLowerCase().indexOf(em.split('@')[0].toLowerCase()) >= 0 || /^(.)\1+$/.test(pw)){ err.textContent = 'That password is easy to guess. Please choose another one.'; return; } }
+    $('lgo').disabled = true;
+    (mode === 'setup' ? post('login', { password:pw }) : makeKey(em, pw).then(function(k){ return post(mode === 'join' ? 'join' : 'login', { email:em, key:k, token:token }); })).then(function(j){ $('lgo').disabled = false;
+      if (!j.ok){ err.textContent = j.error === 'wait' ? 'Too many tries. Please wait 15 minutes.' : j.error === 'not_set_up' ? 'The desk isn’t set up yet.' : j.error === 'link' ? 'This link has been used or has expired. Please ask for a new one.' : mode === 'setup' ? 'That password isn’t right.' : 'The email or the password isn’t right.'; return; }
+      $('pw').value = $('pw2').value = ''; if (mode === 'join') history.replaceState(null, '', location.pathname); start(); }).catch(offline);
   };
   $('out').onclick = function(){ api('logout', {}).then(login); };
-  $('who').value = who();
   $('who').onchange = function(){ try { localStorage.setItem('fpdesk-who', $('who').value.trim()); } catch(e){} toast($('who').value.trim() ? 'Hello, ' + $('who').value.trim() + '.' : 'Name cleared.'); };
 
   // ---------- tabs ----------
+  function open(k){ return k === 'home' || (k === 'team' ? ME.role === 'admin' : sees(k)); }
   function drawTabs(){
     $('tabs').innerHTML = '';
-    TABS.forEach(function(t){
+    TABS.filter(function(t){ return open(t[0]); }).forEach(function(t){
       var k = t[0] === 'gatsbys' ? (counts.group || 0) + (counts.waitlist || 0) : t[0] === 'rooms' ? (counts.rooms || 0) + (counts.unfinished || 0) : counts[t[0]], b = el('<button type="button" class="tab">' + t[1] + (k ? '<span class="n" title="New requests">' + k + '</span>' : '') + '</button>');
       if (t[0] === tab) b.setAttribute('aria-current', 'page');
       b.onclick = function(){ if (location.hash === '#' + t[0]) route(); else location.hash = t[0]; }; $('tabs').appendChild(b);
@@ -63,10 +82,10 @@
     });
   }
   function route(){
-    var h = location.hash.slice(1).split('/'); tab = TABS.some(function(t){ return t[0] === h[0]; }) ? h[0] : 'home';
+    var h = location.hash.slice(1).split('/'); tab = TABS.some(function(t){ return t[0] === h[0] && open(t[0]); }) ? h[0] : 'home';
     if (/^\d{4}-\d\d-\d\d$/.test(h[1] || '')) day[tab] = h[1]; else if (h[1]) openReq = +h[1];
     drawTabs(); window.scrollTo(0, 0); page.innerHTML = ''; plannerReload = null;
-    if (tab === 'home') home(); else if (tab === 'daypass') daypass(); else if (tab === 'gatsbys') gatsbys(); else requestsPage(tab);
+    if (tab === 'home') home(); else if (tab === 'daypass') daypass(); else if (tab === 'gatsbys') gatsbys(); else if (tab === 'team') team(); else requestsPage(tab);
   }
   function hero(img, eyebrow, title){ var h = el('<section class="hero"><img src="' + img + '" alt=""><div><p class="eyebrow"></p><h1></h1><p class="say" aria-live="polite"></p></div></section>');
     h.querySelector('.eyebrow').textContent = eyebrow; h.querySelector('h1').innerHTML = title; page.appendChild(h); return h.querySelector('.say'); }
@@ -85,7 +104,7 @@
 
   // ---------- home ----------
   function home(){
-    var h = jmNow().getUTCHours(), w = who(), say = hero('/img/desk-home.webp', fmt(today()), 'Good ' + (h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening') + (w ? ', <em>' + esc(w) + '</em>' : ''));
+    var h = jmNow().getUTCHours(), w = who().split(' ')[0], say = hero('/img/desk-home.webp', fmt(today()), 'Good ' + (h < 12 ? 'morning' : h < 17 ? 'afternoon' : 'evening') + (w ? ', <em>' + esc(w) + '</em>' : ''));
     var body = el('<div style="display:contents"></div>'); page.appendChild(body);
     function load(){ return refreshCounts().then(function(j){ if (tab !== 'home') return; say.textContent = sentence(j); body.innerHTML = ''; fill(body, j); }); }
     load().catch(function(){});
@@ -93,14 +112,15 @@
   function sentence(j){
     var t = j.today, m = j.tomorrow, w = 0; Object.keys(j.counts).forEach(function(k){ w += j.counts[k]; });
     var late = jmNow().getUTCHours() >= 21;
-    function line(when, d){ var p = [d.daypass.people ? n(d.daypass.people, 'person', 'people') + ' on a Day Pass' : '', d.table.people ? n(d.table.people, 'guest', 'guests') + ' for dinner' : ''].filter(Boolean); return when + ': ' + (p.length ? p.join(' and ') : 'no bookings yet') + '. '; }
+    function line(when, d){ if (!d.daypass && !d.table) return ''; var p = [d.daypass && d.daypass.people ? n(d.daypass.people, 'person', 'people') + ' on a Day Pass' : '', d.table && d.table.people ? n(d.table.people, 'guest', 'guests') + ' for dinner' : ''].filter(Boolean); return when + ': ' + (p.length ? p.join(' and ') : 'no bookings yet') + '. '; }
     return (late ? '' : line('Today', t)) + line('Tomorrow', m) + (w ? n(w, 'request is', 'requests are') + ' waiting for an answer.' : 'Every request is answered.');
   }
   function fill(box, j){
-    var cols = el('<div class="cols"></div>'); box.appendChild(cols);
+    if (ME.setup){ var su = el('<section class="card"><h2>Set up your own sign-in</h2><p>Everyone on the team now gets their own sign-in. Start with yours: it takes a minute.</p><button type="button" class="b s">Set up my sign-in</button></section>'); su.querySelector('button').onclick = function(){ location.hash = 'team'; }; box.appendChild(su); }
+    var cols = el('<div class="cols"></div>'); if (j.today.daypass || j.today.table) box.appendChild(cols);
     [['Today', j.today], ['Tomorrow', j.tomorrow]].forEach(function(x){
       var d = x[1], c = el('<section class="card"><div class="dayh"><h2>' + x[0] + '</h2><span class="muted small">' + esc(fmt(d.date)) + '</span></div></section>');
-      [['daypass', 'Day Pass', d.daypass, 'person', 'people'], ['gatsbys', d.table.title || 'Dinner at Gatsby’s', d.table, 'guest', 'guests']].forEach(function(r){
+      [['daypass', 'Day Pass', d.daypass, 'person', 'people'], ['gatsbys', d.table && d.table.title || 'Dinner at Gatsby’s', d.table, 'guest', 'guests']].filter(function(r){ return r[2]; }).forEach(function(r){
         var p = r[2], names = p.list.map(function(b){ return (b.time ? b.time + ' ' : '') + b.name + ' (' + b.guests + ')'; }).join(', ') + (p.bookings > p.list.length ? ' and ' + (p.bookings - p.list.length) + ' more' : '');
         var b = el('<button type="button" class="go"><span class="big' + (p.people ? '' : ' zero') + '">' + p.people + '</span><span><b></b><span class="who"></span></span><span class="arr" aria-hidden="true">›</span></button>');
         b.querySelector('b').textContent = r[1]; b.querySelector('.who').textContent = p.closed && !p.people ? 'Closed: ' + p.closed : p.people ? names + (p.arrived ? ' · ' + p.arrived + ' arrived' : '') : 'No bookings yet';
@@ -128,13 +148,13 @@
     var mon = jmNow().toLocaleDateString('en-US', { timeZone:'UTC', month:'long' });
     var m = el('<section class="card"><details class="more"><summary>Reply times in ' + mon + '</summary><div><div class="scroll"><table><thead><tr><th></th><th class="r">Received</th><th class="r">Answered</th><th class="r">Confirmed</th><th class="r">Declined</th><th class="r">Usual reply time</th></tr></thead><tbody></tbody></table></div><div class="bar" style="margin-top:14px"><input type="month" aria-label="Month" value="' + today().slice(0,7) + '"><button type="button" class="b">Download the month (CSV)</button></div></div></details></section>');
     m.querySelector('tbody').innerHTML = j.month.map(function(r){ return '<tr><td>' + KIND[r.kind] + '</td><td class="r">' + r.received + '</td><td class="r">' + r.answered + '</td><td class="r">' + r.confirmed + '</td><td class="r">' + r.declined + '</td><td class="r">' + (r.reply_hours == null ? '–' : r.reply_hours < 1 ? 'under an hour' : n(Math.round(r.reply_hours), 'hour', 'hours')) + '</td></tr>'; }).join('');
-    m.querySelector('button').onclick = function(){ location.href = '/api/desk/export-requests?month=' + m.querySelector('input').value; }; box.appendChild(m);
+    m.querySelector('button').onclick = function(){ location.href = '/api/desk/export-requests?month=' + m.querySelector('input').value; }; if (ME.role === 'admin') box.appendChild(m);
   }
 
   // Everything that came in during a month, one bar per section. Each bar opens its section.
-  var OV = [['rooms','Room requests','rooms',0],['unfinished','Unfinished room bookings','rooms',0],['daypass','Day Pass','daypass',1],['table','Gatsby’s Restaurant','gatsbys',1],['celebrations','Weddings and celebrations','celebrations',0],['retreats','Retreats and groups','retreats',0],['spa','Audrey’s Spa','spa',0]];
+  var OVS = [['rooms','Room requests','rooms',0],['unfinished','Unfinished room bookings','rooms',0],['daypass','Day Pass','daypass',1],['table','Gatsby’s Restaurant','gatsbys',1],['celebrations','Weddings and celebrations','celebrations',0],['retreats','Retreats and groups','retreats',0],['spa','Audrey’s Spa','spa',0]];
   var PART = [['done','Booked or confirmed'],['talk','Answered, in progress'],['wait','Waiting for an answer'],['gone','Closed or cancelled']], FIRST = '2026-11';
-  function overview(box){
+  function overview(box){ var OV = OVS.filter(function(r){ return sees(r[2]); });
     var c = el('<section class="card"><div class="cal-h"><button type="button" aria-label="Previous month">‹</button><h2></h2><button type="button" aria-label="Next month">›</button></div><p class="cal-s" aria-live="polite"></p><div class="ov"></div><div class="key">' + PART.map(function(p){ return '<span><i class="s-' + p[0] + '"></i>' + p[1] + '</span>'; }).join('') + '</div><p class="muted small" style="margin:12px 0 0">Counted by the day they came in. Room bookings completed on the booking website aren’t in this screen.</p></section>'), x = c.querySelectorAll('.cal-h button'), o = c.querySelector('.ov'); box.appendChild(c);
     function load(m){ ovMonth = m; c.querySelector('h2').textContent = 'All bookings, ' + monthName(m); x[0].disabled = m <= FIRST; x[1].disabled = m >= today().slice(0,7);
       api('overview?month=' + m).then(function(j){ if (ovMonth !== m) return; var sum = { done:0, talk:0, wait:0, gone:0 }, top = 1;
@@ -231,7 +251,7 @@
     var sel = null, MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
     c.innerHTML = '<div class="cal-h"><button type="button" aria-label="Previous year">‹</button><h2></h2><button type="button" aria-label="Next year">›</button></div><p class="cal-s"></p><div class="year"></div><div class="key"><span><i class="event-k"></i>Hotel event</span><span><i class="yes-k"></i>Confirmed celebration or retreat</span><span><i class="ask-k"></i>Requested date</span><span><i class="clash-k"></i>Dates clash</span><span><i class="dinner-k"></i>Special dinner</span><span><i class="off-k"></i>Holiday or closed day</span></div><div class="pick" hidden></div><h2 class="lh" style="margin:24px 0 4px"></h2><div class="pls"></div>'
       + '<details class="more" style="margin-top:18px;border-top:1px solid var(--line);padding-top:16px"><summary>Add a hotel event</summary><form><div class="grid2"><div><label for="v-t">Event</label><input id="v-t" required maxlength="80"></div><div><label for="v-a">First day</label><input id="v-a" type="date" required></div><div><label for="v-b">Last day</label><input id="v-b" type="date"></div></div><div style="margin-top:10px"><label for="v-n">Note (optional)</label><input id="v-n" maxlength="300"></div><label class="ck"><input id="v-x" type="checkbox" checked>No weddings or group events on these days</label><p class="err" role="alert"></p><button class="b p">Add the event</button></form></details>';
-    var x = c.querySelectorAll('.cal-h button'), f = c.querySelector('form');
+    var x = c.querySelectorAll('.cal-h button'), f = c.querySelector('form'); if (!can('events')) f.parentNode.hidden = true;
     if (!yearNow){ var next = p.requests.filter(function(q){ return q.date && q.date >= p.today; }).map(function(q){ return q.date; }).sort()[0]; yearNow = +(next || p.today).slice(0,4); }
     function on(d){ return p.events.concat(p.requests, p.dinners, p.closed).filter(function(i){ return i.date && i.date <= d && i.end >= d; }); }
     function bad(d){ var l = on(d), b = l.filter(function(i){ return i.type === 'event' && i.blocks || i.status === 'confirmed'; }).length, q = l.filter(function(i){ return i.type === 'request'; }).length; return q && b && !(q === 1 && b === 1 && l.some(function(i){ return i.status === 'confirmed'; })); }
@@ -243,7 +263,7 @@
         if ((i.clash || []).length){ var k = el('<span class="tag t-clash" style="margin-top:6px"></span>'); k.textContent = 'Same date: ' + i.clash.join(', '); r.children[1].appendChild(document.createElement('br')); r.children[1].appendChild(k); }
         b = el('<button type="button" class="b">Open</button>'); b.onclick = function(){ if (i.kind !== tab){ location.hash = TAB_OF[i.kind] + '/' + i.id; return; } var q = page.querySelector('.rq[data-id="' + i.id + '"]'); if (!q){ openReq = i.id; reloadList(); return; } if (!q.querySelector('.rq-b')) q.querySelector('.rq-h').click(); q.scrollIntoView({ block:'center' }); }; }
       else { t.textContent = { event:'Hotel event', dinner:'Special dinner', closed:'No Day Pass' }[i.type]; t.className = 'tag' + (i.type === 'event' ? ' t-event' : ''); r.querySelector('b').textContent = i.title; r.querySelector('.muted').textContent = i.type === 'event' ? [i.blocks ? 'No weddings or group events on these days.' : '', i.note].filter(Boolean).join(' ') : '';
-        if (i.type === 'event'){ b = el('<button type="button" class="b d">Remove</button>'); b.onclick = function(){ if (!b.dataset.sure){ b.dataset.sure = 1; b.textContent = 'Tap again'; return; } send({ id:i.id, remove:true }, 'Removed'); }; } }
+        if (i.type === 'event' && i.can){ b = el('<button type="button" class="b d">Remove</button>'); b.onclick = function(){ if (!b.dataset.sure){ b.dataset.sure = 1; b.textContent = 'Tap again'; return; } send({ id:i.id, remove:true }, 'Removed'); }; } }
       if (b) r.appendChild(b); return r;
     }
     function show(){ var k = c.querySelector('.pick'), l; k.hidden = !sel; if (!sel) return; l = on(sel); k.innerHTML = '<h3>' + fmt(sel) + '</h3>'; l.forEach(function(i){ k.appendChild(row(i)); });
@@ -341,6 +361,7 @@
 
     var a = card('<details class="more"><summary>Add a Day Pass (phone or walk-in)</summary><form><div class="grid2"><div><label for="a-date">Date</label><input id="a-date" name="date" type="date" required></div><div><label for="a-ad">Adults (13+)</label><input id="a-ad" name="adults" type="number" min="1" value="2"></div><div><label for="a-ch">Children (4–12)</label><input id="a-ch" name="children" type="number" min="0" value="0"></div><div><label for="a-in">Little ones (0–3)</label><input id="a-in" name="infants" type="number" min="0" value="0"></div></div><div class="grid2"><div><label for="a-name">Name</label><input id="a-name" name="name" required></div><div><label for="a-phone">Phone</label><input id="a-phone" name="phone" type="tel"></div><div><label for="a-email">Email (optional)</label><input id="a-email" name="email" type="email"></div></div><div style="margin-top:10px"><label for="a-notes">Notes</label><input id="a-notes" name="notes"></div><label class="ck"><input type="checkbox" name="notify">Email the guest a confirmation</label><label class="ck"><input type="checkbox" name="override">Add anyway, even if the day is full</label><button class="b p">Add Day Pass</button> <span class="err" role="alert"></span></form></details>');
     adder(a, 'add', ['adults','children','infants'], function(d){ go(d); }, day.daypass);
+    if (!can('daypass')) return;
     closures('daypass', '24 December – 1 January is always closed. Close a day for a holiday or a private event, and guests can’t book it.', function(){ go(day.daypass); });
     var s = card('<details class="more"><summary>Limits and monthly numbers</summary><div><div class="grid2"><div><label for="s-l">People per day</label><input id="s-l" type="number" min="1"></div><div><label for="s-m">People per booking</label><input id="s-m" type="number" min="1"></div></div><p style="margin-top:12px"><button class="b p" type="button">Save limits</button></p><div class="bar"><input type="month" aria-label="Month" value="' + today().slice(0,7) + '"><button class="b x" type="button">Download the month (CSV)</button></div></div></details>');
     api('settings').then(function(j){ $('s-l').value = j.settings.limit; $('s-m').value = j.settings.max; }).catch(function(){});
@@ -383,6 +404,7 @@
     var times = ''; for (var m = 1080; m <= 1410; m += 30){ var hm = Math.floor(m / 60) + ':' + (m % 60 ? '30' : '00'); times += '<option value="' + hm + '">' + to12(hm) + '</option>'; }
     var a = card('<details class="more"><summary>Add a table (phone or walk-in)</summary><form><div class="grid2"><div><label for="t-date">Date</label><input id="t-date" name="date" type="date" required></div><div><label for="t-slot">Time</label><select id="t-slot" name="slot">' + times + '</select></div><div><label for="t-g">Guests</label><input id="t-g" name="guests" type="number" min="1" value="2"></div><div><label for="t-area">Seating</label><select id="t-area" name="area"><option value="">No preference</option><option value="inside">Inside</option><option value="outside">Outside</option></select></div></div><div class="grid2"><div><label for="t-name">Name</label><input id="t-name" name="name" required></div><div><label for="t-phone">Phone</label><input id="t-phone" name="phone" type="tel"></div><div><label for="t-email">Email (optional)</label><input id="t-email" name="email" type="email"></div></div><div style="margin-top:10px"><label for="t-notes">Notes</label><input id="t-notes" name="notes"></div><label class="ck"><input type="checkbox" name="notify">Email the guest a confirmation</label><label class="ck"><input type="checkbox" name="override">Add anyway, even if the evening is full or closed</label><button class="b p">Add table</button> <span class="err" role="alert"></span></form></details>');
     adder(a, 'tables/add', ['guests'], function(d){ go(d); }, day.gatsbys);
+    if (!can('gatsbys')) return;
     evenings(function(){ go(day.gatsbys); });
     closures('table', 'Close an evening for a private event, and guests can’t book it online.', function(){ go(day.gatsbys); wl().catch(function(){}); refreshCounts().catch(function(){}); });
     planEditor();
@@ -415,9 +437,40 @@
     api('settings').then(function(j){ P = j.settings.table.plan; $('p-live').checked = j.settings.table.planLive; draw(); }).catch(function(){});
   }
 
+  // ---------- the team: who has a sign-in and what they see ----------
+  var ROLE = { admin:['Manager','Everything, with all settings'], fb:['Food and beverage','Gatsby’s, with its settings'], events:['Events','Celebrations, Retreats and the events calendar'], reservations:['Reservations','Rooms: requests and unfinished bookings'], frontdesk:['Front desk','Every section, without settings'] };
+  var ABOUT = { admin:'where you’ll see every booking and request', fb:'where you’ll find the table bookings and group requests for Gatsby’s', events:'where you’ll find the wedding, celebration and retreat requests and the events calendar', reservations:'where you’ll find the room requests and unfinished bookings', frontdesk:'where the front desk will find every booking and request' };
+  function roleSelect(id, v){ return '<select id="' + id + '">' + Object.keys(ROLE).map(function(k){ return '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + ROLE[k][0] + '</option>'; }).join('') + '</select>'; }
+  function team(){
+    page.appendChild(el('<section class="card"><h2>Team</h2><p class="muted" style="margin:0">' + (ME.setup ? 'Start with your own sign-in: press “This is me” next to your name and choose a password. From that moment the shared password stops working, and you can send everyone else their link.' : 'Each person has their own sign-in and sees only their sections. Send them their link, and they choose their own password. If someone leaves, turn off their access.') + '</p></section>'));
+    var c = card('<h2>People</h2><div class="list"></div>'), l = c.querySelector('.list');
+    var a = card('<details class="more"><summary>Add a person</summary><form><div class="grid2"><div><label for="tm-n">Name</label><input id="tm-n" required maxlength="60"></div><div><label for="tm-e">Email</label><input id="tm-e" type="email" required maxlength="120"></div><div><label for="tm-r">Sees</label>' + roleSelect('tm-r', 'frontdesk') + '</div></div><p class="muted small" id="tm-s" style="margin:10px 0"></p><p class="err" role="alert"></p><button class="b p">Add</button></form></details>'), f = a.querySelector('form');
+    function hint(){ $('tm-s').textContent = ROLE[$('tm-r').value][1] + '.'; } $('tm-r').onchange = hint; hint(); if (ME.setup) a.hidden = true;
+    function bad(j){ return { exists:'That email already has a sign-in.', email:'Please check the email address.', self:'You can’t change your own access. Another manager can.' }[j.error] || why(j); }
+    function send(b, done){ return api('team', b).then(function(j){ if (!j.ok){ if (b.do === 'add') f.querySelector('.err').textContent = bad(j); else toast(bad(j), true); return; } f.querySelector('.err').textContent = ''; draw(j.people); if (done) done(j); }).catch(function(){}); }
+    function draw(list){ l.innerHTML = ''; list.forEach(function(p){
+      var self = p.email === ME.email, r = el('<div class="bk' + (p.active ? '' : ' cancelled') + '"><div><span class="nm"></span><span class="tag ' + (!p.active ? 't-cancelled' : p.ready ? 't-arrived' : p.invited ? 't-held' : '') + '">' + (!p.active ? 'Access is off' : p.ready ? 'Ready' : p.invited ? 'Link not used yet' : 'Needs a link') + '</span><div class="meta"></div><div class="meta">' + ROLE[p.role][0] + ': ' + ROLE[p.role][1] + (p.last_seen ? ' · last here ' + stamp(p.last_seen) : '') + '</div></div><div class="acts"></div></div>'), x = r.querySelector('.acts');
+      r.querySelector('.nm').textContent = p.name + (self ? ' (you)' : ''); r.querySelector('.meta').textContent = p.email; r.dataset.id = p.id;
+      function b(t, k, go){ var q = el('<button type="button" class="b ' + k + '">' + t + '</button>'); q.onclick = function(){ go(q); }; x.appendChild(q); }
+      if (ME.setup){ if (p.role === 'admin' && p.active) b('This is me', 's', function(){ send({ do:'link', id:p.id }, function(j){ location.hash = 'join/' + j.link; }); }); }
+      else if (!p.active) b('Turn on', '', function(){ send({ do:'active', id:p.id, active:true }); });
+      else { b(p.ready || p.invited ? 'New link' : 'Get the link', p.ready ? '' : 's', function(){ send({ do:'link', id:p.id }, function(j){ show(p, j.link); }); });
+        if (!self) b('Turn off', 'd', function(q){ if (!q.dataset.sure){ q.dataset.sure = 1; q.textContent = 'Tap again to turn off'; return; } send({ do:'active', id:p.id, active:false }, function(){ toast(p.name + ' can’t sign in any more.'); }); }); }
+      l.appendChild(r); }); }
+    function show(p, k){ var r = l.querySelector('[data-id="' + p.id + '"]'), till = new Date(Date.now() + 7 * 864e5).toLocaleDateString('en-US', { timeZone:'America/Jamaica', month:'long', day:'numeric' }), site = location.origin + '/desk/';
+      var m = (p.role === 'frontdesk' || p.role === 'reservations' ? 'Hi,' : 'Hi ' + p.name.split(' ')[0] + ',') + '\n\nI’ve set up your own access to the FootePrints Online Desk, ' + ABOUT[p.role] + '.\n\nPlease open this link and choose your password:\n' + site + '#join/' + k + '\n\nThe link works once, until ' + till + '. Please don’t forward it. After that, sign in with ' + p.email + ' and your password here:\n' + site + '\n\nThank you!\n' + ME.name;
+      var b = el('<div class="reply" style="grid-column:1/-1"><h3>Message for ' + esc(p.name) + '</h3><textarea class="msg-t" readonly></textarea><div class="bar"><button type="button" class="b s">Copy the message</button><button type="button" class="b">Open in email</button></div><p class="muted small" style="margin:10px 0 0">' + (p.ready ? 'The old password works until the new one is chosen.' : 'You won’t see this link again. If it gets lost, make a new one.') + '</p></div>'), t = b.querySelector('textarea'), q = b.querySelectorAll('button'); r.appendChild(b); t.value = m; t.style.height = t.scrollHeight + 6 + 'px';
+      q[0].onclick = function(){ navigator.clipboard.writeText(m).then(function(){ toast('Copied'); }, function(){ t.focus(); t.select(); document.execCommand('copy'); toast('Copied'); }); };
+      q[1].onclick = function(){ location.href = 'mailto:' + encodeURIComponent(p.email) + '?subject=' + encodeURIComponent('Your access to the FootePrints Online Desk') + '&body=' + encodeURIComponent(m.replace(/\n/g, '\r\n')); }; b.scrollIntoView({ block:'nearest' }); }
+    f.onsubmit = function(e){ e.preventDefault(); send({ do:'add', name:$('tm-n').value, email:$('tm-e').value, role:$('tm-r').value }, function(){ f.reset(); hint(); toast('Added. Now get the link.'); }); };
+    api('team').then(function(j){ if (j.ok) draw(j.people); }).catch(function(){});
+  }
+
   // ---------- start ----------
-  function start(){ return refreshCounts().then(function(){ $('login').hidden = true; $('app').hidden = false; route(); }).catch(function(){}); }
-  window.addEventListener('hashchange', function(){ if (!$('app').hidden) route(); });
+  function start(){ if (/^#join\//.test(location.hash)) return login();
+    return api('me').then(function(j){ ME = j.me; var fd = !!ME.shared; $('who').hidden = !fd; document.querySelector('.me label').hidden = !fd; $('myname').textContent = fd ? '' : ME.name; $('who').value = fd ? who() : ''; day = {}; return refreshCounts(); })
+      .then(function(){ $('login').hidden = true; $('app').hidden = false; route(); }).catch(function(){}); }
+  window.addEventListener('hashchange', function(){ if (/^#join\//.test(location.hash)) login(); else if (!$('app').hidden) route(); });
   // New requests show up by themselves: the numbers on the tabs every minute, the home page too when nobody is typing in it.
   setInterval(function(){ if (document.hidden || $('app').hidden) return;
     if (tab === 'home' && !page.querySelector('.rq-b') && !page.contains(document.activeElement) && !(page.querySelector('[type=search]') || {}).value){ page.innerHTML = ''; home(); } else refreshCounts().catch(function(){}); }, 60000);

@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Reserve your table · Gatsby’s Restaurant, Negril FootePrints Hotel</title>
+<meta name="description" content="Reserve a table for dinner at Gatsby’s Restaurant, Negril FootePrints Hotel. Choose your evening, your time, and inside or outside.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..400&display=swap">
+<link rel="stylesheet" href="/assets/shell.css">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="88f031e5-b5f9-4343-af8d-d07e18924fac"></script>
+<style>
+:root{
+  --ocean:#0f3d44; --deep:#0a2c32; --sand:#efebe3; --shell:#fdfcfa; --seafoam:#7dd3bc; --seafoam-ink:#0c4a3f;
+  --ink:#16343a; --soft:#4a5f63; --line:#ddd6c9; --white:#fff; --err:#a9432c;
+  --serif:"Fraunces",Georgia,serif; --sans:"Figtree",-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--shell);color:var(--ink);font:400 17px/1.55 var(--sans)}
+main a{color:var(--seafoam-ink)}
+.hero{position:relative;color:var(--white);background:var(--deep);min-height:clamp(400px,62vh,620px);display:grid;align-content:end;overflow:hidden}
+.hero picture,.hero picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%;display:block}
+.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,44,50,0) 38%,rgba(10,44,50,.46) 66%,rgba(10,44,50,.88) 100%)}
+@media (max-width:719px){.hero::after{background:linear-gradient(180deg,rgba(10,44,50,0) 30%,rgba(10,44,50,.6) 58%,rgba(10,44,50,.9) 100%)}}
+.hero-in{position:relative;z-index:1;max-width:760px;width:100%;margin:0 auto;padding:22px 20px 32px}
+.eyebrow{font:600 12px/1.3 var(--sans);letter-spacing:.28em;text-transform:uppercase;opacity:.88;margin:0 0 10px}
+h1{font:300 clamp(38px,8vw,56px)/1.04 var(--serif);letter-spacing:-.01em;margin:0}
+h1 em{font-style:italic;font-weight:300;background:linear-gradient(transparent 88%,var(--seafoam) 88%,var(--seafoam) 96%,transparent 96%)}
+.lead{margin:12px 0 0;max-width:34em;color:rgba(255,255,255,.88)}
+main{max-width:760px;margin:0 auto;padding:22px 16px 60px;display:grid;gap:18px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:28px;padding:22px 20px}
+.card h2{font:400 26px/1.15 var(--serif);margin:0 0 4px;letter-spacing:-.01em}
+.step{font:600 11px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--seafoam-ink);margin:0 0 8px;display:flex;align-items:center;gap:10px}
+.step::after{content:"";flex:1;height:1px;background:var(--line)}
+.hint{color:var(--soft);font-size:15px;margin:0 0 14px}
+/* calendar */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+.cal-head b{font:400 21px/1 var(--serif)}
+.navbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--shell);color:var(--ink);font-size:20px;cursor:pointer}
+.navbtn:disabled{opacity:.35;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+@media (max-width:420px){.grid{gap:4px}}
+.dow{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--soft);text-align:center;padding:6px 0}
+.day{height:48px;min-width:0;border-radius:14px;border:1px solid var(--line);background:var(--shell);color:var(--ink);font:500 16px/1 var(--sans);display:grid;place-items:center;align-content:center;gap:3px;cursor:pointer;padding:0}
+.day small{font:500 10px/1 var(--sans);color:var(--seafoam-ink)}
+.day:disabled{background:transparent;border-color:transparent;color:#b9b2a5;cursor:default;text-decoration:line-through;text-decoration-color:rgba(0,0,0,.18)}
+.day.blank{visibility:hidden}
+.day.sel{background:var(--ocean);border-color:var(--ocean);color:var(--white)}
+.day.sel small{color:var(--seafoam)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--soft);font-size:13px;margin-top:12px}
+/* people */
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.who b{display:block;font-weight:600}
+.who span{color:var(--soft);font-size:15px}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--shell);font-size:22px;color:var(--ink);cursor:pointer}
+.stepper button:disabled{opacity:.35;cursor:default}
+.stepper output{min-width:24px;text-align:center;font:500 20px/1 var(--sans)}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+.total b{font:400 28px/1 var(--serif)}
+/* form */
+label{display:block;font-weight:500;margin:14px 0 6px}
+label .opt{color:var(--soft);font-weight:400}
+input,select,textarea{width:100%;font:400 17px/1.4 var(--sans);color:var(--ink);background:var(--shell);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--seafoam);outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media (max-width:560px){.two{grid-template-columns:1fr}}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+/* summary */
+.summary{background:var(--ocean);color:var(--white);border:0}
+.summary .step{color:var(--seafoam)}
+.summary .step::after{background:rgba(255,255,255,.2)}
+.sum-line{font:400 22px/1.3 var(--serif);margin:0 0 4px}
+.sum-sub{color:rgba(255,255,255,.84);margin:0 0 18px;font-size:16px}
+.cta{width:100%;min-height:54px;border-radius:999px;border:0;background:var(--seafoam);color:var(--deep);font:600 18px/1 var(--sans);cursor:pointer}
+.cta:disabled{opacity:.5;cursor:default}
+.fine{font-size:13px;color:rgba(255,255,255,.75);margin:12px 0 0}
+.fine a{color:var(--seafoam)}
+.f.bad label{color:var(--err)}
+.f.bad input{border:2px solid var(--err);background:#fdf1ed;padding:12px 13px}
+.msg{display:none;color:var(--err);font-weight:500;font-size:15px;line-height:1.35;margin:7px 0 0}
+.f.bad .msg,.card.bad .msg{display:flex;gap:7px}
+.f.bad .msg::before,.card.bad .msg::before{content:"!";flex:none;width:19px;height:19px;border-radius:50%;background:var(--err);color:#fff;font:600 13px/19px var(--sans);text-align:center}
+.card.bad{border:2px solid var(--err);padding:21px 19px}
+.card.bad .msg{margin:0 0 12px}
+.err{margin:12px 0 0;background:#fdf1ed;color:#8c3420;font-weight:600;font-size:16px;line-height:1.4;border-radius:14px;padding:12px 16px}
+.err:empty{display:none}
+.card,.f{scroll-margin-top:84px}
+details{border-top:1px solid var(--line);padding-top:12px;margin-top:6px}
+summary{cursor:pointer;font-weight:600}
+ul.inc{margin:10px 0 0;padding-left:20px;color:var(--soft)}
+ul.inc li{margin:2px 0}
+.done h2{font:300 36px/1.1 var(--serif)}
+.done .code{display:inline-block;font:600 15px/1 var(--sans);letter-spacing:.12em;background:var(--sand);border-radius:999px;padding:8px 14px;margin:8px 0 14px}
+.done ul{padding-left:20px;color:var(--soft)}
+.btn-line{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--ocean);color:var(--ocean);text-decoration:none;font-weight:600}
+@media (max-width:420px){.card{padding:20px 14px}.card.bad{padding:19px 13px}}
+p,li{text-wrap:pretty}
+#d-line{white-space:pre-line;line-height:1.7}
+[hidden]{display:none!important}
+/* table page */
+.hero picture img{object-position:50% 60%}
+.pick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.pick button,.time button,.seat button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--shell);color:var(--ink);font:500 17px/1.2 var(--sans);cursor:pointer;padding:6px}
+.pick button[aria-pressed=true],.time button[aria-pressed=true],.seat button[aria-pressed=true]{background:var(--ocean);border-color:var(--ocean);color:#fff}
+.time{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}.time button{font-size:16px;white-space:nowrap;padding:6px 2px}
+@media (max-width:640px){.time{grid-template-columns:repeat(4,minmax(0,1fr))}.time button{font-size:15px}}
+#time-card h2{margin-bottom:14px}
+.time button:disabled{background:transparent;border-color:transparent;color:#a39c8e;text-decoration:line-through;cursor:default}
+.seat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.seat button{text-align:left;padding:14px 16px}.seat b{display:block;font-weight:600}.seat span{font-size:14.5px;color:var(--soft);line-height:1.35;display:block;margin-top:3px}.seat [aria-pressed=true] span{color:rgba(255,255,255,.84)}
+@media (max-width:560px){.seat{grid-template-columns:1fr}}
+.sub{font:400 20px/1.25 var(--serif);margin:24px 0 10px}
+.day i{display:block;width:6px;height:6px;border-radius:50%;background:#3f9c86}.day.sel i{background:var(--seafoam)}
+.legend i{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3f9c86;margin-right:6px}
+.eve{display:grid;grid-template-columns:150px 1fr;border-radius:20px;overflow:hidden;background:var(--ocean);color:#fff;margin:0 0 18px}
+.eve img{width:100%;height:100%;min-height:150px;object-fit:cover;object-position:50% 62%;display:block}
+.eve div{padding:18px 20px;align-self:center}.eve b{display:block;font:400 23px/1.2 var(--serif);margin-bottom:6px}.eve p{margin:0;color:rgba(255,255,255,.86);font-size:16px}
+@media (max-width:560px){.eve{grid-template-columns:104px 1fr}.eve div{padding:16px}}
+.eve.np{grid-template-columns:1fr}
+.grp{background:#e9f7f3;border-radius:16px;padding:14px 16px;margin-top:14px;font-size:16px}
+.grp label{margin-top:0}
+.grp input{max-width:140px}
+.menu h3{font:400 22px/1.2 var(--serif);margin:26px 0 6px}
+.menu .it{padding:11px 0;border-top:1px solid var(--line)}.menu h3+.it{border-top:0}
+.menu .r{display:flex;justify-content:space-between;gap:16px;font-weight:600}.menu .r span:last-child{font-weight:500}
+.menu .d{color:var(--soft);font-size:15px}.menu em{font:600 11.5px/1 var(--sans);font-style:normal;color:var(--seafoam-ink);border:1px solid #b9d9d0;border-radius:999px;padding:3px 7px;margin-left:7px;vertical-align:1px}
+details.m{border:0;padding:0;margin:0}details.m>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;gap:12px}details.m>summary::-webkit-details-marker{display:none}
+details.m>summary h2{margin:0}details.m>summary::after{content:"+";font:300 30px/1 var(--sans);color:var(--seafoam-ink)}details.m[open]>summary::after{content:"−"}
+</style>
+</head>
+<body>
+<!--TOP--><div class="topbar"><div class="tb-in"><button class="mb" type="button" aria-haspopup="dialog" aria-controls="fp-menu" aria-label="Menu"><i class="ham" aria-hidden="true"><b></b><b></b><b></b></i><span class="mb-l">Menu</span></button><a class="brand" href="https://full.footeprints.pages.dev/"><img src="/img/logo-horiz-ocean.png" alt="Negril FootePrints Hotel" width="152" height="34"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div></div>
+<div class="ov" id="fp-menu" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="ov-top"><button class="x" type="button"><svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Close</button><a class="ov-logo" href="https://full.footeprints.pages.dev/"><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="118"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div><nav class="ov-nav" aria-label="Pages"><a href="https://full.footeprints.pages.dev/"><span class="n">Home</span><span class="d">Back to the main page</span></a><a href="https://full.footeprints.pages.dev/stay/"><span class="n">Stay</span><span class="d">Rooms by the sea, breakfast included</span></a><a href="https://full.footeprints.pages.dev/day-pass/"><span class="n">Day Pass</span><span class="d">Beach, infinity pool and loungers, 9 AM – 5 PM</span></a><a href="https://full.footeprints.pages.dev/dining/" aria-current=page><span class="n">Dining</span><span class="d">Blushy’s on the sand, Gatsby’s for dinner</span></a><a href="https://full.footeprints.pages.dev/spa/"><span class="n">Spa</span><span class="d">Audrey’s Spa, open to everyone</span></a><a href="https://full.footeprints.pages.dev/soundscape/"><span class="n">Soundscape</span><span class="d">Music, wellness and food by the sea</span></a><a href="https://full.footeprints.pages.dev/celebrations/"><span class="n">Celebrations</span><span class="d">Weddings, birthdays, private dinners</span></a><a href="https://full.footeprints.pages.dev/retreats/"><span class="n">Retreats</span><span class="d">Wellness, corporate and group stays</span></a><a href="https://full.footeprints.pages.dev/work-with-us/"><span class="n">Work with us</span><span class="d">Creators, press and careers</span></a></nav><div class="ov-c"><a href="https://wa.me/18558223591" target="_blank" rel="noopener">WhatsApp +1 855 822-3591</a><a href="tel:+17187850558">Call +1 718 785-0558</a></div></div><!--/TOP-->
+<header class="hero">
+  <picture><source media="(max-width:719px)" srcset="/img/table-gatsbys-m.webp"><img src="/img/table-gatsbys.webp" alt="The dining room at Gatsby’s Restaurant" width="2048" height="1365" fetchpriority="high"></picture>
+  <div class="hero-in">
+    <p class="eyebrow">Gatsby’s · dinner from 6 PM</p>
+    <h1>Reserve <em>your table</em></h1>
+    <p class="lead">Jamaican and Caribbean cooking, inside with air-conditioning or at a table under the stars. Nothing is charged online.</p>
+  </div>
+</header>
+
+<main id="form-area">
+  <section class="card" aria-labelledby="h-who">
+    <p class="step">Step 1</p>
+    <h2 id="h-who">How many of you?</h2>
+    <p class="hint">Please count children too.</p>
+    <div class="pick" id="pick" role="group" aria-labelledby="h-who"></div>
+    <div class="grp" id="grp" hidden><div class="f"><label for="many">Number of guests</label><input id="many" type="number" inputmode="numeric" min="6" max="100" value="6" aria-describedby="m-many"><p class="msg" id="m-many"></p></div>
+      <p style="margin:12px 0 0">For a bigger table, send us a request and we’ll reply by email to confirm it. Groups of <span id="gmin">6</span> or more pay a US$100 non-refundable deposit.</p></div>
+  </section>
+
+  <section class="card" id="date-card" aria-labelledby="h-date">
+    <p class="step">Step 2</p>
+    <h2 id="h-date">Choose your evening</h2>
+    <p class="msg" id="m-date" style="margin-top:8px">Please choose a date.</p>
+    <div class="cal-head" style="margin-top:12px"><button class="navbtn" id="prev" type="button" aria-label="Previous month">‹</button><b id="month" aria-live="polite"></b><button class="navbtn" id="next" type="button" aria-label="Next month">›</button></div>
+    <div class="grid" id="dow"></div>
+    <div class="grid" id="days"></div>
+    <div class="legend"><span id="sp-key" hidden><i></i>A special evening</span><span>Crossed out: closed or fully booked</span></div>
+  </section>
+
+  <section class="card" id="time-card" aria-labelledby="h-time">
+    <p class="step">Step 3</p>
+    <h2 id="h-time">Choose your time</h2>
+    <p class="hint" id="time-hint">Choose your evening first.</p>
+    <p class="msg" id="m-time">Please choose a time.</p>
+    <div class="eve" id="eve" hidden><img src="/img/table-bonfire.webp" alt="The bonfire on the beach at night" width="800" height="1200" loading="lazy"><div><b id="eve-t"></b><p id="eve-n"></p></div></div>
+    <div class="time" id="time" role="group" aria-labelledby="h-time"></div>
+    <div id="seat-box" hidden>
+      <h3 class="sub" id="h-seat">Where would you like to sit?</h3>
+      <div class="seat" id="seat" role="group" aria-labelledby="h-seat"><button type="button" data-a="inside"><b>Inside</b><span>The air-conditioned dining room</span></button><button type="button" data-a="outside"><b>Outside</b><span>A table under the stars</span></button><button type="button" data-a=""><b>Either is fine</b><span>We’ll choose for you</span></button></div>
+    </div>
+    <div id="plan-box" hidden>
+      <h3 class="sub">Choose your table</h3>
+      <div id="plan"></div><div class="fp-key"><span><i></i>Inside</span><span><i class="o"></i>Outside</span><span><i class="n"></i>Taken or too small</span></div>
+      <p class="hint" style="margin:10px 0 0">No favourite? Leave it, and we’ll choose a good one for you.</p>
+    </div>
+  </section>
+
+  <section class="card" id="menu-card">
+    <details class="m"><summary><h2>The dinner menu</h2></summary><div class="menu"><!--MENU--><h3>Starters</h3><div class="it"><div class="r"><span>Chef’s Soup of the Day</span><span>$9</span></div><div class="d">Inspired by seasonal ingredients</div></div><div class="it"><div class="r"><span>Saltfish Fritters</span><span>$12</span></div><div class="d">Tropical fruit salsa, smoked paprika aioli</div></div><div class="it"><div class="r"><span>Panko Shrimp</span><span>$15</span></div><div class="d">Crispy shrimp, piña colada and Scotch bonnet cream</div></div><div class="it"><div class="r"><span>Crispy Fried Calamari</span><span>$18</span></div><div class="d">Sweet chili-lime dipping sauce</div></div><div class="it"><div class="r"><span>Watermelon &amp; Feta Salad<em>G</em></span><span>$18</span></div><div class="d">Fresh greens, feta, ginger-balsamic drizzle</div></div><div class="it"><div class="r"><span>Organic Mixed Green Salad<em>V</em><em>G</em></span><span>$15</span></div><div class="d">Roasted tomato, almonds, papaya, guava vinaigrette</div></div><div class="it"><div class="r"><span>Pak Choy Salad</span><span>$14</span></div><div class="d">Local pak choy, honey-garlic vinaigrette, crispy noodles</div></div><div class="it"><div class="r"><span>Vegetarian Spring Rolls<em>V</em></span><span>$15</span></div><div class="d">Crisp vegetable rolls, soursop-lime sesame dip</div></div><div class="it"><div class="r"><span>Hummus Dip Platter<em>V</em></span><span>$14</span></div><div class="d">Warm pita or corn chips</div></div><h3>From the garden</h3><div class="it"><div class="r"><span>Curried Vegetables<em>V</em><em>G</em></span><span>$24</span></div><div class="d">Chickpeas, blackened tofu, cucumber raita, with lemongrass rice or a spinach tortilla</div></div><div class="it"><div class="r"><span>Quinoa Bowl<em>V</em><em>G</em></span><span>$24</span></div><div class="d">Sweet and sour tofu, grilled vegetables, mixed greens</div></div><div class="it"><div class="r"><span>Vegetarian Taco Bowl<em>V</em></span><span>$22</span></div><div class="d">Coconut black beans, jasmine rice, roasted vegetables, avocado-lime dip</div></div><div class="it"><div class="r"><span>Rasta Pasta</span><span>$21</span></div><div class="d">Vegetables in tomato or cream sauce</div></div><h3>Easy favourites</h3><div class="it"><div class="r"><span>Jerk Fish or Chicken Wrap</span><span>$18</span></div><div class="d">Grilled pineapple, lettuce, tomato, mango aioli</div></div><div class="it"><div class="r"><span>Fish &amp; Chips</span><span>$18</span></div><div class="d">Crispy fried fillet, spicy tartar sauce</div></div><div class="it"><div class="r"><span>FootePrints Signature Burger</span><span>$16</span></div><div class="d">Seasoned beef, house herbs and spices. Add cheese 1, bacon 3, onion rings 2</div></div><h3>Mains</h3><div class="it"><div class="r"><span>Grilled or Curried Lobster<em>G</em></span><span>$40</span></div><div class="d">In season. Char-grilled Caribbean lobster, citrus-rum or garlic butter</div></div><div class="it"><div class="r"><span>Sirloin Steak</span><span>$38</span></div><div class="d">Red wine and peppercorn demi-glace, or garlic butter</div></div><div class="it"><div class="r"><span>Cajun Grilled Salmon<em>G</em></span><span>$35</span></div><div class="d">Orange butter sauce</div></div><div class="it"><div class="r"><span>Grilled Smoked Pork Chops<em>G</em></span><span>$35</span></div><div class="d">Mango BBQ glaze, apple-corn salsa</div></div><div class="it"><div class="r"><span>Westmoreland Curry Goat<em>G</em></span><span>$32</span></div><div class="d">Local goat simmered in aromatic curry</div></div><div class="it"><div class="r"><span>Traditional Jamaican Oxtail<em>G</em></span><span>$32</span></div><div class="d">Braised with herbs, broad beans and spinners</div></div><div class="it"><div class="r"><span>Pan-Seared Fish Fillet<em>G</em></span><span>$30</span></div><div class="d">Lemon-garlic, citrus herb beurre blanc</div></div><div class="it"><div class="r"><span>Gatsby’s Jerk Chicken<em>G</em></span><span>$28</span></div><div class="d">Jerk-marinated chicken, natural jerk jus</div></div><div class="it"><div class="r"><span>Jamaican Jerk Pork<em>G</em></span><span>$28</span></div><div class="d">Slow-grilled pork, traditional spices, jerk jus</div></div><div class="it"><div class="r"><span>Grilled Skewers</span><span>$28</span></div><div class="d">Beef, shrimp or chicken, bell peppers, ginger soy glaze</div></div><div class="it"><div class="r"><span>Jerked Penne or Spaghetti</span><span>$21</span></div><div class="d">With vegetables, or add chicken 8 or shrimp 10; tomato or cream sauce</div></div><h3>On the side</h3><div class="it"><div class="r"><span>Each side of your choice</span><span>$7</span></div></div><p class="d" style="margin:0">Rice &amp; Peas, Jasmine Rice, Festivals, Bammy, Mashed Potato, French Fries, Sautéed Vegetables</p><p class="hint" style="margin:22px 0 0">V vegan · G gluten-free. Prices in US dollars, plus 10% government tax and 15% service charge. <a href="https://menus.negrilfooteprints.com/" target="_blank" rel="noopener">All our menus</a></p><!--/MENU--></div></details>
+  </section>
+
+  <section class="card" aria-labelledby="h-you">
+    <p class="step">Step 4</p>
+    <h2 id="h-you">Your details</h2>
+    <form id="f" novalidate>
+      <div class="f"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" required maxlength="80" aria-describedby="m-name"><p class="msg" id="m-name"></p></div>
+      <div class="two">
+        <div class="f"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="120" aria-describedby="m-email"><p class="msg" id="m-email"></p></div>
+        <div class="f"><label for="email2">Email again</label><input id="email2" name="email2" type="email" autocomplete="email" required maxlength="120" aria-describedby="m-email2"><p class="msg" id="m-email2"></p></div>
+      </div>
+      <div class="f"><label for="phone">Phone or WhatsApp</label><input id="phone" name="phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+1 …" aria-describedby="m-phone"><p class="msg" id="m-phone"></p></div>
+      <div class="two">
+        <div><label for="occasion">Are you celebrating? <span class="opt">(optional)</span></label><select id="occasion" name="occasion"><option value="">Choose one</option><option>Just dinner</option><option>Birthday</option><option>Anniversary</option><option>Honeymoon</option><option>Proposal</option><option>Other</option></select></div>
+        <div><label for="heard">How did you hear about us? <span class="opt">(optional)</span></label><select id="heard" name="heard"><option value="">Choose one</option><option>Instagram</option><option>TikTok</option><option>Facebook</option><option>Google</option><option>Friend or family</option><option>Staying nearby</option><option>Been before</option><option>Other</option></select></div>
+      </div>
+      <label for="notes">Anything we should know? <span class="opt">(optional)</span></label>
+      <textarea id="notes" name="notes" maxlength="500" placeholder="An allergy, a high chair, a wheelchair…"></textarea>
+      <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+    </form>
+  </section>
+
+  <section class="card summary" aria-live="polite">
+    <p class="step">Your table</p>
+    <p class="sum-line" id="sum-date">Choose your evening above</p>
+    <p class="sum-sub" id="sum-people"></p>
+    <button class="cta" id="go" type="button">Reserve my table</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="fine">We use your details only for this booking. <span id="fine-x">You can change the time or cancel up to two hours before.</span> <a href="https://visit.negrilfooteprints.com/privacy-policy/">Privacy policy</a></p>
+  </section>
+</main>
+
+<main id="done-area" hidden>
+  <section class="card done" aria-live="polite">
+    <p class="step" id="d-step">Booked</p>
+    <h2 id="d-title">Your table is booked.</h2>
+    <span class="code" id="d-code"></span>
+    <p id="d-line"></p>
+    <p class="hint" id="d-mail"></p>
+    <ul id="d-know"></ul>
+    <p><a class="btn-line" id="d-manage" href="#">Change the time or cancel</a></p>
+  </section>
+</main>
+
+<!--FOOT--><footer><div class="foot"><div class="pills"><a class="pill" href="https://www.instagram.com/negrilfooteprintshotel/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg><span>Hotel</span></a><a class="pill" href="https://www.instagram.com/footeprints_dining/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg><span>Dining</span></a><a class="pill" href="https://www.tiktok.com/@negrilfooteprintshotel" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.4 2.3 1.8 3.8 4.1 4.1v3.2c-1.5 0-2.9-.4-4.1-1.2v6.4a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.3a2.4 2.4 0 1 0 1.5 2.2V3h3.2z"/></svg><span>TikTok</span></a><a class="pill" href="https://www.facebook.com/footeprintsnegril" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.6 21v-7.6h2.6l.4-3.1h-3V8.4c0-.9.3-1.5 1.5-1.5h1.6V4.1c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.3H7.9v3.1h2.6V21h3.1z"/></svg><span>Facebook</span></a></div><p>Family-owned on Seven Mile Beach since 1985<br>Owned and operated by <span class="nw">Foote Prints on the Sands Hotel Limited</span><br>Norman Manley Boulevard, Negril, Jamaica<br>AAA Three Diamond · All prices in US dollars (USD)</p><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="140"><div class="credit"><span>© 2026 Negril FootePrints Hotel. All rights reserved. <a class="nw" href="https://full.footeprints.pages.dev/privacy-policy/">Privacy policy</a></span><span>Website design &amp; development by <a href="https://www.instagram.com/kari_gall_ja/" target="_blank" rel="noopener">Karina Galliamova</a></span></div></div></footer>
+<script src="/assets/shell.js"></script><!--/FOOT-->
+<script src="/assets/plan.js"></script>
+<script>
+(function(){
+  var API = '/api/table/', S = { date:null, slot:null, guests:2, area:null, table:null, max:5 }, D = null, shown = null, today = null, horizon = 120, cache = {};
+  var idem = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
+  var $ = function(id){ return document.getElementById(id); };
+  var MSG = {
+    evening_full:'Sorry, that evening has just filled up. Please choose another date.', slot_full:'Sorry, that time has just filled up. Please choose another time.',
+    table_taken:'Sorry, that table has just been taken. Please choose another one.', table_small:'That table is too small for all of you. Please choose another one.',
+    closed:'That evening is closed for online bookings. Please choose another date.', past:'That date has passed. Please choose another.', too_late:'That time is too soon to book online. Please choose a later one, or message us on WhatsApp.',
+    too_far:'That date isn’t open yet. Please choose an earlier one.', slot:'Please choose a time.', party:'Please check the number of guests.', name:'Please enter your full name.', email:'Please check your email address.', phone:'Please add a phone or WhatsApp number.',
+    too_many_today:'You’ve made several bookings today. Please message us on WhatsApp and we’ll help.', check:'Please try again in a moment.', server:'Something went wrong on our side. Please try again, or message us on WhatsApp.'
+  };
+  var fmt = function(d, opt){ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', Object.assign({ timeZone:'UTC' }, opt)); };
+  var LONG = { weekday:'long', month:'long', day:'numeric', year:'numeric' };
+  var group = function(){ return S.guests > S.max; };
+  var min = function(hm){ return +hm.slice(0,2) * 60 + +hm.slice(3); };
+  var press = function(box, f){ box.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', !!f(b)); }); };
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function(d){ var e = document.createElement('div'); e.className = 'dow'; e.textContent = d; $('dow').appendChild(e); });
+
+  // guests
+  function drawPick(){ var box = $('pick'); box.innerHTML = ''; box.style.gridTemplateColumns = 'repeat(' + (S.max + 1) + ',minmax(0,1fr))';
+    for (var i = 1; i <= S.max + 1; i++) (function(i){ var b = document.createElement('button'); b.type = 'button'; b.textContent = i > S.max ? i + '+' : i; b.setAttribute('aria-label', i > S.max ? i + ' or more' : i === 1 ? '1 guest' : i + ' guests');
+      b.onclick = function(){ S.guests = i > S.max ? Math.max(i, +$('many').value || i) : i; S.table = null; if (i > S.max) $('many').value = S.guests; changed(); }; box.appendChild(b); })(i);
+    $('gmin').textContent = S.max + 1; $('many').min = S.max + 1; }
+  $('many').oninput = function(){ S.guests = Math.max(S.max + 1, Math.floor(+$('many').value) || 0); update(); };
+
+  // calendar
+  function load(ym){ if (cache[ym]) return Promise.resolve(cache[ym]);
+    return fetch(API + 'calendar?from=' + ym + '-01&days=31').then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw j; cache[ym] = j; today = j.today; horizon = j.horizon; if (j.max !== S.max || !$('pick').children.length){ S.max = j.max; drawPick(); } return j; }); }
+  function draw(ym){ shown = ym;
+    return load(ym).then(function(j){ if (shown !== ym) return;
+      var first = new Date(ym + '-01T12:00:00Z'), box = $('days'), special = false; $('month').textContent = fmt(ym + '-01', { month:'long', year:'numeric' }); box.innerHTML = '';
+      for (var i = 0; i < first.getUTCDay(); i++){ var b = document.createElement('span'); b.className = 'day blank'; box.appendChild(b); }
+      j.days.forEach(function(d){ if (d.date.slice(0,7) !== ym) return;
+        var ok = d.open && (group() || d.left >= S.guests), btn = document.createElement('button'); btn.type = 'button'; btn.className = 'day' + (d.date === S.date ? ' sel' : ''); btn.disabled = !ok; btn.textContent = String(+d.date.slice(8));
+        btn.setAttribute('aria-label', fmt(d.date, { weekday:'long', month:'long', day:'numeric' }) + (ok ? ', available' + (d.special ? ', ' + d.special : '') : ', not available'));
+        if (ok && d.special){ special = true; btn.appendChild(document.createElement('i')); }
+        btn.onclick = function(){ S.date = d.date; S.slot = S.table = null; D = null; draw(shown); evening(); update(); }; box.appendChild(btn); });
+      $('sp-key').hidden = !special; $('prev').disabled = ym <= today.slice(0,7);
+      var lim = new Date(today + 'T12:00:00Z'); lim.setUTCDate(lim.getUTCDate() + horizon); $('next').disabled = ym >= lim.toISOString().slice(0,7);
+    }).catch(function(){ $('month').textContent = 'Couldn’t load dates. Please refresh.'; }); }
+  function shift(ym, n){ var d = new Date(ym + '-01T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0,7); }
+  $('prev').onclick = function(){ draw(shift(shown, -1)); }; $('next').onclick = function(){ draw(shift(shown, 1)); };
+
+  // the evening: times, inside or outside, the plan
+  function evening(){ var d = S.date; if (!d) { D = null; drawEvening(); return; }
+    return fetch(API + 'day?date=' + d).then(function(r){ return r.json(); }).then(function(j){ if (S.date !== d) return; if (!j.ok) throw j; D = j; drawEvening(); update(); }).catch(function(){ $('time-hint').textContent = 'Couldn’t load the times. Please choose the date again.'; }); }
+  function fits(s){ return s.open && (group() || s.left >= S.guests); }
+  function drawEvening(){
+    var box = $('time'); box.innerHTML = ''; $('eve').hidden = !(D && D.title); $('time-hint').hidden = !!D; $('seat-box').hidden = $('plan-box').hidden = true; $('menu-card').hidden = !!(D && !D.areas);
+    if (!D) return;
+    if (D.title){ $('eve-t').textContent = D.title; $('eve-n').textContent = D.note || D.venue; var fire = /bonfire/i.test(D.title + (D.note || '')); $('eve').classList.toggle('np', !fire); $('eve').querySelector('img').hidden = !fire; }
+    if (S.slot && !D.slots.some(function(s){ return s.t === S.slot && fits(s); })) S.slot = S.table = null;
+    D.slots.forEach(function(s){ var b = document.createElement('button'); b.type = 'button'; b.textContent = s.label; b.disabled = !fits(s); b.setAttribute('aria-pressed', S.slot === s.t); b.onclick = function(){ S.slot = s.t; S.table = null; drawEvening(); update(); }; box.appendChild(b); });
+    if (!D.slots.some(fits)){ $('time-hint').hidden = false; $('time-hint').textContent = 'There is no free time for all of you that evening. Please choose another date.'; }
+    var plan = D.plan.length && !group() && S.slot; $('plan-box').hidden = !plan; $('seat-box').hidden = !D.areas || (D.plan.length && !group());
+    if (plan) FPPlan.draw($('plan'), D.plan, { selected:S.table, pick:function(t){ S.table = S.table === t.id ? null : t.id; drawEvening(); update(); },
+      off:function(t){ return t.seats < S.guests ? 'too small' : D.busy.some(function(x){ return x.table === t.id && Math.abs(min(x.slot) - min(S.slot)) < D.stay; }) ? 'taken' : ''; } });
+    press($('seat'), function(b){ return S.area === b.dataset.a; });
+  }
+  $('seat').querySelectorAll('button').forEach(function(b){ b.onclick = function(){ S.area = b.dataset.a; drawEvening(); update(); }; });
+
+  function changed(){ if (shown) draw(shown); if (D) drawEvening(); update(); }
+  function label(){ var s = D && D.slots.find(function(x){ return x.t === S.slot; }); return s ? s.label : ''; }
+  function update(){
+    press($('pick'), function(b){ return b === $('pick').children[Math.min(S.guests, S.max + 1) - 1]; });
+    $('grp').hidden = !group(); $('go').textContent = group() ? 'Send my request' : 'Reserve my table';
+    $('fine-x').textContent = group() ? 'We’ll reply by email to confirm your table.' : 'You can change the time or cancel up to two hours before.';
+    $('sum-date').textContent = S.date ? fmt(S.date, { weekday:'long', month:'long', day:'numeric' }) + (S.slot ? ', ' + label() : '') : 'Choose your evening above';
+    $('sum-people').textContent = [S.guests + (S.guests === 1 ? ' guest' : ' guests'), D ? D.venue : 'Gatsby’s Restaurant', S.table ? 'table ' + S.table : D && D.areas && S.area ? (S.area === 'inside' ? 'inside' : 'outside') : ''].filter(Boolean).join(' · ');
+    if (S.date) $('date-card').classList.remove('bad'); if (S.slot) $('time-card').classList.remove('bad');
+    if (!document.querySelector('.bad')) $('err').textContent = '';
+  }
+
+  // what is missing or wrong, field by field
+  var OK_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, FIELDS = ['name','email','email2','phone'];
+  function wrong(k){ var f = $('f'), v = f.elements[k].value.trim();
+    if (k === 'name') return v.length < 2 ? MSG.name : '';
+    if (k === 'email') return !v ? 'Please enter your email.' : OK_EMAIL.test(v) ? '' : MSG.email;
+    if (k === 'email2') return !v ? 'Please enter your email again.' : v.toLowerCase() !== f.elements.email.value.trim().toLowerCase() ? 'The two email addresses don’t match.' : '';
+    return v.replace(/\D/g,'').length < 7 ? MSG.phone : ''; }
+  function mark(k, text){ var i = $(k); i.closest('.f').classList.toggle('bad', !!text); $('m-' + k).textContent = text; if (text) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); }
+  FIELDS.forEach(function(k){ $(k).addEventListener('input', function(){ if ($(k).closest('.f').classList.contains('bad')) mark(k, wrong(k));
+    if (k === 'email' && $('email2').closest('.f').classList.contains('bad')) mark('email2', wrong('email2')); if (!document.querySelector('.bad')) $('err').textContent = ''; }); });
+  function goTo(el, focus){ el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block:'start' }); if (focus) focus.focus({ preventScroll:true }); }
+
+  $('go').onclick = function(){
+    var f = $('f'), bad = FIELDS.filter(function(k){ var t = wrong(k); mark(k, t); return t; }), many = +$('many').value, badMany = group() && !(many > S.max && many <= 100 && many === Math.floor(many));
+    $('date-card').classList.toggle('bad', !S.date); $('time-card').classList.toggle('bad', !!S.date && !S.slot); mark('many', badMany ? 'Please enter a number from ' + (S.max + 1) + ' to 100.' : '');
+    if (!S.date || !S.slot || badMany || bad.length){
+      $('err').textContent = 'Almost there. Please check the parts marked in red.';
+      if (badMany) goTo($('grp'), $('many')); else if (!S.date) goTo($('date-card')); else if (!S.slot) goTo($('time-card')); else goTo($(bad[0]).closest('.f'), $(bad[0]));
+      return; }
+    var q = new URLSearchParams(location.search), g = group(), name = f.elements.name.value.trim(), email = f.elements.email.value.trim(), body = { date:S.date, slot:S.slot, guests:S.guests, area:S.area || '', table:g ? null : S.table, name:name, email:email,
+      phone:f.elements.phone.value.trim(), occasion:f.occasion.value, heard:f.heard.value, notes:f.notes.value.trim(), website:f.website.value, idem:idem };
+    ['utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(k){ if (q.get(k)) body[k] = q.get(k); });
+    $('go').disabled = true; $('go').textContent = g ? 'Sending…' : 'Reserving…'; $('err').textContent = '';
+    fetch(API + (g ? 'group' : 'book'), { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify(body) }).then(function(r){ return r.json(); }).then(function(j){
+      $('go').disabled = false;
+      if (!j.ok){ update(); cache = {}; if (/full|closed|table|slot|late/.test(j.error)){ if (/evening_full|closed/.test(j.error)) S.date = S.slot = null; S.table = null; draw(shown); evening(); update(); goTo($(S.date ? 'time-card' : 'date-card')); }
+        if (FIELDS.indexOf(j.error) >= 0){ mark(j.error, MSG[j.error]); goTo($(j.error).closest('.f'), $(j.error)); }
+        $('err').textContent = MSG[j.error] || MSG.server; var m = S.date ? 'time' : 'date'; if (/full|closed|table|late/.test(j.error)){ $(m + '-card').classList.add('bad'); $('m-' + m).textContent = MSG[j.error]; } return; }
+      try { window.umami && umami.track(g ? 'table-group-request' : 'table-booked', { guests:S.guests, source:q.get('utm_source') || 'direct' }); } catch(e){}
+      var first = name.split(' ')[0], when = fmt(S.date, LONG) + '\n' + label();
+      $('d-step').textContent = g ? 'Request sent' : 'Booked'; $('d-title').textContent = g ? 'Thank you, ' + first + '.' : 'Your table is booked, ' + first + '.';
+      $('d-code').hidden = g; $('d-code').textContent = 'Booking ' + (j.code || '');
+      $('d-line').textContent = when + '\n' + S.guests + (S.guests === 1 ? ' guest' : ' guests') + '\n' + D.venue + (j.table ? ', table ' + j.table : S.area && D.areas ? ', ' + S.area : '');
+      $('d-mail').textContent = j.emailed === false ? (g ? 'We have your request.' : 'Your table is saved, but we couldn’t send the email. Please take a screenshot of this page.')
+        : g ? 'Your table isn’t confirmed yet. We’ll reply to ' + email + ' to confirm it and explain how to pay the deposit.' : 'We’ve emailed your confirmation to ' + email + '. If it isn’t there in a few minutes, please check spam.';
+      var know = (g ? ['Groups of ' + (S.max + 1) + ' or more pay a US$100 non-refundable deposit.'] : ['We hold your table for 15 minutes.', 'Your table is yours for two hours.']).concat(D.areas ? ['The dress code is resort casual: no swimwear, cover-ups or bare feet.'] : [], ['The property is cashless: please pay by card.']);
+      $('d-know').innerHTML = ''; know.forEach(function(t){ var li = document.createElement('li'); li.textContent = t; $('d-know').appendChild(li); });
+      $('d-manage').parentNode.hidden = g; if (!g) $('d-manage').href = j.manage;
+      $('form-area').hidden = true; $('done-area').hidden = false; window.scrollTo(0, 0);
+    }).catch(function(){ $('go').disabled = false; update(); $('err').textContent = MSG.server; });
+  };
+
+  fetch(API + 'calendar?days=1').then(function(r){ return r.json(); }).then(function(j){ today = j.today; S.max = j.max; drawPick(); draw(j.today.slice(0,7)); update(); }).catch(function(){ $('month').textContent = 'Couldn’t load dates. Please refresh.'; });
+})();
+</script>
+</body>
+</html>

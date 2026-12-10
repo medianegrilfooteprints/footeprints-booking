@@ -216,6 +216,7 @@ CREATE TABLE IF NOT EXISTS stays (
   depart     TEXT NOT NULL,                    -- the page closes at 1 PM that day
   code       TEXT NOT NULL,                    -- hash of the 6-letter room code
   token      TEXT NOT NULL,                    -- hash of the personal link
+  secret     TEXT,                             -- the code and the link, sealed (AES-GCM), so the desk can show them again
   status     TEXT NOT NULL DEFAULT 'in',       -- in | out
   created_at TEXT, created_by TEXT, closed_at TEXT
 );
@@ -231,7 +232,11 @@ CREATE TABLE IF NOT EXISTS orders (
   when_text  TEXT,
   due        TEXT,                             -- 'YYYY-MM-DD HH:MM' Jamaica: pre-order or spa time; NULL = as soon as possible
   status     TEXT NOT NULL DEFAULT 'new',      -- new | doing | onway | done | cancelled
-  created_at TEXT NOT NULL, updated_at TEXT, updated_by TEXT
+  created_at TEXT NOT NULL, updated_at TEXT, updated_by TEXT,
+  dept       TEXT,                             -- frontdesk | gatsbys | blushys | spa
+  answer_by  TEXT,                             -- 15 minutes from when that team is working
+  answered_at TEXT, answered_by TEXT,          -- the first status after New, and who
+  posted_at  TEXT, posted_by TEXT              -- entered on the room bill in Room Key
 );
 CREATE INDEX IF NOT EXISTS orders_open ON orders (status, created_at);
 CREATE TABLE IF NOT EXISTS spa_busy (

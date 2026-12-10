@@ -5,7 +5,7 @@
   var TABS = [['home','Home'],['daypass','Day Pass'],['gatsbys','Gatsby’s'],['rooms','Rooms'],['celebrations','Celebrations'],['retreats','Retreats'],['spa','Spa']];
   var KIND = { unfinished:'Unfinished bookings', rooms:'Rooms', celebrations:'Celebrations', retreats:'Retreats', spa:'Spa', group:'Group table' };
   var TAB_OF = { unfinished:'rooms', rooms:'rooms', celebrations:'celebrations', retreats:'retreats', spa:'spa', group:'gatsbys' };
-  var ST = { 'new':'New', replied:'Replied', held:'Held for guest', confirmed:'Confirmed', declined:'Declined', quiet:'No answer from guest' };
+  var ST = { 'new':'New', replied:'Replied', held:'Held for guest', confirmed:'Confirmed', declined:'Declined', quiet:'No answer from guest', closed:'Closed' };
   var BST = { confirmed:'Booked', arrived:'Arrived', noshow:'No-show', cancelled:'Cancelled' };
   var HERO = {
     daypass:['/img/daypass-pool.webp','Beach and infinity pool, 9 AM – 5 PM','Day <em>Pass</em>'],

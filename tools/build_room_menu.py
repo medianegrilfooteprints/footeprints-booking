@@ -49,10 +49,21 @@ SPA = [
   ('Body treatments', [('Coconut Cocoon', 90, 150), ('Ocean Revitalizer', 75, 120), ('Aloe Mint Soother', 60, 100), ('Coffee, Sugar or Salt Scrub', 30, 70)]),
   ('Combinations', [('Refresh and Renew', 60, 90), ('Body Scrub and Massage', 75, 140)])]
 ADDONS = [('Scalp massage', 15, 20), ('Foot scrub', 15, 25), ('Foot massage', 20, 30)]
-ASK = [  # what a guest can ask for from the room (facts: policies, rooms in detail)
-  ('towels', 'Fresh towels', ''), ('pillows', 'Extra pillows', ''), ('cleaning', 'Room cleaning', 'Tell us a good time.'), ('hairdryer', 'A hair dryer', ''), ('steamer', 'A clothes steamer', ''),
-  ('crib', 'A crib for a little one', ''), ('latecheckout', 'Late check-out', 'Until 3 PM US$60, until 6 PM US$120, when the room is free.'),
-  ('transfer', 'Airport transfer to Montego Bay', 'Private car, US$125 one way for up to 4 people.'), ('other', 'Something else', 'Write what you need.')]
+# What a guest can ask for, and the questions each one needs (facts: policies, rooms in detail).
+# A field: (key, label, kind, options or None, required). kind: choice | number | date | time | text
+WHEN = ['As soon as possible', 'This evening', 'Tomorrow morning']
+ASK = [
+  ('towels', 'Fresh towels', '', [('how_many', 'How many?', 'number', [1, 6], True), ('when', 'When?', 'choice', WHEN, True)]),
+  ('pillows', 'Extra pillows', '', [('how_many', 'How many?', 'number', [1, 4], True), ('when', 'When?', 'choice', WHEN, True)]),
+  ('cleaning', 'Room cleaning', '', [('day', 'Which day?', 'choice', ['Today', 'Tomorrow'], True), ('time', 'What time suits you?', 'choice', ['In the morning', 'In the afternoon', 'Now, while I’m out'], True)]),
+  ('hairdryer', 'A hair dryer', 'From the front desk.', [('when', 'When?', 'choice', WHEN, True)]),
+  ('steamer', 'A clothes steamer', 'From the front desk.', [('when', 'When?', 'choice', WHEN, True)]),
+  ('crib', 'A crib for a little one', '', [('when', 'When?', 'choice', WHEN, True)]),
+  ('latecheckout', 'Late check-out', 'When the room is free. We’ll confirm it with you.', [('until', 'Until when?', 'choice', ['3 PM · US$60', '6 PM · US$120'], True)]),
+  ('transfer', 'Airport transfer', 'Private car to or from Montego Bay airport (MBJ): US$125 one way for up to 4 people. We’ll confirm it with you.',
+   [('way', 'Which way?', 'choice', ['To the airport', 'From the airport'], True), ('date', 'Date', 'date', None, True), ('flight_time', 'Flight time', 'time', None, True),
+    ('flight', 'Flight number', 'text', None, False), ('people', 'How many people?', 'number', [1, 8], True)]),
+  ('other', 'Something else', 'Tell us what you need.', [])]
 INFO = [  # the home screen's "Good to know" (Studio facts: dining, policies, weekly life, contacts)
   ('Check-out', 'By 12 PM. A late check-out, when the room is free: US$60 until 3 PM, US$120 until 6 PM.'),
   ('Breakfast', 'Continental breakfast is included with your room, 7:30 – 11 AM at Blushy’s Bar & Grill. Hot dishes are à la carte.'),
@@ -65,6 +76,6 @@ INFO = [  # the home screen's "Good to know" (Studio facts: dining, policies, we
   ('Front desk', 'WhatsApp +1 (855) 822-3591.')]
 out = {'menus': menus, 'info': [{'t': a, 'd': b} for a, b in INFO], 'whatsapp': '18558223591', 'spa': [{'t': t, 'items': [{'n': x[0], 'min': x[1], 'p': x[2], 'd': D.get(x[0], ''), **({'notice': x[3]} if len(x) > 3 else {})} for x in l]} for t, l in SPA],
        'addons': [{'n': a, 'min': b, 'p': c} for a, b, c in ADDONS], 'spaNote': 'Please arrive 10 minutes early for a short consultation with your therapist. Wear something comfortable: we provide the linens.',
-       'ask': [{'k': k, 'n': a, 'd': d} for k, a, d in ASK], 'spaHours': ['09:00', '17:00']}
+       'ask': [{'k': k, 'n': a, 'd': d, 'f': [{'k': f[0], 'l': f[1], 't': f[2], 'o': f[3], 'r': f[4]} for f in fs]} for k, a, d, fs in ASK], 'spaHours': ['09:00', '17:00']}
 assert n > 60, n
 json.dump(out, open(OUT, 'w', encoding='utf-8'), ensure_ascii=False, separators=(',', ':')); print(n, 'items')

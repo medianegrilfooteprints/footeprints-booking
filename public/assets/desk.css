@@ -137,3 +137,4 @@ td.r,th.r{text-align:right}
 .reply input{background:#fff}.reply input.miss{border:2px solid var(--err);background:#fdf1ed}
 .contact:empty{display:none}
 .t-first{background:var(--err);color:#fff}
+.t-old{background:#d9eef5;color:#134a5e}

@@ -203,12 +203,14 @@
     i.onchange = function(){ if (i.value) go(i.value); }; c.appendChild(b); return i;
   }
   function dayName(d){ return d === today() ? 'today' : d === add(today(), 1) ? 'tomorrow' : d === add(today(), -1) ? 'yesterday' : 'on ' + fmt(d); }
+  var OLD = { tickettailor:'Ticket Tailor', eatapp:'Eat App' };
   function bookingRow(b, reload, extra){
+    var old = OLD[b.channel];
     var r = el('<div class="bk ' + (b.status === 'cancelled' ? 'cancelled' : '') + '"><div><span class="nm"></span><span class="tag t-' + b.status + '">' + BST[b.status] + '</span>' + (b.is_test ? '<span class="tag t-test">Test</span>' : '')
-      + '<div class="meta m1"></div><div class="meta">' + (b.phone ? '<a href="tel:' + esc(b.phone.replace(/[^\d+]/g,'')) + '">' + esc(b.phone) + '</a>' : '') + (b.email ? (b.phone ? ' · ' : '') + esc(b.email) : '') + (b.heard ? ' · heard via ' + esc(b.heard) : '') + '</div>' + (b.notes ? '<div class="notes">' + esc(b.notes) + '</div>' : '') + '</div><div class="acts"></div></div>');
+      + (old ? '<span class="tag t-old">' + old + '</span>' : '') + '<div class="meta m1"></div><div class="meta">' + (b.phone ? '<a href="tel:' + esc(b.phone.replace(/[^\d+]/g,'')) + '">' + esc(b.phone) + '</a>' : '') + (b.email ? (b.phone ? ' · ' : '') + esc(b.email) : '') + (b.heard ? ' · heard via ' + esc(b.heard) : '') + '</div>' + (b.notes ? '<div class="notes">' + esc(b.notes) + '</div>' : '') + '</div><div class="acts"></div></div>');
     r.querySelector('.nm').textContent = (b.time ? b.time + ' · ' : '') + b.name; r.querySelector('.m1').textContent = extra; var acts = r.querySelector('.acts');
     function btn(label, cls, status){ var x = el('<button type="button" class="b ' + cls + '">' + label + '</button>'); x.onclick = function(){
-      if (status === 'cancelled' && !x.dataset.sure){ x.dataset.sure = 1; x.textContent = b.email ? 'Cancel and email the guest?' : 'Tap again to cancel'; return; }
+      if (status === 'cancelled' && !x.dataset.sure){ x.dataset.sure = 1; x.textContent = old ? 'Cancel here? Cancel in ' + old + ' too' : b.email ? 'Cancel and email the guest?' : 'Tap again to cancel'; return; }
       x.disabled = true; api('status', { id:b.id, status:status, notify:true }).then(function(j){ if (!j.ok) toast(j.error === 'full' ? 'There is no room left that day.' : why(j), true); reload(); }).catch(function(){ x.disabled = false; }); }; acts.appendChild(x); }
     if (b.status === 'confirmed'){ btn('Arrived', 's', 'arrived'); btn('No-show', '', 'noshow'); btn('Cancel', 'd', 'cancelled'); }
     else btn(b.status === 'cancelled' ? 'Restore' : 'Undo', '', 'confirmed');

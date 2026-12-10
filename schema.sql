@@ -193,7 +193,7 @@ CREATE TABLE IF NOT EXISTS people (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   name       TEXT NOT NULL,
   email      TEXT NOT NULL UNIQUE,             -- used to sign in, lowercase
-  role       TEXT NOT NULL,                    -- admin | fb | events | reservations | frontdesk (ROLES in the service)
+  role       TEXT NOT NULL,                    -- admin | fb | events | reservations | frontdesk | owner (ROLES in the service)
   active     INTEGER NOT NULL DEFAULT 1,
   salt       TEXT,
   hash       TEXT,                             -- NULL until the person has chosen a password

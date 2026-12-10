@@ -1,4 +1,4 @@
-// Pictures for special evenings on /table/: drawn in code, so they stay sharp and light. FPTheme.art(name) = the banner, FPTheme.icon(name) = the mark on the calendar.
+// Pictures for special evenings on /table/: drawn in code, so they stay sharp and light. FPTheme.art(name) = the banner, FPTheme.cell(name) = the drawings around the date on the calendar.
 window.FPTheme = (function(){
   var G = '#e3bf7a', S = '#7dd3bc', W = '#fffaf0';
   // the same "random" every time, so the picture doesn't jump when the page redraws
@@ -39,14 +39,27 @@ window.FPTheme = (function(){
     jamaica: ['#0d4a2c', '#0b1f16', function(){ var s = '<path d="M-10 6Q190 44 380 14T770 10" fill="none" stroke="rgba(255,255,255,.5)" stroke-width="1.5"/>', C = ['#fed100', '#000', '#009b3a']; for (var i = 0; i < 19; i++){ var x = i * 41 + 4, y = 12 + 13 * Math.sin(i * .62 + .3); s += '<path d="M' + x + ' ' + y.toFixed(0) + 'h28l-14 30z" fill="' + C[i % 3] + '" stroke="rgba(255,255,255,.28)"/>'; } return s + '<path d="M478 66V236" stroke="' + G + '" stroke-width="6" stroke-linecap="round"/><circle cx="478" cy="62" r="7" fill="' + G + '"/><g transform="skewY(-3)">' + flag(482, 100, 238, 119) + '</g>'; }]
   };
   function art(name){ var a = ART[name]; if (!a) return ''; return '<svg viewBox="0 0 760 240" preserveAspectRatio="xMaxYMid slice" aria-hidden="true" focusable="false">' + '<defs><linearGradient id="fpg-' + name + '" x1="0" y1="0" x2=".5" y2="1"><stop offset="0" stop-color="' + a[0] + '"/><stop offset="1" stop-color="' + a[1] + '"/></linearGradient></defs><rect width="760" height="240" fill="url(#fpg-' + name + ')"/>' + a[2]() + '</svg>'; }
-  var ICON = {
-    christmas: '<path d="M12 2l5 7h-3l4 6h-4l3 5H7l3-5H6l4-6H7z" fill="#1c7a5c"/><path d="M11 20h2v3h-2z" fill="#8b6b48"/><circle cx="12" cy="3" r="1.8" fill="#d6a544"/>',
-    newyear: '<g stroke="#c08a2c" stroke-width="1.9" stroke-linecap="round"><path d="M12 8V2M12 22v-6M8 12H2M22 12h-6M9.200 9.200L5 5M19 19l-4.200-4.200M14.800 9.200L19 5M5 19l4.200-4.200"/></g>',
-    valentine: '<path d="M12 21C6 16 2.500 13 2.500 8.500C2.500 3 9.500 2.500 12 7C14.500 2.500 21.500 3 21.500 8.500C21.500 13 18 16 12 21Z" fill="#d0476a"/>',
-    mother: '<g fill="#d9667f"><circle cx="12" cy="6.500" r="4"/><circle cx="17.300" cy="10.300" r="4"/><circle cx="15.300" cy="16.500" r="4"/><circle cx="8.700" cy="16.500" r="4"/><circle cx="6.700" cy="10.300" r="4"/></g><circle cx="12" cy="12" r="3" fill="#e3bf7a"/>',
-    father: '<path d="M3 16h18c-1.500 4-4 5-6 5H9c-3 0-5-2-6-5z" fill="#0f3d44"/><path d="M12.500 2c4 4 6 8 6.500 12h-6.500zM11 5c-3 3-4.500 6-5 9h5z" fill="#3f9c86"/>',
-    thanksgiving: '<path d="M12 22c-8-5-8-14 0-20c8 6 8 15 0 20z" fill="#c8702c"/><path d="M12 23V7" stroke="#6b3712" stroke-width="1.500"/>',
-    jamaica: '<rect x="1" y="5" width="22" height="14" fill="#009b3a"/><path d="M1 5l11 7L1 19zM23 5L12 12l11 7z"/><path d="M1 5l22 14M23 5L1 19" stroke="#fed100" stroke-width="2.600"/>'
+  // Little drawings around the number on the calendar. Each piece: [drawing, x %, y %, width in % of the day, turn].
+  var H = '<path d="M12 21C6 16 2.500 13 2.500 8.500C2.500 3 9.500 2.500 12 7C14.500 2.500 21.500 3 21.500 8.500C21.500 13 18 16 12 21Z" fill="COL"/>';
+  function heart(c){ return ['0 0 24 24', H.replace('COL', c)]; }
+  function spark(c){ var p = ''; for (var i = 0; i < 10; i++){ var a = i * Math.PI / 5, k = i % 2 ? 7.5 : 11; p += 'M' + (12 + Math.cos(a) * 3.4).toFixed(1) + ' ' + (12 + Math.sin(a) * 3.4).toFixed(1) + 'L' + (12 + Math.cos(a) * k).toFixed(1) + ' ' + (12 + Math.sin(a) * k).toFixed(1); } return ['0 0 24 24', '<path d="' + p + '" stroke="' + c + '" stroke-width="2" stroke-linecap="round"/>']; }
+  var fl = function(c){ return ['0 0 24 24', '<g fill="' + c + '"><circle cx="12" cy="6" r="4.600"/><circle cx="17.800" cy="10.200" r="4.600"/><circle cx="15.600" cy="17" r="4.600"/><circle cx="8.400" cy="17" r="4.600"/><circle cx="6.200" cy="10.200" r="4.600"/></g><circle cx="12" cy="12" r="3.300" fill="#e3bf7a"/>']; };
+  var lf = function(c){ return ['0 0 24 24', '<path d="M12 21.500C4 16 4 8 12 1.500C20 8 20 16 12 21.500Z" fill="' + c + '"/><path d="M12 23.500V7" stroke="#6b3712" stroke-width="1.400"/>']; };
+  var PALM = ['0 0 26 44', '<path d="M13 13C10.500 23 11 33 14 43" fill="none" stroke="#9a7650" stroke-width="3" stroke-linecap="round"/><g fill="none" stroke="#2f9478" stroke-width="2.500" stroke-linecap="round"><path d="M13 13C8 5 3 8 1.500 14M13 13C18 5 23 8 24.500 14M13 13C9 3 5 2.500 3 5M13 13C17 3 21 2.500 23 5M13 13C8 12 5 16 5 21M13 13C18 12 21 16 21 21"/></g><g fill="#e8695a"><circle cx="2" cy="14.500" r="1.900"/><circle cx="23" cy="5" r="1.700"/><circle cx="12" cy="27" r="1.700"/></g><g fill="#e3ab3f"><circle cx="24" cy="14.500" r="1.900"/><circle cx="3" cy="5" r="1.700"/><circle cx="12.800" cy="35" r="1.700"/><circle cx="5" cy="21.500" r="1.700"/><circle cx="21" cy="21.500" r="1.700"/></g><path d="M13 5.500l1.700 3.500 3.800.500-2.800 2.700.700 3.800-3.400-1.800-3.400 1.800.700-3.800-2.800-2.700 3.800-.500z" fill="#e3ab3f"/>'];
+  var LIGHTS = ['0 0 26 44', '<path d="M5 0V13M13 0V25M21 0V17" stroke="#7a9c94" stroke-width="1.300"/><g><circle cx="5" cy="17" r="4.200" fill="#e8695a"/><circle cx="13" cy="30" r="5" fill="#e3ab3f"/><circle cx="21" cy="21" r="4.200" fill="#3aa88a"/></g><g fill="#7a9c94"><path d="M3.500 11.500h3v2h-3zM11.500 23.500h3v2h-3zM19.500 15.500h3v2h-3z"/></g>'];
+  var TREE = ['0 0 26 40', '<path d="M11 33h4v6h-4z" fill="#9a7650"/><path d="M13 3l7 10h-3.500l5 8H18l6 12H2l6-12H4.500l5-8H6z" fill="#2c8a6c"/><g fill="#e3ab3f"><circle cx="10.500" cy="17" r="1.600"/><circle cx="16" cy="28" r="1.600"/><circle cx="6.500" cy="30" r="1.500"/></g><g fill="#e8695a"><circle cx="15.500" cy="20" r="1.600"/><circle cx="10.500" cy="25" r="1.600"/><circle cx="20" cy="31" r="1.400"/></g><path d="M13 0l1.400 2.900 3.100.400-2.300 2.200.600 3.100L13 7.100 10.200 8.600l.600-3.100L8.500 3.300l3.100-.400z" fill="#e3ab3f"/>'];
+  var BOAT = ['0 0 24 24', '<path d="M2 16.500h20c-1.500 4-4 5.500-6.500 5.500H9c-3.500 0-5.800-2-7-5.500z" fill="#c97b4a"/><path d="M13 1.500c4.500 4 6.800 8.500 7.200 13H13zM11 5c-3.500 3-5.200 6-5.800 9.500H11z" fill="#2f8f94"/>'];
+  var SUN = ['0 0 24 24', '<circle cx="12" cy="12" r="5.500" fill="#e3ab3f"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4.200 4.200l2.100 2.100M17.700 17.700l2.100 2.100M4.200 19.800l2.100-2.100M17.700 6.300l2.100-2.100" stroke="#e3ab3f" stroke-width="2" stroke-linecap="round"/>'];
+  var FLAG = ['0 0 26 40', '<path d="M2.500 2V39" stroke="#b98a3a" stroke-width="2.400" stroke-linecap="round"/><path d="M4 4h21v15H4z" fill="#009b3a"/><path d="M4 4l10.500 7.500L4 19zM25 4l-10.500 7.500L25 19z"/><path d="M4 4l21 15M25 4L4 19" stroke="#fed100" stroke-width="2.800"/>'];
+  var CELL = {
+    christmas: [[PALM, 16, 52, 27], [LIGHTS, 84, 40, 25]],
+    newyear: [[TREE, 16, 52, 24], [spark('#d39a2e'), 83, 30, 25], [spark('#e8695a'), 91, 76, 15], [spark('#3aa88a'), 72, 82, 12]],
+    valentine: [[heart('#d0476a'), 13, 30, 21, -14], [heart('#f09bb0'), 28, 78, 13, 12], [heart('#e8798f'), 9, 80, 12, -8], [heart('#f3b3c0'), 33, 14, 10, 18], [heart('#e8798f'), 87, 70, 22, 12], [heart('#d0476a'), 72, 85, 11, -14], [heart('#f09bb0'), 90, 22, 14, 16], [heart('#d0476a'), 69, 13, 11, -10], [heart('#f3b3c0'), 50, 90, 8, 0]],
+    mother: [[fl('#e27a92'), 14, 34, 24], [fl('#f3b0bd'), 25, 82, 15], [fl('#f3b0bd'), 88, 24, 15], [fl('#e27a92'), 84, 70, 24]],
+    father: [[BOAT, 16, 54, 27], [SUN, 85, 42, 26]],
+    thanksgiving: [[lf('#c8702c'), 13, 34, 20, -28], [lf('#e3ab3f'), 26, 80, 14, 40], [lf('#b8482a'), 86, 66, 20, 24], [lf('#8d9a52'), 88, 18, 13, -50], [lf('#e3ab3f'), 70, 87, 11, 80]],
+    jamaica: [[FLAG, 17, 54, 27], [FLAG, 84, 54, 27]]
   };
-  return { art:art, icon:function(n){ return ICON[n] ? '<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true">' + ICON[n] + '</svg>' : ''; }, names:Object.keys(ART) };
+  function cell(n){ return (CELL[n] || []).map(function(c){ return '<svg viewBox="' + c[0][0] + '" aria-hidden="true" style="left:' + c[1] + '%;top:' + c[2] + '%;width:' + c[3] + '%;width:' + c[3] + 'cqw;--r:' + (c[4] || 0) + 'deg;--o:' + (c[1] < 45 ? '-1.5px' : c[1] > 55 ? '1.5px' : '0px') + '">' + c[0][1] + '</svg>'; }).join(''); }
+  return { art:art, cell:cell, names:Object.keys(ART) };
 })();

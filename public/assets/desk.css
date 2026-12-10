@@ -9,7 +9,7 @@ a{color:var(--seafoam-ink)}
 h1,h2,h3{font-weight:400;font-family:var(--serif);letter-spacing:-.01em;margin:0}
 :focus-visible{outline:3px solid var(--seafoam);outline-offset:2px}
 /* header with the hotel's waves */
-.top{background:var(--ocean) url(/img/waves-ocean.webp) 50% 45%/max(900px,72%) auto;color:#fff;padding:18px 20px 16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
+.top{background:var(--ocean) url(/img/waves-ocean.svg) 50% 42%/max(1100px,100%) auto no-repeat;color:#fff;padding:18px 20px 16px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
 .top .ttl{font:300 clamp(19px,2.1vw,26px)/1.15 var(--serif)}
 .top .ttl em{font-style:italic;background:linear-gradient(transparent 90%,var(--seafoam) 90%)}
 .top img{width:132px;height:auto;display:block}
@@ -106,7 +106,7 @@ td.r,th.r{text-align:right}
 .link{background:none;border:0;padding:0;font:600 15px/1.4 var(--sans);color:var(--seafoam-ink);text-decoration:underline;cursor:pointer;text-align:left}
 /* sign in */
 #login{min-height:100vh;display:grid;place-items:center;padding:20px;background:linear-gradient(rgba(10,44,50,.35),rgba(10,44,50,.72)),url(/img/desk-home.webp) 50%/cover}
-#login form{background:var(--ocean) url(/img/waves-ocean.webp) 50% 40%/900px auto;color:#fff;border-radius:30px;padding:34px 28px;width:min(100%,400px);text-align:center}
+#login form{background:var(--ocean) url(/img/waves-ocean.svg) 50% 40%/cover no-repeat;color:#fff;border-radius:30px;padding:34px 28px;width:min(100%,400px);text-align:center}
 #login img{width:150px;height:auto;margin:0 auto 20px;display:block}
 #login h1{font-weight:300;font-size:32px;line-height:1.15;margin-bottom:18px}
 #login h1 em{font-style:italic}

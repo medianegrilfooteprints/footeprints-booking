@@ -211,3 +211,8 @@ td.r,th.r{text-align:right}
 #myname{font-weight:500}
 /* the owner looks, the team works */
 .ro .acts,.ro .reply,.ro .contact,.ro .rq-b textarea+button,.ro .card:has(>.addc){display:none}.ro .seg button:disabled{opacity:1;cursor:default}.ro .seg button[aria-pressed=false]{display:none}
+/* the spa day: 9 AM – 5 PM as a line, bookings on it */
+.track{position:relative;height:46px;background:var(--sand);border-radius:12px;margin:6px 0 4px;overflow:hidden}
+.track .hr{position:absolute;top:4px;font:500 11px var(--sans);color:var(--soft);font-style:normal;padding-left:4px;border-left:1px solid #d6cfc2;height:100%}
+.track .blk{position:absolute;top:18px;bottom:6px;background:#c9c3b8;border-radius:6px}.track .blk.g{background:var(--ocean)}
+.code{font:600 1.1em var(--sans);letter-spacing:.2em;background:#fff;border-radius:8px;padding:2px 8px}

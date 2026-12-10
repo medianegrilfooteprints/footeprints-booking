@@ -620,8 +620,8 @@ async function withOpen(env, rows) {
   const today = jmParts().date, c = await env.DB.prepare(`SELECT date FROM closures WHERE product = 'table' AND date >= ?`).bind(today).all(), closed = new Set(c.results.map(x => x.date));
   return rows.map(q => { if (q.kind !== 'waitlist') return q; const d = readDates(q.when_text); return { ...q, date: d && d.date, open: !!d && d.date >= today && !closed.has(d.date) }; });
 }
-async function deskHome(env, S) {
-  const today = jmParts().date, tomorrow = addDays(today, 1), month = today.slice(0, 7);
+async function deskHome(env, S, me) {
+  const today = jmParts().date, tomorrow = addDays(today, 1), month = today.slice(0, 7), mine = k => me.see.includes(SECTION_OF[k]);
   const monthStart = new Date(Date.parse(month + '-01T00:00:00Z') - JM).toISOString();
   const [rows, closed, rules, waiting, counts, stats] = await Promise.all([
     env.DB.prepare(`SELECT product, date, slot, name, guests, status, is_test FROM bookings WHERE date IN (?, ?) AND status IN ('confirmed', 'arrived') ORDER BY slot, name`).bind(today, tomorrow).all(),
@@ -639,11 +639,11 @@ async function deskHome(env, S) {
         list: list.slice(0, 6).map(b => ({ name: b.name, guests: b.guests, time: b.slot ? to12(b.slot) : null, test: b.is_test })) };
     };
     const e = evening(rules, date, S.table);
-    return { date, pretty: prettyDate(date), daypass: of('daypass'), table: { ...of('table'), venue: e.venue, title: e.title } };
+    return { date, pretty: prettyDate(date), daypass: mine('daypass') ? of('daypass') : null, table: mine('table') ? { ...of('table'), venue: e.venue, title: e.title } : null };
   };
-  const answer = (await withOpen(env, waiting.results)).filter(q => q.kind !== 'waitlist' || q.open);
-  const n = {}; for (const k of KINDS) n[k] = 0; for (const r of counts.results) n[r.kind] = r.n; n.waitlist = answer.filter(q => q.kind === 'waitlist').length;
-  const month_ = KINDS.filter(k => k !== 'waitlist').map(kind => {
+  const answer = (await withOpen(env, waiting.results)).filter(q => (q.kind !== 'waitlist' || q.open) && mine(q.kind));
+  const n = {}; for (const k of KINDS) n[k] = 0; for (const r of counts.results) if (mine(r.kind)) n[r.kind] = r.n; n.waitlist = answer.filter(q => q.kind === 'waitlist').length;
+  const month_ = KINDS.filter(k => k !== 'waitlist' && mine(k)).map(kind => {
     const l = stats.results.filter(r => r.kind === kind), a = l.filter(r => r.first_reply_at), t = a.filter(r => r.channel !== 'import').map(r =>   // copied requests may have been answered long before
       (Date.parse(r.first_reply_at) - Date.parse(r.received_at)) / 36e5).sort((a, b) => a - b);
     return { kind, received: l.length, answered: a.length, confirmed: l.filter(r => r.status === 'confirmed').length, declined: l.filter(r => r.status === 'declined').length,
@@ -669,7 +669,7 @@ async function deskMonth(env, S, url) {
 }
 // Everything that came in during a month, by section: room requests, Day Pass, dinner, celebrations, retreats, spa.
 // done = booked or confirmed, talk = answered or held, wait = not answered yet, gone = cancelled, declined or closed. Tests are left out.
-async function deskOverview(env, url) {
+async function deskOverview(env, url, me) {
   const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : jmParts().date.slice(0, 7);
   const start = new Date(Date.parse(month + '-01T00:00:00Z') - JM).toISOString(), end = new Date(Date.parse(addDays(month + '-28', 4).slice(0, 7) + '-01T00:00:00Z') - JM).toISOString();
   const [b, r] = await Promise.all([
@@ -680,6 +680,7 @@ async function deskOverview(env, url) {
   for (const x of b.results) { const o = row(x.product), dead = x.status === 'cancelled'; o[dead ? 'gone' : 'done'] += x.n; if (!dead) o.people += x.people; }
   const to = { new: 'wait', replied: 'talk', held: 'talk', confirmed: 'done' };
   for (const x of r.results) row(x.kind === 'group' || x.kind === 'waitlist' ? 'table' : x.kind)[x.kind === 'waitlist' && x.status === 'new' ? 'talk' : to[x.status] || 'gone'] += x.n;
+  for (const k of Object.keys(out)) if (!me.see.includes(SECTION_OF[k])) delete out[k];
   return json({ ok: true, month, rows: out });
 }
 // The year for the events team: the hotel's own events, special dinners, days closed to the Day Pass (public holidays),
@@ -690,14 +691,15 @@ function readDates(text) {                               // "Sat, May 22, 2027" 
     const i = MON.indexOf(m[1].toLowerCase()), d = m[3] + '-' + String(i + 1).padStart(2, '0') + '-' + m[2].padStart(2, '0'); return i >= 0 && DAY.test(d) && +m[2] >= 1 && +m[2] <= 31 ? d : null; }).filter(Boolean);
   return found.length ? { date: found[0], end: found[1] && found[1] > found[0] ? found[1] : found[0] } : null;
 }
-async function deskPlanner(env) {
+async function deskPlanner(env, me) {
   const from = jmParts().date.slice(0, 4) + '-01-01';
   const [ev, dinners, closed, req] = await Promise.all([
-    env.DB.prepare('SELECT id, date, end_date, title, note, blocks FROM events WHERE end_date >= ? ORDER BY date').bind(from).all(),
+    env.DB.prepare('SELECT id, date, end_date, title, note, blocks, person FROM events WHERE end_date >= ? ORDER BY date').bind(from).all(),
     env.DB.prepare(`SELECT key, title FROM evenings WHERE key NOT LIKE 'dow%' AND key >= ? ORDER BY key`).bind(from).all(),
     env.DB.prepare(`SELECT date, reason FROM closures WHERE product = 'daypass' AND date >= ? ORDER BY date`).bind(from).all(),
     env.DB.prepare(`SELECT id, kind, name, about, when_text, guests, status, is_test FROM requests WHERE kind IN ('celebrations', 'retreats') AND status IN ('new', 'replied', 'held', 'confirmed') AND purged_at IS NULL ORDER BY received_at`).all()]);
-  const events = ev.results.map(e => ({ type: 'event', id: e.id, date: e.date, end: e.end_date, title: e.title, note: e.note, blocks: !!e.blocks }));
+  req.results = req.results.filter(q => me.see.includes(SECTION_OF[q.kind]));
+  const events = ev.results.map(e => ({ type: 'event', id: e.id, date: e.date, end: e.end_date, title: e.title, note: e.note, blocks: !!e.blocks, can: me.role === 'admin' || (me.manage.includes('events') && !!e.person && e.person === me.id) }));
   const all = req.results.map(q => ({ type: 'request', ...q, ...(readDates(q.when_text) || { date: null, end: null }), flexible: /flexible/i.test(q.when_text || '') }));
   for (const q of all) if (q.date) {                     // what already stands on the same days
     const same = x => x.date && x.date <= q.end && x.end >= q.date;
@@ -726,24 +728,25 @@ function readPlan(list) {                                // [{id, seats, area, s
 }
 const setSetting = (env, key, value) => env.DB.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').bind(key, String(value));
 
-async function deskMore(env, request, url, path, S, method, body, who) {
+async function deskMore(env, request, url, path, S, method, body, who, me) {
   const T = S.table;
-  if (path === '/api/desk/home') return deskHome(env, S);
+  if (path === '/api/desk/home') return deskHome(env, S, me);
   if (path === '/api/desk/tables') return deskTables(env, S, url);
   if (path === '/api/desk/month') return deskMonth(env, S, url);
-  if (path === '/api/desk/overview') return deskOverview(env, url);
+  if (path === '/api/desk/overview') return deskOverview(env, url, me);
   if (path === '/api/desk/planner') {
     if (method === 'POST') {
       const id = int(body.id, 1, 1e9);
-      if (body.remove) { if (!id) return bad('format'); await env.DB.prepare('DELETE FROM events WHERE id = ?').bind(id).run(); }
+      if (body.remove) { if (!id) return bad('format');       // the hotel's own events, like Soundscape, can be removed by managers only
+        const r = await env.DB.prepare('DELETE FROM events WHERE id = ?1 AND (?2 OR person = ?3)').bind(id, me.role === 'admin' ? 1 : 0, me.id || -1).run(); if (r.meta.changes !== 1) return bad('not_yours', 403); }
       else {
         const date = clean(body.date, 10), end = clean(body.end, 10) || date, title = clean(body.title, 80);
         if (!DAY.test(date) || !DAY.test(end) || end < date || end > addDays(date, 60)) return bad('date'); if (!title) return bad('title');
-        await env.DB.prepare('INSERT INTO events (date, end_date, title, note, blocks, added_at, added_by) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(date, end, title, clean(body.note, 300) || null, body.blocks ? 1 : 0, nowIso(), who).run();
+        await env.DB.prepare('INSERT INTO events (date, end_date, title, note, blocks, added_at, added_by, person) VALUES (?, ?, ?, ?, ?, ?, ?, ?)').bind(date, end, title, clean(body.note, 300) || null, body.blocks ? 1 : 0, nowIso(), who, me.id || null).run();
       }
       await log(env, null, 'event', who, { id, title: clean(body.title, 80), removed: !!body.remove });
     }
-    return deskPlanner(env);
+    return deskPlanner(env, me);
   }
   if (path === '/api/desk/tables/add' && method === 'POST') {
     const date = clean(body.date, 10), slot = clean(body.slot, 5), guests = int(body.guests, 1, 100), name = clean(body.name, 80);
@@ -831,7 +834,8 @@ async function deskMore(env, request, url, path, S, method, body, who) {
     const [b, r] = await Promise.all([
       env.DB.prepare(`SELECT id, code, product, date, slot, name, guests, status FROM bookings WHERE purged_at IS NULL AND (code LIKE ?1 OR name LIKE ?1 OR email LIKE ?1 OR phone LIKE ?1) ORDER BY date DESC LIMIT 20`).bind(like).all(),
       env.DB.prepare(`SELECT id, kind, name, about, when_text, status, received_at FROM requests WHERE purged_at IS NULL AND (name LIKE ?1 OR email LIKE ?1 OR phone LIKE ?1 OR about LIKE ?1) ORDER BY received_at DESC LIMIT 20`).bind(like).all()]);
-    return json({ ok: true, bookings: b.results.map(x => ({ ...x, time: x.slot ? to12(x.slot) : null })), requests: r.results });
+    const mine = k => me.see.includes(SECTION_OF[k]);
+    return json({ ok: true, bookings: b.results.filter(x => mine(x.product)).map(x => ({ ...x, time: x.slot ? to12(x.slot) : null })), requests: r.results.filter(x => mine(x.kind)) });
   }
   if (path === '/api/desk/export-requests') {            // numbers only, no names or contacts
     const month = /^\d{4}-\d{2}$/.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : jmParts().date.slice(0, 7);
@@ -853,39 +857,120 @@ async function hmac(key, text) {
   const sig = await crypto.subtle.sign('HMAC', k, new TextEncoder().encode(text));
   return btoa(String.fromCharCode(...new Uint8Array(sig))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
-// Sign-in cookie is signed with a key made from the desk password, so changing the password signs everyone out.
-function sessionKey(env) { return 'fp-desk-v1|' + (env.DESK_PASSWORD || '') + '|' + (env.SESSION_SECRET || ''); }
-async function deskOk(env, request) {
-  if (!env.DESK_PASSWORD) return false;
-  const m = (request.headers.get('cookie') || '').match(/(?:^|;\s*)fpdesk=([^;]+)/);
-  if (!m) return false;
-  const [exp, sig] = decodeURIComponent(m[1]).split('.');
-  if (!exp || !sig || Date.now() > +exp) return false;
-  return sig === await hmac(sessionKey(env), 'desk.' + exp);
-}
-async function deskLogin(env, request) {
-  if (!env.DESK_PASSWORD) return bad('not_set_up', 503);
-  const ip = request.headers.get('cf-connecting-ip') || 'x';
-  const since = Date.now() - 15 * 60e3;
-  const f = await env.DB.prepare('SELECT COUNT(*) AS n FROM login_fail WHERE ip = ? AND at > ?').bind(ip, since).first();
-  if (f.n >= 8) return bad('wait', 429);
-  let body; try { body = await request.json(); } catch (e) { return bad('format'); }
-  const given = await hmac(sessionKey(env), 'pw.' + String(body.password || ''));
-  const real = await hmac(sessionKey(env), 'pw.' + env.DESK_PASSWORD);
-  if (given !== real) {
-    await env.DB.prepare('INSERT INTO login_fail (ip, at) VALUES (?, ?)').bind(ip, Date.now()).run();
-    return bad('password', 401);
+const hex = buf => [...new Uint8Array(buf)].map(x => x.toString(16).padStart(2, '0')).join('');
+const sha = async text => hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text)));
+
+// ---------- who sees what ----------
+// see = sections a person can open; manage = sections whose settings they can change (closed days, limits, special evenings, events).
+const SECTIONS = ['daypass', 'gatsbys', 'rooms', 'celebrations', 'retreats', 'spa'];
+const ROLES = {
+  admin: { see: SECTIONS, manage: [...SECTIONS, 'events'] },
+  fb: { see: ['gatsbys'], manage: ['gatsbys'] },
+  events: { see: ['celebrations', 'retreats'], manage: ['events'] },
+  reservations: { see: ['rooms'], manage: [], shared: true },      // shared = one sign-in for a team
+  frontdesk: { see: SECTIONS, manage: [], shared: true },
+};
+const SECTION_OF = { unfinished: 'rooms', rooms: 'rooms', celebrations: 'celebrations', retreats: 'retreats', spa: 'spa', group: 'gatsbys', waitlist: 'gatsbys', daypass: 'daypass', table: 'gatsbys' };
+const person = p => ({ id: p.id, name: p.name, email: p.email, role: p.role, ...(ROLES[p.role] || { see: [], manage: [] }) });
+// Every request to the desk passes here first. Anything not named is refused.
+async function allowed(env, me, path, method, url, body) {
+  const see = x => me.see.includes(x), man = x => me.manage.includes(x), post = method === 'POST', sec = (body.product || url.searchParams.get('product')) === 'table' ? 'gatsbys' : 'daypass';
+  switch (path.slice('/api/desk/'.length)) {
+    case 'me': case 'home': case 'overview': case 'find': case 'logout': return true;      // these show only the person's own sections
+    case 'day': case 'add': return see('daypass');
+    case 'status': { const b = await env.DB.prepare('SELECT product FROM bookings WHERE id = ?').bind(int(body.id, 1, 1e9) || 0).first(); return !b || see(SECTION_OF[b.product]); }
+    case 'closures': return post ? man(sec) : see(sec);
+    case 'month': return see(url.searchParams.get('product') === 'table' ? 'gatsbys' : 'daypass');
+    case 'export': return man(sec);
+    case 'settings': return post ? man('daypass') : see('daypass') || see('gatsbys');
+    case 'tables': case 'tables/add': case 'tables/assign': return see('gatsbys');
+    case 'tables/settings': case 'plan': return man('gatsbys');
+    case 'evenings': return post ? man('gatsbys') : see('gatsbys');
+    case 'planner': return post ? man('events') : see('celebrations') || see('retreats');
+    case 'requests': return see(SECTION_OF[url.searchParams.get('kind')]);
+    case 'request/add': return see(SECTION_OF[body.kind]);
+    case 'request': { const q = await env.DB.prepare('SELECT kind FROM requests WHERE id = ?').bind(int(post ? body.id : url.searchParams.get('id'), 1, 1e9) || 0).first(); return !q || see(SECTION_OF[q.kind]); }
+    case 'export-requests': case 'team': return me.role === 'admin';
+    default: return false;
   }
-  const exp = Date.now() + 14 * 864e5;                     // stays signed in for two weeks on that device
-  const v = exp + '.' + await hmac(sessionKey(env), 'desk.' + exp);
-  return json({ ok: true }, 200, { 'set-cookie': `fpdesk=${encodeURIComponent(v)}; Path=/; Max-Age=${14 * 86400}; HttpOnly; Secure; SameSite=Strict` });
 }
 
-async function deskApi(env, request, url, path) {
+// ---------- signing in ----------
+// Each person has their own password. The browser turns it into a long key (PBKDF2, 600,000 rounds) and sends only the key; we keep a salted hash of that.
+// The old shared password opens the desk only until the first manager has chosen a password of their own. Then it stops working.
+function sessionKey(env) { return 'fp-desk-v1|' + (env.DESK_PASSWORD || '') + '|' + (env.SESSION_SECRET || ''); }
+const setupOpen = async env => !(await env.DB.prepare(`SELECT 1 FROM people WHERE role = 'admin' AND active = 1 AND hash IS NOT NULL`).first());
+const SETUP = { id: 0, name: '', email: '', role: 'admin', setup: true, ...ROLES.admin };
+async function whoIs(env, request) {
+  if (!env.DESK_PASSWORD) return null;
+  const m = (request.headers.get('cookie') || '').match(/(?:^|;\s*)fpdesk=([^;]+)/); if (!m) return null;
+  const v = decodeURIComponent(m[1]).split('.');
+  if (v.length === 2) return Date.now() < +v[0] && v[1] === await hmac(sessionKey(env), 'desk.' + v[0]) && await setupOpen(env) ? SETUP : null;
+  const [id, exp, sig] = v; if (!/^\d+$/.test(id) || !sig || !(Date.now() < +exp)) return null;
+  const p = await env.DB.prepare('SELECT * FROM people WHERE id = ? AND active = 1 AND hash IS NOT NULL').bind(+id).first();
+  if (!p || sig !== await hmac(sessionKey(env) + '|' + p.hash, `desk.${id}.${exp}`)) return null;      // a new password or switched-off access signs every device out
+  if (!p.last_seen || Date.now() - Date.parse(p.last_seen) > 36e5) await env.DB.prepare('UPDATE people SET last_seen = ? WHERE id = ?').bind(nowIso(), p.id).run();
+  return person(p);
+}
+const cookie = v => ({ 'set-cookie': `fpdesk=${encodeURIComponent(v)}; Path=/; Max-Age=${14 * 86400}; HttpOnly; Secure; SameSite=Strict` });   // two weeks on that device
+async function signIn(env, p) {
+  const exp = Date.now() + 14 * 864e5; await env.DB.prepare('UPDATE people SET last_seen = ? WHERE id = ?').bind(nowIso(), p.id).run();
+  return json({ ok: true }, 200, cookie(`${p.id}.${exp}.` + await hmac(sessionKey(env) + '|' + p.hash, `desk.${p.id}.${exp}`)));
+}
+const KEY = /^[0-9a-f]{64}$/;
+async function deskLogin(env, request) {
+  if (!env.DESK_PASSWORD) return bad('not_set_up', 503);
+  const body = await request.json().catch(() => null) || {}, ip = request.headers.get('cf-connecting-ip') || 'x', email = clean(body.email, 120).toLowerCase(), acc = 'a:' + email, since = Date.now() - 15 * 60e3;
+  const f = await env.DB.prepare('SELECT SUM(ip = ?1) AS ip, SUM(ip = ?2) AS acc FROM login_fail WHERE at > ?3').bind(ip, acc, since).first();
+  if (f.ip >= 20 || (email && f.acc >= 8)) return bad('wait', 429);                                   // the hotel's computers share one address, so it gets more tries
+  const wrong = async () => { await env.DB.batch([ip].concat(email ? acc : []).map(x => env.DB.prepare('INSERT INTO login_fail (ip, at) VALUES (?, ?)').bind(x, Date.now()))); return bad('password', 401); };
+  if (!email) {                                            // the shared password, for the first set-up only
+    if (!await setupOpen(env)) return wrong();
+    if (await hmac(sessionKey(env), 'pw.' + String(body.password || '')) !== await hmac(sessionKey(env), 'pw.' + env.DESK_PASSWORD)) return wrong();
+    const exp = Date.now() + 864e5; return json({ ok: true }, 200, cookie(exp + '.' + await hmac(sessionKey(env), 'desk.' + exp)));
+  }
+  const p = await env.DB.prepare('SELECT * FROM people WHERE email = ? AND active = 1 AND hash IS NOT NULL').bind(email).first();
+  if (!p || !KEY.test(body.key || '') || await sha(p.salt + '.' + body.key) !== p.hash) return wrong();
+  return signIn(env, p);
+}
+async function deskJoin(env, request) {                    // the personal link: shows whose it is, then takes the new password once
+  const body = await request.json().catch(() => null) || {}, token = String(body.token || ''); if (!/^[\w-]{30,80}$/.test(token)) return bad('link', 404);
+  const p = await env.DB.prepare('SELECT * FROM people WHERE invite = ? AND invite_exp > ? AND active = 1').bind(await sha(token), Date.now()).first(); if (!p) return bad('link', 404);
+  if (body.key === undefined) return json({ ok: true, name: p.name, email: p.email });
+  if (!KEY.test(body.key)) return bad('format');
+  const salt = randomToken(), hash = await sha(salt + '.' + body.key);
+  const r = await env.DB.prepare('UPDATE people SET salt = ?, hash = ?, invite = NULL, invite_exp = NULL WHERE id = ? AND invite = ?').bind(salt, hash, p.id, p.invite).run();
+  if (r.meta.changes !== 1) return bad('link', 404);
+  await log(env, null, 'password', p.name); return signIn(env, { ...p, hash });
+}
+async function deskTeam(env, method, body, me) {           // managers only
+  let link = null;
+  if (method === 'POST') {
+    const id = int(body.id, 1, 1e9), p = id && await env.DB.prepare('SELECT * FROM people WHERE id = ?').bind(id).first(); if (body.do !== 'add' && !p) return bad('not_found', 404);
+    if (body.do === 'add') {
+      const name = clean(body.name, 60), email = clean(body.email, 120).toLowerCase(); if (name.length < 2) return bad('name'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad('email'); if (!Object.hasOwn(ROLES, body.role)) return bad('format');
+      const r = await env.DB.prepare('INSERT OR IGNORE INTO people (name, email, role, added_at, added_by) VALUES (?, ?, ?, ?, ?)').bind(name, email, body.role, nowIso(), me.name || 'setup').run(); if (r.meta.changes !== 1) return bad('exists', 409);
+    } else if (body.do === 'link') {
+      if (!p.active) return bad('off'); link = randomToken() + randomToken();
+      await env.DB.prepare('UPDATE people SET invite = ?, invite_exp = ? WHERE id = ?').bind(await sha(link), Date.now() + 7 * 864e5, id).run();
+    } else if (body.do === 'role' || body.do === 'active') {
+      if (id === me.id) return bad('self');                // so a manager can't lock everyone out
+      if (body.do === 'role') { if (!Object.hasOwn(ROLES, body.role)) return bad('format'); await env.DB.prepare('UPDATE people SET role = ? WHERE id = ?').bind(body.role, id).run(); }
+      else await env.DB.prepare('UPDATE people SET active = ?, invite = NULL, invite_exp = NULL' + (body.active ? '' : ', hash = NULL, salt = NULL') + ' WHERE id = ?').bind(body.active ? 1 : 0, id).run();
+    } else return bad('format');
+    await log(env, null, 'team:' + body.do, me.name || 'setup', { person: p ? p.name : clean(body.name, 60), role: body.role, active: body.active });
+  }
+  const r = await env.DB.prepare('SELECT id, name, email, role, active, hash IS NOT NULL AS ready, CASE WHEN invite_exp > ? THEN invite_exp END AS invited, last_seen FROM people ORDER BY active DESC, id').bind(Date.now()).all();
+  return json({ ok: true, people: r.results, link });
+}
+
+async function deskApi(env, request, url, path, me) {
+  const method = request.method, body = method === 'POST' ? await request.json().catch(() => null) || {} : {};
+  if (!await allowed(env, me, path, method, url, body)) return bad('no_access', 403);
+  if (path === '/api/desk/me') return json({ ok: true, me: { ...me, id: undefined } });
+  if (path === '/api/desk/team') return deskTeam(env, method, body, me);
   const S = await settings(env);
-  const method = request.method;
-  const body = method === 'POST' ? await request.json().catch(() => ({})) : {};
-  const who = clean(body.who, 30) || 'desk';               // the name typed on that device; everyone shares one password
+  const who = me.shared ? (clean(body.who, 30) ? clean(body.who, 30) + ', ' : '') + me.name : me.name || 'desk';   // a team that shares one sign-in types who is working
   const product = (body.product || url.searchParams.get('product')) === 'table' ? 'table' : 'daypass';
 
   if (path === '/api/desk/day') {
@@ -968,7 +1053,7 @@ async function deskApi(env, request, url, path) {
   if (path === '/api/desk/logout' && method === 'POST') {
     return json({ ok: true }, 200, { 'set-cookie': 'fpdesk=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict' });
   }
-  return deskMore(env, request, url, path, S, method, body, who);
+  return deskMore(env, request, url, path, S, method, body, who, me);
 }
 
 // ---------- scheduled jobs ----------
@@ -1028,8 +1113,10 @@ export default {
       if (p === '/api/booking/move' && request.method === 'POST') return await guestMove(env, request, url);
       if (p === '/api/desk/login' && request.method === 'POST') return await deskLogin(env, request);
       if (p.startsWith('/api/desk/')) {
-        if (!(await deskOk(env, request))) return bad('signin', 401);
-        return await deskApi(env, request, url, p);
+        if (p === '/api/desk/join' && request.method === 'POST') return await deskJoin(env, request);
+        if (p === '/api/desk/state') return json({ ok: true, setup: await setupOpen(env) });
+        const me = await whoIs(env, request); if (!me) return bad('signin', 401);
+        return await deskApi(env, request, url, p, me);
       }
       if (p.startsWith('/api/')) return bad('not_found', 404);
     } catch (e) {

@@ -224,7 +224,7 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
     <p class="msg" id="m-time">Please choose a time.</p>
     <div class="eve" id="eve" hidden><img src="/img/table-bonfire.webp" alt="The bonfire on the beach at night" width="800" height="1200" loading="lazy"><div><b id="eve-t"></b><p id="eve-n"></p></div></div>
     <div class="evb" id="evb" hidden></div>
-    <p id="ev-say" hidden>This evening isn’t booked online yet. Please <a href="https://wa.me/18558223591" target="_blank" rel="noopener">message us on WhatsApp</a>, and we’ll tell you more and help you reserve.</p>
+    <p id="ev-say" hidden>Bookings for this evening aren’t open yet. Choose the time you’d like and leave your details below, and we’ll write to you as soon as tables open.</p>
     <div class="time" id="time" role="group" aria-labelledby="h-time"></div>
     <div id="place-box" hidden><h3 class="sub" id="h-place">Where would you like to sit?</h3><div class="seat" id="place" role="group" aria-labelledby="h-place"></div></div>
     <div id="seat-box" hidden>
@@ -265,7 +265,7 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
   </section>
 
   <section class="card summary" id="sum" aria-live="polite">
-    <p class="step">Your table</p>
+    <p class="step" id="sum-step">Your table</p>
     <p class="sum-line" id="sum-date">Choose your evening above</p>
     <p class="sum-sub" id="sum-people"></p>
     <button class="cta" id="go" type="button">Reserve my table</button>
@@ -292,7 +292,7 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
 <script src="/assets/themes.js"></script>
 <script>
 (function(){
-  var API = '/api/table/', S = { date:null, slot:null, guests:2, area:null, place:null, table:null, max:5 }, D = null, shown = null, today = null, horizon = 120, cache = {};
+  var API = '/api/table/', S = { date:null, slot:null, guests:2, area:null, place:null, table:null, max:5 }, D = null, shown = null, today = null, cache = {};
   var idem = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
   var $ = function(id){ return document.getElementById(id); };
   var MSG = {
@@ -305,6 +305,7 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
   var fmt = function(d, opt){ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', Object.assign({ timeZone:'UTC' }, opt)); };
   var LONG = { weekday:'long', month:'long', day:'numeric', year:'numeric' };
   var group = function(){ return S.guests > S.max; };
+  var wait = function(){ return !!(D && D.event); };          // a special evening that isn't open yet: we take a request and write when it opens
   var min = function(hm){ return +hm.slice(0,2) * 60 + +hm.slice(3); };
   var press = function(box, f){ box.querySelectorAll('button').forEach(function(b){ b.setAttribute('aria-pressed', !!f(b)); }); };
   ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function(d){ var e = document.createElement('div'); e.className = 'dow'; e.textContent = d; $('dow').appendChild(e); });
@@ -318,7 +319,7 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
 
   // calendar
   function load(ym){ if (cache[ym]) return Promise.resolve(cache[ym]);
-    return fetch(API + 'calendar?from=' + ym + '-01&days=31').then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw j; cache[ym] = j; today = j.today; horizon = j.horizon; if (j.max !== S.max || !$('pick').children.length){ S.max = j.max; drawPick(); } return j; }); }
+    return fetch(API + 'calendar?from=' + ym + '-01&days=31').then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw j; cache[ym] = j; today = j.today; if (j.max !== S.max || !$('pick').children.length){ S.max = j.max; drawPick(); } return j; }); }
   function draw(ym){ shown = ym;
     return load(ym).then(function(j){ if (shown !== ym) return;
       var first = new Date(ym + '-01T12:00:00Z'), box = $('days'), special = '', event = false; $('month').textContent = fmt(ym + '-01', { month:'long', year:'numeric' }); box.innerHTML = '';
@@ -329,7 +330,7 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
         if (d.event || d.theme && ok){ event = true; btn.classList.add('t-' + d.theme); btn.insertAdjacentHTML('beforeend', FPTheme.cell(d.theme)); } else if (ok && d.special){ special = d.special; btn.appendChild(document.createElement('i')); }
         btn.onclick = function(){ S.date = d.date; S.slot = S.table = S.place = null; D = null; draw(shown); evening(); update(); }; box.appendChild(btn); });
       $('sp-key').hidden = !special; if (special) $('sp-key').lastChild.textContent = special; $('ev-key').hidden = !event; $('prev').disabled = ym <= today.slice(0,7);
-      var lim = new Date(today + 'T12:00:00Z'); lim.setUTCDate(lim.getUTCDate() + horizon); $('next').disabled = ym >= lim.toISOString().slice(0,7);
+      $('next').disabled = ym >= j.last.slice(0,7);
     }).catch(function(){ $('month').textContent = 'Couldn’t load dates. Please refresh.'; }); }
   function shift(ym, n){ var d = new Date(ym + '-01T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0,7); }
   $('prev').onclick = function(){ draw(shift(shown, -1)); }; $('next').onclick = function(){ draw(shift(shown, 1)); };
@@ -337,12 +338,12 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
   // the evening: times, inside or outside, the plan
   function evening(){ var d = S.date; if (!d) { D = null; drawEvening(); return; }
     return fetch(API + 'day?date=' + d).then(function(r){ return r.json(); }).then(function(j){ if (S.date !== d) return; if (!j.ok) throw j; D = j; drawEvening(); update(); }).catch(function(){ $('time-hint').textContent = 'Couldn’t load the times. Please choose the date again.'; }); }
-  function fits(s){ return s.open && (group() || s.left >= S.guests); }
+  function fits(s){ return wait() || s.open && (group() || s.left >= S.guests); }
   function drawEvening(){
     var box = $('time'), T = D && D.theme, M = D && D.menu; box.innerHTML = '';
     $('eve').hidden = !(D && D.title && !T); $('evb').hidden = !T; $('time-hint').hidden = !!D; $('seat-box').hidden = $('plan-box').hidden = $('place-box').hidden = true;
-    $('ev-say').hidden = !(D && D.event); $('c4').hidden = $('sum').hidden = !!(D && D.event);
-    $('h-time').textContent = !T ? 'Choose your time' : D.event ? 'A special evening' : 'Your evening and time';
+    $('ev-say').hidden = !wait();
+    $('h-time').textContent = !T ? 'Choose your time' : D.event ? 'What time would you like?' : 'Your evening and time';
     // A special menu takes the place of the dinner menu. No menu at all while that evening isn't open, or when dinner is at Blushy's.
     $('sp-card').hidden = !M; $('menu-card').hidden = !!(D && (M || D.event || !D.areas && !D.places));
     if (!D) return;
@@ -350,10 +351,10 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
       if (D.price){ var pr = document.createElement('span'); pr.className = 'pr'; pr.textContent = 'US$' + D.price + ' per person'; $('evb').lastChild.appendChild(pr); } }
     if (M && $('sp-card').dataset.d !== D.date){ $('sp-card').dataset.d = D.date; special(); }
     if (D.title && !T){ $('eve-t').textContent = D.title; $('eve-n').textContent = D.note || D.venue; var fire = /bonfire/i.test(D.title + (D.note || '')); $('eve').classList.toggle('np', !fire); $('eve').querySelector('img').hidden = !fire; }
-    if (D.event){ S.slot = S.table = null; return; }
     if (S.slot && !D.slots.some(function(s){ return s.t === S.slot && fits(s); })) S.slot = S.table = null;
     D.slots.forEach(function(s){ var b = document.createElement('button'); b.type = 'button'; b.textContent = s.label; b.disabled = !fits(s); b.setAttribute('aria-pressed', S.slot === s.t); b.onclick = function(){ S.slot = s.t; S.table = null; drawEvening(); update(); }; box.appendChild(b); });
     if (!D.slots.some(fits)){ $('time-hint').hidden = false; $('time-hint').textContent = 'There is no free time for all of you that evening. Please choose another date.'; }
+    if (wait()) return;                                     // the place is chosen when the evening opens
     var plan = D.plan.length && !group() && S.slot; $('plan-box').hidden = !plan; $('seat-box').hidden = !D.areas || (D.plan.length && !group());
     if (plan) FPPlan.draw($('plan'), D.plan, { selected:S.table, pick:function(t){ S.table = S.table === t.id ? null : t.id; drawEvening(); update(); },
       off:function(t){ return t.seats < S.guests ? 'too small' : D.busy.some(function(x){ return x.table === t.id && Math.abs(min(x.slot) - min(S.slot)) < D.stay; }) ? 'taken' : ''; } });
@@ -378,10 +379,10 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
   function label(){ var s = D && D.slots.find(function(x){ return x.t === S.slot; }); return s ? s.label : ''; }
   function update(){
     press($('pick'), function(b){ return b === $('pick').children[Math.min(S.guests, S.max + 1) - 1]; });
-    $('grp').hidden = !group(); $('go').textContent = group() ? 'Send my request' : 'Reserve my table';
-    $('fine-x').textContent = group() ? 'We’ll reply by email to confirm your table.' : 'You can change the time or cancel up to two hours before.';
+    $('grp').hidden = !group(); $('go').textContent = wait() || group() ? 'Send my request' : 'Reserve my table'; $('sum-step').textContent = wait() ? 'Your request' : 'Your table';
+    $('fine-x').textContent = wait() ? 'This isn’t a booking yet. We’ll email you as soon as tables open.' : group() ? 'We’ll reply by email to confirm your table.' : 'You can change the time or cancel up to two hours before.';
     $('sum-date').textContent = S.date ? fmt(S.date, { weekday:'long', month:'long', day:'numeric' }) + (S.slot ? ', ' + label() : '') : 'Choose your evening above';
-    $('sum-people').textContent = [S.guests + (S.guests === 1 ? ' guest' : ' guests'), D ? (D.places && S.place ? S.place : D.venue) : 'Gatsby’s Restaurant', S.table ? 'table ' + S.table : D && D.areas && S.area ? (S.area === 'inside' ? 'inside' : 'outside') : ''].filter(Boolean).join(' · ');
+    $('sum-people').textContent = [S.guests + (S.guests === 1 ? ' guest' : ' guests'), wait() ? D.title : D ? (D.places && S.place ? S.place : D.venue) : 'Gatsby’s Restaurant', S.table ? 'table ' + S.table : D && D.areas && S.area && !wait() ? (S.area === 'inside' ? 'inside' : 'outside') : ''].filter(Boolean).join(' · ');
     if (S.date) $('date-card').classList.remove('bad'); if (S.slot) $('time-card').classList.remove('bad');
     if (!document.querySelector('.bad')) $('err').textContent = '';
   }
@@ -405,7 +406,7 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
       $('err').textContent = 'Almost there. Please check the parts marked in red.';
       if (badMany) goTo($('grp'), $('many')); else if (!S.date) goTo($('date-card')); else if (!S.slot) goTo($('time-card')); else goTo($(bad[0]).closest('.f'), $(bad[0]));
       return; }
-    var q = new URLSearchParams(location.search), g = group(), name = f.elements.name.value.trim(), email = f.elements.email.value.trim(), body = { date:S.date, slot:S.slot, guests:S.guests, area:S.area || '', place:S.place || '', table:g ? null : S.table, name:name, email:email,
+    var q = new URLSearchParams(location.search), w = wait(), g = w || group(), name = f.elements.name.value.trim(), email = f.elements.email.value.trim(), body = { date:S.date, slot:S.slot, guests:S.guests, area:S.area || '', place:S.place || '', table:g ? null : S.table, name:name, email:email,
       phone:f.elements.phone.value.trim(), occasion:f.occasion.value, heard:f.heard.value, notes:f.notes.value.trim(), website:f.website.value, idem:idem };
     ['utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(k){ if (q.get(k)) body[k] = q.get(k); });
     $('go').disabled = true; $('go').textContent = g ? 'Sending…' : 'Reserving…'; $('err').textContent = '';
@@ -414,21 +415,23 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
       if (!j.ok){ update(); cache = {}; if (/full|closed|table|slot|late/.test(j.error)){ if (/evening_full|closed/.test(j.error)) S.date = S.slot = null; S.table = null; draw(shown); evening(); update(); goTo($(S.date ? 'time-card' : 'date-card')); }
         if (FIELDS.indexOf(j.error) >= 0){ mark(j.error, MSG[j.error]); goTo($(j.error).closest('.f'), $(j.error)); }
         $('err').textContent = MSG[j.error] || MSG.server; var m = S.date ? 'time' : 'date'; if (/full|closed|table|late/.test(j.error)){ $(m + '-card').classList.add('bad'); $('m-' + m).textContent = MSG[j.error]; } return; }
-      try { window.umami && umami.track(g ? 'table-group-request' : 'table-booked', { guests:S.guests, source:q.get('utm_source') || 'direct' }); } catch(e){}
+      try { window.umami && umami.track(w ? 'table-waitlist' : g ? 'table-group-request' : 'table-booked', { guests:S.guests, source:q.get('utm_source') || 'direct' }); } catch(e){}
       var first = name.split(' ')[0], when = fmt(S.date, LONG) + '\n' + label();
       $('d-step').textContent = g ? 'Request sent' : 'Booked'; $('d-title').textContent = g ? 'Thank you, ' + first + '.' : 'Your table is booked, ' + first + '.';
       $('d-code').hidden = g; $('d-code').textContent = 'Booking ' + (j.code || '');
-      $('d-line').textContent = when + '\n' + S.guests + (S.guests === 1 ? ' guest' : ' guests') + '\n' + (D.theme ? D.title + '\n' : '') + (j.venue || (D.places && S.place ? S.place : D.venue)) + (j.table ? ', table ' + j.table : S.area && D.areas ? ', ' + S.area : '');
-      $('d-mail').textContent = j.emailed === false ? (g ? 'We have your request.' : 'Your table is saved, but we couldn’t send the email. Please take a screenshot of this page.')
+      $('d-line').textContent = when + '\n' + S.guests + (S.guests === 1 ? ' guest' : ' guests') + '\n' + (D.theme ? D.title + (w ? '' : '\n') : '') + (w ? '' : j.venue || (D.places && S.place ? S.place : D.venue)) + (j.table ? ', table ' + j.table : S.area && D.areas && !w ? ', ' + S.area : '');
+      $('d-mail').textContent = w ? 'You’re on our list. Bookings for this evening aren’t open yet: we’ll write to ' + email + ' as soon as they are.' : j.emailed === false ? (g ? 'We have your request.' : 'Your table is saved, but we couldn’t send the email. Please take a screenshot of this page.')
         : g ? 'Your table isn’t confirmed yet. We’ll reply to ' + email + ' to confirm it and explain how to pay the deposit.' : 'We’ve emailed your confirmation to ' + email + '. If it isn’t there in a few minutes, please check spam.';
-      var know = (g ? ['Groups of ' + (S.max + 1) + ' or more pay a US$100 non-refundable deposit.'] : ['We hold your table for 15 minutes.'].concat(D.theme ? [] : ['Your table is yours for two hours.'])).concat(D.price ? [(D.menu ? D.menu.title + ': ' : '') + 'US$' + D.price + ' per person, plus 10% tax and 15% service charge.'] : []).concat(D.areas ? ['The dress code is resort casual: no swimwear, cover-ups or bare feet.'] : [], ['The property is cashless: please pay by card.']);
+      var know = w ? [] : (g ? ['Groups of ' + (S.max + 1) + ' or more pay a US$100 non-refundable deposit.'] : ['We hold your table for 15 minutes.'].concat(D.theme ? [] : ['Your table is yours for two hours.'])).concat(D.price ? [(D.menu ? D.menu.title + ': ' : '') + 'US$' + D.price + ' per person, plus 10% tax and 15% service charge.'] : []).concat(D.areas ? ['The dress code is resort casual: no swimwear, cover-ups or bare feet.'] : [], ['The property is cashless: please pay by card.']);
       $('d-know').innerHTML = ''; know.forEach(function(t){ var li = document.createElement('li'); li.textContent = t; $('d-know').appendChild(li); });
       $('d-manage').parentNode.hidden = g; if (!g) $('d-manage').href = j.manage;
       $('form-area').hidden = true; $('done-area').hidden = false; window.scrollTo(0, 0);
     }).catch(function(){ $('go').disabled = false; update(); $('err').textContent = MSG.server; });
   };
 
-  fetch(API + 'calendar?days=1').then(function(r){ return r.json(); }).then(function(j){ today = j.today; S.max = j.max; drawPick(); draw(j.today.slice(0,7)); update(); }).catch(function(){ $('month').textContent = 'Couldn’t load dates. Please refresh.'; });
+  fetch(API + 'calendar?days=1').then(function(r){ return r.json(); }).then(function(j){ today = j.today; S.max = j.max; drawPick(); 
+    var d = new URLSearchParams(location.search).get('date') || ''; if (!/^\d{4}-\d\d-\d\d$/.test(d) || d < j.today || d > j.last) d = '';   // a link to one evening: /table/?date=2027-02-14
+    draw((d || j.today).slice(0,7)).then(function(){ var b = d && Array.prototype.find.call($('days').querySelectorAll('button'), function(x){ return +x.textContent === +d.slice(8); }); if (b && !b.disabled) b.click(); }); update(); }).catch(function(){ $('month').textContent = 'Couldn’t load dates. Please refresh.'; });
 })();
 </script>
 </body>

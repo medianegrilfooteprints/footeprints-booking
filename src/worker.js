@@ -319,8 +319,18 @@ function evening(rules, date, T) {
   const r = rules[date] || rules['dow' + new Date(date + 'T12:00:00Z').getUTCDay()];
   const first = (r && r.first) || T.first, last = (r && r.last) || T.last, slots = [];
   for (let m = toMin(first); m <= toMin(last); m += T.step) slots.push(toHm(m));
-  return { venue: r ? r.venue : GATSBYS, title: r ? r.title : null, note: r ? r.note : null, cap: (r && r.cap) || T.limit, slots,
-    areas: !r || r.venue === GATSBYS, event: !!rules[date] };   // event: a rule for this one date                  // inside / outside is a choice at Gatsby's only
+  // extra: what a special dinner adds. theme (the picture), price (US$ per person), menu, places (the guest chooses where to sit),
+  // caps { first, hour }: guests in the first half hour, then guests per hour, as the kitchen asked.
+  const x = r && r.extra ? JSON.parse(r.extra) : {}, hours = x.caps ? Math.ceil((slots.length - 1) / 2) : 0;
+  return { venue: x.places ? x.places.join(' or ') : r ? r.venue : GATSBYS, title: r ? r.title : null, note: r ? r.note : null,
+    cap: (r && r.cap) || (x.caps ? x.caps.first + hours * x.caps.hour : T.limit), slots, theme: x.theme || null, price: x.price || null, menu: x.menu || null, places: x.places || null, caps: x.caps || null,
+    areas: !x.places && (!r || r.venue === GATSBYS), event: !!rules[date] };   // event: a rule for this one date                  // inside / outside is a choice at Gatsby's only
+}
+// Which arrival times share one limit: each time on its own, or the kitchen's first half hour and then hour by hour.
+function slotGroup(e, slot, T) {
+  if (!e.caps) return { slots: [slot], max: T.slotLimit };
+  const i = e.slots.map(s => s.t || s).indexOf(slot), all = e.slots.map(s => s.t || s); if (i < 1) return { slots: [slot], max: e.caps.first };
+  const from = 1 + 2 * Math.floor((i - 1) / 2); return { slots: all.slice(from, from + 2), max: e.caps.hour };
 }
 function tableDateWhy(date, T, closed) {
   const today = jmParts().date;
@@ -343,7 +353,7 @@ async function tableDay(env, S, date, ignoreId) {
   const total = taken.results.reduce((n, b) => n + b.guests, 0), at = {};
   for (const b of taken.results) at[b.slot] = (at[b.slot] || 0) + b.guests;
   const slots = e.slots.map(t => {
-    const left = Math.max(0, Math.min(e.cap - total, T.slotLimit - (at[t] || 0)));
+    const g = slotGroup(e, t, T), left = Math.max(0, Math.min(e.cap - total, g.max - g.slots.reduce((n, x) => n + (at[x] || 0), 0)));
     return { t, label: to12(t), left, open: !why && left > 0 && slotOpen(date, t, T) };
   });
   return { ...e, date, why, closed: closed ? closed.reason || 'Closed' : null, booked: total, slots,
@@ -365,7 +375,7 @@ async function tableCalendar(env, url) {
     let why = tableDateWhy(d, T, c.has(d));
     if (!why && !e.slots.some(t => slotOpen(d, t, T))) why = 'too_late';
     // A special dinner that isn't booked online (its date is closed) still shows on the calendar, with its name.
-    out.push({ date: d, open: !why && left > 0, left: why ? 0 : left, special: e.title || undefined, event: why === 'closed' && e.event ? true : undefined });
+    out.push({ date: d, open: !why && left > 0, left: why ? 0 : left, special: e.title || undefined, theme: e.theme || undefined, event: why === 'closed' && e.event ? true : undefined });
   }
   return json({ ok: true, today, max: T.max, horizon: T.horizon, cancelMin: T.cancelMin, days: out });
 }
@@ -373,7 +383,7 @@ async function tableSlots(env, url) {
   const date = url.searchParams.get('date') || ''; if (!DAY.test(date)) return bad('date');
   const S = await settings(env), d = await tableDay(env, S, date);
   const plan = S.table.planLive && d.areas ? S.table.plan : [];
-  return json({ ok: true, date, why: d.why, event: d.why === 'closed' && d.event, venue: d.venue, title: d.title, note: d.note, areas: d.areas, slots: d.slots,
+  return json({ ok: true, date, why: d.why, event: d.why === 'closed' && d.event, venue: d.venue, title: d.title, note: d.note, theme: d.theme, price: d.price, menu: d.menu, places: d.places, areas: d.areas, slots: d.slots,
     plan, busy: plan.length ? d.busy : [], stay: S.table.stay });
 }
 
@@ -388,15 +398,16 @@ INSERT OR IGNORE INTO bookings
 SELECT ?1, ?2, ?3, 'table', ?4, ?5, ?6, ?6, ?7, ?8, ?9, ?10, ?11, 'confirmed', ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19
 WHERE ?20 = 1 OR (NOT EXISTS (SELECT 1 FROM closures WHERE product = 'table' AND date = ?4)
   AND (SELECT COALESCE(SUM(guests), 0) FROM bookings WHERE product = 'table' AND date = ?4 AND status IN ('confirmed', 'arrived')) + ?6 <= ?21
-  AND (SELECT COALESCE(SUM(guests), 0) FROM bookings WHERE product = 'table' AND date = ?4 AND slot = ?5 AND status IN ('confirmed', 'arrived')) + ?6 <= ?22
+  AND (SELECT COALESCE(SUM(guests), 0) FROM bookings WHERE product = 'table' AND date = ?4 AND instr(?25, slot) > 0 AND status IN ('confirmed', 'arrived')) + ?6 <= ?22
   AND ${put(FREE_TABLE, { T: '?18', D: '?4', I: '0', M: '?23', S: '?24' })})`;
 
-async function insertTable(env, S, b, cap, override) {
+async function insertTable(env, S, b, day, override) {
+  const g = slotGroup(day, b.slot, S.table);
   for (let attempt = 0; attempt < 4; attempt++) {
     const code = randomCode('GT-'), token = randomToken();
     const r = await env.DB.prepare(TABLE_SQL).bind(code, token, b.idem || null, b.date, b.slot, b.guests, b.name, b.email || null, b.phone || null,
       b.heard || null, b.notes || null, b.channel, b.source || null, b.is_test, nowIso(), b.venue, b.area || null, b.table_no || null, b.occasion || null,
-      override ? 1 : 0, cap, S.table.slotLimit, toMin(b.slot), S.table.stay).run();
+      override ? 1 : 0, day.cap, g.max, toMin(b.slot), S.table.stay, g.slots.join(',')).run();
     if (r.meta.changes === 1) return { ...b, product: 'table', adults: b.guests, children: 0, infants: 0, code, token, status: 'confirmed', id: r.meta.last_row_id };
     if (b.idem) {
       const prev = await env.DB.prepare('SELECT * FROM bookings WHERE idem = ?').bind(b.idem).first();
@@ -446,9 +457,9 @@ async function bookTable(env, request) {
     if (t.seats < guests) return bad('table_small');
     table_no = t.id; area = t.area;
   }
-  const b = { ...g, date, slot, guests, venue: d.venue, area, table_no, channel: 'online', source: readSource(body), idem: clean(body.idem, 64) || null,
+  const b = { ...g, date, slot, guests, venue: d.places && d.places.includes(body.place) ? body.place : d.venue, area, table_no, channel: 'online', source: readSource(body), idem: clean(body.idem, 64) || null,
     heard: HEARD.includes(body.heard) ? body.heard : null, occasion: OCCASIONS.includes(body.occasion) ? body.occasion : null, notes: clean(body.notes, 500) || null };
-  const saved = await insertTable(env, S, b, d.cap, false);
+  const saved = await insertTable(env, S, b, d, false);
   if (!saved) return whyNoTable(env, S, b);
   let emailed = true;
   if (!saved.repeat) {
@@ -459,14 +470,17 @@ async function bookTable(env, request) {
     venue: saved.venue, area: areaText(saved.area), table: saved.table_no });
 }
 
+const priceText = x => (x.menu ? x.menu.title + ', ' : '') + 'US$' + x.price + ' per person, plus 10% tax and 15% service charge';
 // One email about a table. extra: { moved, previous } | { cancelled } | { reminder } | {}
-function sendTable(env, b, subject, extra) {
+async function sendTable(env, b, subject, extra) {
+  const r = (await eveningRules(env))[b.date], x = r && r.extra ? JSON.parse(r.extra) : {};      // a special dinner: its name, and the price when there is one
   const when = prettyDate(b.date) + ', ' + to12(b.slot);
   return formspark(env, env.FS_TABLE, `${subject}: ${b.name}, ${when}, ${guestsWord(b.guests)}`, {
     update: extra.cancelled ? 'Your table is cancelled' : extra.reminder ? 'See you tomorrow at ' + to12(b.slot) : (extra.moved ? 'Your table has a new time: ' : 'Your table is booked: ') + when,
     booking: b.code, name: b.name, first_name: b.name.split(/\s+/)[0], email: b.email, phone: b.phone || '',
     date: prettyDate(b.date).replace(/ (\d+), (\d{4})$/, ' $1, $2'), time: to12(b.slot).replace(' ', ' '), guests: guestsWord(b.guests), where: b.venue,
     ...(b.area ? { seating: areaText(b.area) } : {}), ...(b.table_no ? { table: b.table_no } : {}), ...(b.venue === GATSBYS ? { gatsbys: 'Yes' } : {}),
+    ...(r ? { evening: r.title } : {}), ...(x.price ? { menu: priceText(x) } : {}),
     occasion: b.occasion || '', notes: b.notes || '', heard: b.heard || '', manage: manageLink(env, b), book_again: (env.PUBLIC_URL || '') + '/table/', ...extra,
   }, b.id, 'Table booking');
 }
@@ -478,16 +492,16 @@ async function moveTable(env, S, b, body) {
   const d = await tableDay(env, S, date, b.id); if (d.why) return bad(d.why);
   if (!d.slots.some(s => s.t === slot)) return bad('slot');
   if (!slotOpen(date, slot, T)) return bad('too_late_slot');
-  const area = d.areas ? b.area : null;
+  const area = d.areas ? b.area : null, g = slotGroup(d, slot, T), venue = d.places && d.places.includes(b.venue) ? b.venue : d.venue;
   // The table itself is chosen again by the desk after a move.
   const r = await env.DB.prepare(`UPDATE bookings SET date = ?1, slot = ?2, venue = ?3, area = ?4, table_no = NULL, updated_at = ?5, reminder_at = NULL
     WHERE id = ?6 AND status = 'confirmed' AND NOT EXISTS (SELECT 1 FROM closures WHERE product = 'table' AND date = ?1)
       AND (SELECT COALESCE(SUM(guests), 0) FROM bookings WHERE product = 'table' AND date = ?1 AND status IN ('confirmed', 'arrived') AND id != ?6) + ?7 <= ?8
-      AND (SELECT COALESCE(SUM(guests), 0) FROM bookings WHERE product = 'table' AND date = ?1 AND slot = ?2 AND status IN ('confirmed', 'arrived') AND id != ?6) + ?7 <= ?9`)
-    .bind(date, slot, d.venue, area, nowIso(), b.id, b.guests, d.cap, T.slotLimit).run();
+      AND (SELECT COALESCE(SUM(guests), 0) FROM bookings WHERE product = 'table' AND date = ?1 AND instr(?10, slot) > 0 AND status IN ('confirmed', 'arrived') AND id != ?6) + ?7 <= ?9`)
+    .bind(date, slot, venue, area, nowIso(), b.id, b.guests, d.cap, g.max, g.slots.join(',')).run();
   if (r.meta.changes !== 1) return whyNoTable(env, S, { ...b, date, slot, table_no: null });
   await log(env, b.id, 'moved', 'guest', { from: b.date + ' ' + b.slot, to: date + ' ' + slot });
-  const moved = { ...b, date, slot, venue: d.venue, area, table_no: null };
+  const moved = { ...b, date, slot, venue, area, table_no: null };
   const emailed = await sendTable(env, moved, 'Table moved', { moved: 'Yes', previous: prettyDate(b.date) + ', ' + to12(b.slot) });
   return json({ ok: true, emailed, booking: publicView(moved, S) });
 }
@@ -576,12 +590,12 @@ async function groupTable(env, request) {                // 6 or more: a request
   const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM requests WHERE email = ? AND received_at > ?').bind(g.email, new Date(Date.now() - 864e5).toISOString()).first();
   if (recent.n >= 5) return bad('too_many_today');
   const area = d.areas ? areaText(body.area) : '', occasion = OCCASIONS.includes(body.occasion) ? body.occasion : '', notes = clean(body.notes, 500);
-  const id = await addRequest(env, 'group', { Date: prettyDate(date), Time: to12(slot), Guests: String(guests), Where: d.venue, Seating: area || 'No preference', Occasion: occasion || '-', Notes: notes || '-',
+  const id = await addRequest(env, 'group', { Date: prettyDate(date), Time: to12(slot), Guests: String(guests), Where: d.places && d.places.includes(body.place) ? body.place : d.venue, ...(d.event ? { Evening: d.title } : {}), Seating: area || 'No preference', Occasion: occasion || '-', Notes: notes || '-',
     Deposit: 'US$100, non-refundable (the guest has seen this)', Name: g.name, email: g.email, 'Phone / WhatsApp': g.phone }, { ext: clean(body.idem, 64) ? 'web-' + clean(body.idem, 64) : null });
   let emailed = true;
   if (id) emailed = await formspark(env, env.FS_TABLE, `Group table request: ${g.name}, ${prettyDate(date)}, ${to12(slot)}, ${guestsWord(guests)}`, {
     update: 'We have your group table request: ' + prettyDate(date), name: g.name, first_name: g.name.split(/\s+/)[0], email: g.email, phone: g.phone,
-    date: prettyDate(date).replace(/ (\d+), (\d{4})$/, ' $1, $2'), time: to12(slot).replace(' ', ' '), guests: guestsWord(guests), where: d.venue, ...(area ? { seating: area } : {}),
+    date: prettyDate(date).replace(/ (\d+), (\d{4})$/, ' $1, $2'), time: to12(slot).replace(' ', ' '), guests: guestsWord(guests), where: d.places && d.places.includes(body.place) ? body.place : d.venue, ...(area ? { seating: area } : {}), ...(d.event ? { evening: d.title } : {}), ...(d.price ? { menu: priceText(d) } : {}),
     occasion, notes, group: 'Yes', desk: (env.PUBLIC_URL || '') + '/desk/#gatsbys' }, null, 'Table booking');
   return json({ ok: true, emailed });
 }
@@ -622,7 +636,7 @@ async function deskTables(env, S, url) {
   const date = DAY.test(url.searchParams.get('date') || '') ? url.searchParams.get('date') : jmParts().date;
   const [d, list] = await Promise.all([tableDay(env, S, date),
     env.DB.prepare(`SELECT * FROM bookings WHERE product = 'table' AND date = ? ORDER BY status = 'cancelled', slot, created_at`).bind(date).all()]);
-  return json({ ok: true, date, pretty: prettyDate(date), venue: d.venue, title: d.title, note: d.note, areas: d.areas, limit: d.cap, booked: d.booked, closed: d.closed, plan: S.table.plan, slots: d.slots,
+  return json({ ok: true, date, pretty: prettyDate(date), venue: d.venue, title: d.title, note: d.note, price: d.price, areas: d.areas, limit: d.cap, booked: d.booked, closed: d.closed, plan: S.table.plan, slots: d.slots,
     arrived: list.results.filter(b => b.status === 'arrived').reduce((n, b) => n + b.guests, 0),
     bookings: list.results.map(b => ({ ...b, token: undefined, idem: undefined, time: to12(b.slot), guestsText: guestsWord(b.guests), areaText: areaText(b.area) })) });
 }
@@ -648,7 +662,7 @@ async function deskMore(env, request, url, path, S, method, body, who) {
     const d = await tableDay(env, S, date), email = clean(body.email, 120).toLowerCase();
     const b = { date, slot, guests, name, email: email || null, phone: clean(body.phone, 40) || null, notes: clean(body.notes, 500) || null, venue: d.venue,
       area: d.areas && ['inside', 'outside'].includes(body.area) ? body.area : null, table_no: clean(body.table, 12) || null, channel: 'desk', is_test: /\btest\b/i.test(name) ? 1 : 0, idem: clean(body.idem, 64) || null };
-    const saved = await insertTable(env, S, b, d.cap, !!body.override);
+    const saved = await insertTable(env, S, b, d, !!body.override);
     if (!saved) return whyNoTable(env, S, b);
     if (!saved.repeat) {
       await log(env, saved.id, 'booked', who, { guests, override: !!body.override });
@@ -683,7 +697,8 @@ async function deskMore(env, request, url, path, S, method, body, who) {
         const title = clean(body.title, 80), venue = clean(body.venue, 60) || GATSBYS; if (!title) return bad('title');
         const first = clean(body.first, 5) || null, last = clean(body.last, 5) || null;
         if ((first && !HM.test(first)) || (last && !HM.test(last)) || toMin(first || T.first) > toMin(last || T.last)) return bad('slot');
-        await env.DB.prepare('INSERT OR REPLACE INTO evenings (key, venue, title, note, first, last, cap, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)')
+        await env.DB.prepare(`INSERT INTO evenings (key, venue, title, note, first, last, cap, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+          ON CONFLICT (key) DO UPDATE SET venue = excluded.venue, title = excluded.title, note = excluded.note, first = excluded.first, last = excluded.last, cap = excluded.cap, updated_at = excluded.updated_at`)   // keeps the menu and the picture
           .bind(key, venue, title, clean(body.note, 300) || null, first, last, int(body.cap, 1, 300), nowIso()).run();
       }
       await log(env, null, 'evening', who, { key, removed: !!body.remove });

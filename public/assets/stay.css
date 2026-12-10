@@ -32,3 +32,27 @@
 .st-new{background:var(--ocean);color:#fff}.st-doing{background:#f5e3cd;color:#74400f}.st-onway{background:#d9eef5;color:#134a5e}.st-done{background:var(--seafoam);color:var(--deep)}.st-cancelled{background:#eceae6;color:#6d6a63}
 main{padding-bottom:110px}
 @media (max-width:760px){.bag{border-radius:22px;padding:12px 12px 12px 18px}}
+/* home */
+.nowl{display:grid;gap:10px}
+.nowi{background:var(--sand);border-radius:16px;padding:12px 16px}.nowi b{display:block;font-weight:600}.nowi span{color:var(--soft);font-size:14.5px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.tile{text-align:left;min-height:84px;border-radius:20px;border:1px solid var(--line);background:var(--shell);padding:14px 16px;font:inherit;color:var(--ink);cursor:pointer}
+.tile:hover{border-color:var(--ocean)}.tile b{display:block;font:400 19px/1.25 var(--serif)}.tile small{display:block;color:var(--soft);font-size:14px;margin-top:4px}
+.info details.more{border-top:1px solid var(--line);padding:12px 0}.info details.more>summary{font:600 16px/1.4 var(--sans)}.info details.more p{margin:6px 0 0;color:var(--soft)}
+/* the menu card, like the table page */
+.mcard{background:var(--ocean) url(/img/waves-ocean.svg) 50%/cover no-repeat;color:#fff;border:0}
+.mcard .mtabs{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px}
+.mcard .mtabs::-webkit-scrollbar{display:none}
+.mcard .mtabs button{flex:none;min-height:42px;border-radius:999px;border:1px solid rgba(255,255,255,.4);background:transparent;color:#fff;font:500 15px/1 var(--sans);padding:0 16px;cursor:pointer}
+.mcard .mtabs button[aria-pressed=true]{background:var(--seafoam);border-color:var(--seafoam);color:var(--deep);font-weight:600}
+.mcard .meals button{font-size:16px;min-height:46px}
+.mcard .cats{margin-top:12px}.mcard .cats button{min-height:38px;font-size:14px}
+.mcard .hours{margin:10px 0 0;color:rgba(255,255,255,.86);font-size:15px}
+.mcard .dishes{columns:2;column-gap:34px;margin-top:10px}
+.mcard .dish{break-inside:avoid;border-color:rgba(255,255,255,.16)}.mcard .dish .d{color:rgba(255,255,255,.74)}
+.mcard .qty button{border-color:rgba(255,255,255,.6);background:transparent;color:#fff}.mcard .qty button.add{background:var(--seafoam);border-color:var(--seafoam);color:var(--deep)}
+.mcard .fine{margin:16px 0 0;font-size:13.5px;color:rgba(255,255,255,.72)}
+h3.sub{font-size:19px;margin:18px 0 8px}
+.cats2{margin-bottom:6px}
+@media (max-width:760px){.mcard .dishes{columns:1}.tiles{grid-template-columns:1fr 1fr}.tile{min-height:96px;padding:12px 14px}.tile b{font-size:17px}}
+.mcard .meals{flex-wrap:wrap}

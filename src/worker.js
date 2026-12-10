@@ -907,7 +907,7 @@ async function stayApi(env, request, url, p) {
   const s = await stayOf(env, request); if (!s) return bad('signin', 401);
   const X = await staySettings(env), M = await roomMenu(env);
   if (p === '/api/stay/me') {
-    const o = await env.DB.prepare('SELECT id, kind, title, items, note, total, when_text, status, created_at FROM orders WHERE stay = ? ORDER BY id DESC LIMIT 60').bind(s.id).all();
+    const o = await env.DB.prepare('SELECT id, kind, title, items, note, total, when_text, due, status, created_at FROM orders WHERE stay = ? ORDER BY id DESC LIMIT 60').bind(s.id).all();
     return json({ ok: true, first: s.name.split(/\s+/)[0], room: s.room, depart: s.depart, today: jmParts().date, now: jmParts().hm, fee: X.fee, orders: o.results.map(x => ({ ...x, items: JSON.parse(x.items || '[]') })) });
   }
   if (p === '/api/stay/spa') {
@@ -919,10 +919,15 @@ async function stayApi(env, request, url, p) {
     const body = await request.json().catch(() => null) || {}, note = clean(body.note, 300), now = jmParts();
     const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM orders WHERE stay = ? AND created_at > ?').bind(s.id, new Date(Date.now() - 36e5).toISOString()).first();
     if (recent.n >= 12) return bad('too_many', 429);                              // a safety net, not a rule guests should ever meet
-    let kind, title, items = [], total = 0, when = 'As soon as possible', spa = null;
+    let kind, title, items = [], total = 0, when = 'As soon as possible', spa = null, due = null;
     if (body.kind === 'food') {
       const m = M.menus.find(x => x.k === body.menu); if (!m) return bad('format');
-      if (now.hm < m.from || now.hm >= m.to) return bad('closed');
+      // As soon as possible while the menu is served, or a pre-order: any half hour of that menu, from 30 minutes ahead until check-out day.
+      if (body.time) {
+        const day = clean(body.day, 10), t = clean(body.time, 5);
+        if (!DAY.test(day) || !HM.test(t) || day < now.date || day > s.depart || t < m.from || toMinJ(t) > toMinJ(m.to) - 30 || Date.parse(day + 'T' + t + ':00Z') - JM < Date.now() + 25 * 60e3) return bad('time');
+        due = day + ' ' + t; when = (day === now.date ? 'Today' : prettyDate(day).replace(/, \d{4}$/, '')) + ', ' + to12(t);
+      } else if (now.hm < m.from || now.hm >= m.to) return bad('closed');
       for (const [name, q] of (Array.isArray(body.items) ? body.items : []).slice(0, 30)) {
         const it = m.sections.flatMap(x => x.items).find(x => x.n === name), qty = int(q, 1, 20); if (!it || !qty) return bad('format');
         items.push([it.n, qty, it.p]); total += it.p * qty;
@@ -935,15 +940,15 @@ async function stayApi(env, request, url, p) {
       if (!it || !DAY.test(date) || !HM.test(start) || date < now.date || date > s.depart) return bad('format');
       const min = it.min + add.reduce((n, a) => n + a.min, 0);
       if (!(await spaFree(env, date, min, X.rooms, M.spaHours, it.notice || 1)).includes(start)) return bad('taken', 409);
-      kind = 'spa'; title = it.n + ', ' + it.min + ' min'; items = [[it.n, 1, it.p], ...add.map(a => [a.n + ' (add-on)', 1, a.p])];
+      kind = 'spa'; due = date + ' ' + start; title = it.n + ', ' + it.min + ' min'; items = [[it.n, 1, it.p], ...add.map(a => [a.n + ' (add-on)', 1, a.p])];
       total = Math.round(items.reduce((n, x) => n + x[2], 0) * 1.25 * 100) / 100; when = prettyDate(date) + ', ' + to12(start);
       spa = { date, start, end: toHm(toMinJ(start) + min) };
     } else if (body.kind === 'request') {
       const a = M.ask.find(x => x.k === body.what); if (!a) return bad('format'); if (a.k === 'other' && note.length < 3) return bad('note');
       kind = 'request'; title = a.n; when = clean(body.when, 60) || when;
     } else return bad('format');
-    const r = await env.DB.prepare(`INSERT INTO orders (stay, kind, title, items, note, total, when_text, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, 'new', ?)`)
-      .bind(s.id, kind, title, JSON.stringify(items), note || null, total, when, nowIso()).run();
+    const r = await env.DB.prepare(`INSERT INTO orders (stay, kind, title, items, note, total, when_text, due, status, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new', ?)`)
+      .bind(s.id, kind, title, JSON.stringify(items), note || null, total, when, due, nowIso()).run();
     if (spa) {                                                                  // the time is taken in the same breath, and given back if someone was quicker
       const b = await env.DB.prepare(`INSERT INTO spa_busy (date, start, end, note, order_id, created_at) SELECT ?1, ?2, ?3, ?4, ?5, ?6
         WHERE (SELECT COUNT(*) FROM spa_busy WHERE date = ?1 AND start < ?3 AND end > ?2) < ?7`).bind(spa.date, spa.start, spa.end, title, r.meta.last_row_id, nowIso(), X.rooms).run();
@@ -968,7 +973,7 @@ async function deskStay(env, path, method, body, url, who) {
       const id = int(body.id, 1, 1e9);
       if (body.do === 'in') {
         const room = clean(body.room, 10), name = clean(body.name, 80), depart = clean(body.depart, 10), email = clean(body.email, 120).toLowerCase(), today = jmParts().date;
-        if (!room) return bad('room'); if (name.length < 2) return bad('name'); if (!DAY.test(depart) || depart < today || depart > addDays(today, 90)) return bad('date');
+        if (!room) return bad('room'); if (name.length < 2) return bad('name'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad('email'); if (!DAY.test(depart) || depart < today || depart > addDays(today, 90)) return bad('date');
         if (await env.DB.prepare(`SELECT 1 FROM stays WHERE room = ? AND status = 'in'`).bind(room).first()) return bad('room_taken', 409);
         made = { code: roomCode(), token: randomToken() + randomToken() };
         const r = await env.DB.prepare(`INSERT INTO stays (room, name, email, phone, guests, arrive, depart, code, token, status, created_at, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'in', ?, ?)`)
@@ -979,10 +984,19 @@ async function deskStay(env, path, method, body, url, who) {
         await env.DB.prepare(`UPDATE stays SET code = ?, token = ? WHERE id = ? AND status = 'in'`).bind(await sha('code.' + made.code), await sha(made.token), id).run();      // the old code stops working everywhere
       } else if (body.do === 'out' && id) {
         await env.DB.prepare(`UPDATE stays SET status = 'out', closed_at = ? WHERE id = ?`).bind(nowIso(), id).run();
-      } else if (body.do === 'depart' && id && DAY.test(clean(body.depart, 10))) {
-        await env.DB.prepare(`UPDATE stays SET depart = ? WHERE id = ? AND status = 'in'`).bind(clean(body.depart, 10), id).run();
+      } else if (body.do === 'edit' && id) {                                     // a typo at check-in, a new room, a longer stay
+        const room = clean(body.room, 10), name = clean(body.name, 80), depart = clean(body.depart, 10), email = clean(body.email, 120).toLowerCase();
+        if (!room) return bad('room'); if (name.length < 2) return bad('name'); if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) return bad('email'); if (!DAY.test(depart) || depart < jmParts().date) return bad('date');
+        if (await env.DB.prepare(`SELECT 1 FROM stays WHERE room = ? AND status = 'in' AND id != ?`).bind(room, id).first()) return bad('room_taken', 409);
+        await env.DB.prepare(`UPDATE stays SET room = ?, name = ?, email = ?, phone = ?, guests = ?, depart = ? WHERE id = ? AND status = 'in'`).bind(room, name, email, clean(body.phone, 40) || null, int(body.guests, 1, 12) || null, depart, id).run();
       } else return bad('format');
       await log(env, null, 'stay:' + body.do, who, { id: made ? made.id : id });
+      if (made) {                                                               // the welcome email: their code and their link
+        const s = await env.DB.prepare('SELECT * FROM stays WHERE id = ?').bind(made.id).first();
+        made.emailed = !!(s && s.email) && await formspark(env, env.FS_STAY, `Your stay: ${s.name}, Room ${s.room}`, {
+          update: 'Welcome to Negril FootePrints Hotel, ' + s.name.split(/\s+/)[0], name: s.name, first_name: s.name.split(/\s+/)[0], email: s.email, room: s.room, code: made.code,
+          depart: prettyDate(s.depart) + ', 12 PM', date: 'Room ' + s.room, guests: 'your code is inside', link: (env.PUBLIC_URL || '') + '/stay/#k=' + made.token, site: (env.PUBLIC_URL || '') + '/stay/' }, null, 'Your stay');
+      }
     }
     const r = await env.DB.prepare(`SELECT s.id, s.room, s.name, s.email, s.phone, s.guests, s.arrive, s.depart, (SELECT COUNT(*) FROM orders o WHERE o.stay = s.id AND o.status != 'cancelled') AS orders
       FROM stays s WHERE s.status = 'in' ORDER BY s.room`).all();
@@ -995,7 +1009,7 @@ async function deskStay(env, path, method, body, url, who) {
       if (st === 'cancelled') await env.DB.prepare('DELETE FROM spa_busy WHERE order_id = ?').bind(id).run();
     }
     const since = new Date(Date.now() - 36 * 36e5).toISOString();
-    const r = await env.DB.prepare(`SELECT o.*, s.room, s.name FROM orders o JOIN stays s ON s.id = o.stay WHERE o.status IN ('new', 'doing', 'onway') OR o.created_at > ? ORDER BY o.id DESC LIMIT 120`).bind(since).all();
+    const r = await env.DB.prepare(`SELECT o.*, s.room, s.name FROM orders o JOIN stays s ON s.id = o.stay WHERE o.status IN ('new', 'doing', 'onway') OR o.created_at > ? ORDER BY COALESCE(o.due, o.created_at) DESC LIMIT 120`).bind(since).all();
     return json({ ok: true, fee: S.roomFee, orders: r.results.map(x => ({ ...x, items: JSON.parse(x.items || '[]') })) });
   }
   if (path === '/api/desk/spa') {

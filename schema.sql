@@ -114,11 +114,20 @@ INSERT OR IGNORE INTO settings (key, value) VALUES ('hook_secret', lower(hex(ran
 -- Saturday (Karina, 9 December 2026): dinner is at Blushy's with the bonfire, at the usual times. Seats to confirm with the hotel.
 INSERT OR IGNORE INTO evenings (key, venue, title, note, updated_at) VALUES
   ('dow6', 'Blushy’s Bar & Grill', 'Saturday dinner by the bonfire', 'On Saturdays, dinner is at Blushy’s Bar & Grill by the beach. The bonfire starts at 7 PM.', '2026-12-09');
--- Festive dinners 2026 have their own hours and are booked in Eat App.
-INSERT OR IGNORE INTO closures (product, date, reason, added_at) VALUES
-  ('table', '2026-12-24', 'Festive dinner, booked in Eat App', '2026-12-09'),
-  ('table', '2026-12-25', 'Festive dinner, booked in Eat App', '2026-12-09'),
-  ('table', '2026-12-31', 'Festive dinner, booked in Eat App', '2026-12-09');
+-- Special dinners (the hotel's sales calendar, 9 December 2026). Online booking is closed for them; the calendar shows the name and the text.
+-- Hours for December 2026: the F&B Manager, 6 December. To open one for booking, reopen the date on the desk and set its times there.
+INSERT OR IGNORE INTO evenings (key, venue, title, note, first, last, updated_at) VALUES
+  ('2026-12-24', 'Gatsby’s Restaurant', 'Christmas Eve dinner', 'Dinner from 6 PM to midnight, with the last seating at 11 PM.', '18:00', '23:00', '2026-12-09'),
+  ('2026-12-25', 'Gatsby’s Restaurant', 'Christmas Day dinner', 'Dinner from 6 PM to 10 PM, with the last seating at 9 PM.', '18:00', '21:00', '2026-12-09'),
+  ('2026-12-31', 'Gatsby’s Restaurant', 'New Year’s Eve dinner', 'Dinner from 6 PM to 1:30 AM, with the last seating at midnight.', '18:00', '23:30', '2026-12-09'),
+  ('2027-02-14', 'Gatsby’s Restaurant', 'Valentine’s dinner', 'A special evening for two. The details are coming soon.', NULL, NULL, '2026-12-09'),
+  ('2027-05-09', 'Gatsby’s Restaurant', 'Mother’s Day', 'A special day for mothers. The details are coming soon.', NULL, NULL, '2026-12-09'),
+  ('2027-06-20', 'Gatsby’s Restaurant', 'Father’s Day', 'A special day for fathers. The details are coming soon.', NULL, NULL, '2026-12-09'),
+  ('2027-11-25', 'Gatsby’s Restaurant', 'Thanksgiving dinner', 'The details are coming soon.', NULL, NULL, '2026-12-09'),
+  ('2027-12-24', 'Gatsby’s Restaurant', 'Christmas Eve dinner', 'The details are coming soon.', NULL, NULL, '2026-12-09'),
+  ('2027-12-25', 'Gatsby’s Restaurant', 'Christmas Day dinner', 'The details are coming soon.', NULL, NULL, '2026-12-09'),
+  ('2027-12-31', 'Gatsby’s Restaurant', 'New Year’s Eve dinner', 'The details are coming soon.', NULL, NULL, '2026-12-09');
+INSERT OR IGNORE INTO closures (product, date, reason, added_at) SELECT 'table', key, 'Special dinner: ' || title, '2026-12-09' FROM evenings WHERE key LIKE '20%';
 
 -- ---------- requests from the website forms ----------
 CREATE TABLE IF NOT EXISTS requests (

@@ -76,7 +76,14 @@ t_intro = wait(p('Thank you for your request. Bookings for this evening aren’t
 t_rest = '{{#unless data.waitlist}}' + t_rest + '{{/unless}}'
 table = page('email-table.jpg', 'The dining room at Gatsby’s Restaurant', 'Dinner', t_title, t_intro, t_details, t_rest)
 
+# ---------- the welcome email at check-in: the guest's own page for the stay ----------
+s_intro = p('Welcome! Your room is ready, and so is your own page for the stay. Order food and drinks to your room, book a treatment at Audrey’s Spa, or ask us for anything, all from your phone.')
+s_details = ''.join([row('Room', '{{data.room}}'), row('Check-out', '{{data.depart}}'), row('Your code', '<strong style="letter-spacing:3px;">{{data.code}}</strong>')])
+s_good = li('Everything goes on your room bill: you sign the check when it arrives.') + li('You can order now, or choose a time for later.') + li('The page stays open until check-out.')
+s_rest = btn('{{data.link}}', 'Open my page') + p('Or open <a href="{{data.site}}" ' + A + '>{{data.site}}</a> and enter your room number and code.') + good_list(s_good)
+stay = page('email-daypass.jpg', 'The infinity pool, the Skywalk and the sea', 'Your stay', 'Welcome, {{data.first_name}}', s_intro, s_details, s_rest)
+
 os.makedirs(OUT, exist_ok=True)
-for name, html in (('daypass', daypass), ('table', table)):
+for name, html in (('daypass', daypass), ('table', table), ('stay', stay)):
     open(os.path.join(OUT, name + '.html'), 'w', encoding='utf-8').write(html); print(name, len(html), 'characters')
 open(os.path.join(OUT, 'subjects.txt'), 'w', encoding='utf-8').write('Subject of every guest email (the service writes the text):\n{{data.update}}\n')

@@ -53,7 +53,17 @@ ASK = [  # what a guest can ask for from the room (facts: policies, rooms in det
   ('towels', 'Fresh towels', ''), ('pillows', 'Extra pillows', ''), ('cleaning', 'Room cleaning', 'Tell us a good time.'), ('hairdryer', 'A hair dryer', ''), ('steamer', 'A clothes steamer', ''),
   ('crib', 'A crib for a little one', ''), ('latecheckout', 'Late check-out', 'Until 3 PM US$60, until 6 PM US$120, when the room is free.'),
   ('transfer', 'Airport transfer to Montego Bay', 'Private car, US$125 one way for up to 4 people.'), ('other', 'Something else', 'Write what you need.')]
-out = {'menus': menus, 'spa': [{'t': t, 'items': [{'n': x[0], 'min': x[1], 'p': x[2], 'd': D.get(x[0], ''), **({'notice': x[3]} if len(x) > 3 else {})} for x in l]} for t, l in SPA],
+INFO = [  # the home screen's "Good to know" (Studio facts: dining, policies, weekly life, contacts)
+  ('Check-out', 'By 12 PM. A late check-out, when the room is free: US$60 until 3 PM, US$120 until 6 PM.'),
+  ('Breakfast', 'Continental breakfast is included with your room, 7:30 – 11 AM at Blushy’s Bar & Grill. Hot dishes are à la carte.'),
+  ('Lunch and dinner', 'Lunch 11 AM – 6 PM at Blushy’s Bar & Grill. Dinner 6 – 10 PM at Gatsby’s Restaurant, last seating at 9 PM.'),
+  ('Happy hour', 'Every day 4 – 6 PM at Blushy’s Bar & Grill: two for one on selected cocktails, martinis and Red Stripe.'),
+  ('Saturday bonfire', 'Every Saturday at 7 PM on the beach.'),
+  ('Pool and beach', 'The infinity pool is open 9 AM – 5 PM with a lifeguard. Beach towels with your towel card. Kayaks are complimentary, and you can snorkel straight from the beach.'),
+  ('Coffee and tea', 'The coffee and tea station for hotel guests opens at 6:30 AM.'),
+  ('Paying', 'The hotel is cashless: cards, Apple Pay and Google Pay.'),
+  ('Front desk', 'WhatsApp +1 (855) 822-3591.')]
+out = {'menus': menus, 'info': [{'t': a, 'd': b} for a, b in INFO], 'whatsapp': '18558223591', 'spa': [{'t': t, 'items': [{'n': x[0], 'min': x[1], 'p': x[2], 'd': D.get(x[0], ''), **({'notice': x[3]} if len(x) > 3 else {})} for x in l]} for t, l in SPA],
        'addons': [{'n': a, 'min': b, 'p': c} for a, b, c in ADDONS], 'spaNote': 'Please arrive 10 minutes early for a short consultation with your therapist. Wear something comfortable: we provide the linens.',
        'ask': [{'k': k, 'n': a, 'd': d} for k, a, d in ASK], 'spaHours': ['09:00', '17:00']}
 assert n > 60, n

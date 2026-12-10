@@ -4,226 +4,34 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex">
-<title>Day Pass desk · Negril FootePrints Hotel</title>
+<meta name="theme-color" content="#0f3d44">
+<title>FootePrints Online Desk</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fraunces:opsz,wght@9..144,300..500&display=swap">
-<style>
-:root{--ocean:#0f3d44;--deep:#0a2c32;--sand:#efebe3;--shell:#fdfcfa;--seafoam:#7dd3bc;--seafoam-ink:#0c4a3f;--ink:#16343a;--soft:#4a5f63;--line:#ddd6c9;--err:#a9432c;
-  --serif:"Fraunces",Georgia,serif;--sans:"Figtree",-apple-system,"Segoe UI",Roboto,sans-serif}
-*{box-sizing:border-box}
-body{margin:0;background:var(--sand);color:var(--ink);font:400 16px/1.5 var(--sans)}
-header{background:var(--ocean);color:#fff;padding:12px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;position:sticky;top:0;z-index:5}
-header b{font:400 20px/1 var(--serif)}
-header button{background:transparent;border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:999px;padding:8px 14px;font:500 14px var(--sans);cursor:pointer}
-main{max-width:980px;margin:0 auto;padding:16px;display:grid;gap:14px}
-.card{background:#fff;border:1px solid var(--line);border-radius:22px;padding:16px}
-h2{font:400 22px/1.2 var(--serif);margin:0 0 10px}
-.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
-.bar input[type=date]{max-width:180px}
-input,select,textarea{font:400 16px/1.3 var(--sans);color:var(--ink);background:var(--shell);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
-button.b{min-height:42px;border-radius:999px;border:1px solid var(--ocean);background:#fff;color:var(--ocean);font:600 15px/1 var(--sans);padding:0 16px;cursor:pointer}
-button.p{background:var(--ocean);color:#fff}
-button.s{background:var(--seafoam);border-color:var(--seafoam);color:var(--deep)}
-button.d{border-color:var(--err);color:var(--err)}
-button:disabled{opacity:.45;cursor:default}
-.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:12px}
-.stats div b{display:block;font:400 30px/1 var(--serif)}
-.stats div span{color:var(--soft);font-size:14px}
-.closed{background:#fbe9e3;color:var(--err);border-radius:12px;padding:10px 12px;margin-top:12px;font-weight:600}
-.bk{border-top:1px solid var(--line);padding:14px 0;display:grid;grid-template-columns:1fr auto;gap:8px 16px}
-.bk:first-child{border-top:0}
-.bk .nm{font-weight:600;font-size:18px}
-.bk .meta{color:var(--soft);font-size:14px}
-.bk .notes{background:var(--shell);border-radius:10px;padding:6px 10px;font-size:14px;margin-top:6px}
-.bk .acts{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;align-items:start}
-.tag{display:inline-block;font:600 11px/1 var(--sans);letter-spacing:.08em;text-transform:uppercase;border-radius:999px;padding:5px 9px;margin-left:6px;vertical-align:2px}
-.t-confirmed{background:var(--sand);color:var(--ink)}.t-arrived{background:var(--seafoam);color:var(--deep)}.t-noshow{background:#f2dcc9;color:#7a3b16}.t-cancelled{background:#eee;color:#888}
-.t-test{background:#e9e3ff;color:#4b3c8c}
-.cancelled{opacity:.55}
-@media (max-width:640px){.bk{grid-template-columns:1fr}.bk .acts{justify-content:flex-start}}
-.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
-label{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
-details>summary{cursor:pointer;font:400 20px/1.2 var(--serif);list-style:none}
-details>summary::after{content:" +";color:var(--seafoam-ink)}
-details[open]>summary::after{content:" −"}
-.err{color:var(--err);min-height:1em}
-.ok{color:var(--seafoam-ink);font-weight:600}
-table{width:100%;border-collapse:collapse;font-size:15px}
-td{border-top:1px solid var(--line);padding:8px 4px}
-.login{max-width:380px;width:calc(100% - 32px);margin:12vh auto;text-align:center}
-.login h1{font:300 32px/1.1 var(--serif);margin:0 0 14px}
-[hidden]{display:none!important}
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..400&display=swap">
+<link rel="stylesheet" href="/assets/desk.css">
 </head>
 <body>
-<div id="login" class="card login" hidden>
-  <h1>Day Pass desk</h1>
-  <form id="lf"><input id="pw" type="password" autocomplete="current-password" placeholder="Desk password" aria-label="Desk password">
-  <p><button class="b p" style="width:100%">Sign in</button></p><p class="err" id="lerr"></p></form>
+<div id="login" hidden>
+  <form id="lf">
+    <img src="/img/logo-white.png" alt="Negril FootePrints Hotel">
+    <h1>FootePrints <em>Online Desk</em></h1>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="Desk password" aria-label="Desk password">
+    <button class="b s">Sign in</button><p class="err" id="lerr" role="alert"></p>
+  </form>
 </div>
 
 <div id="app" hidden>
-<header><b>Day Pass desk</b><button id="out" type="button">Sign out</button></header>
-<main>
-  <section class="card">
-    <div class="bar">
-      <button class="b" id="prev" type="button" aria-label="Previous day">‹</button>
-      <button class="b" id="tod" type="button">Today</button>
-      <button class="b" id="next" type="button" aria-label="Next day">›</button>
-      <input type="date" id="date" aria-label="Date">
-    </div>
-    <h2 id="pretty" style="margin-top:14px"></h2>
-    <div class="stats">
-      <div><b id="booked">0</b><span>booked of <span id="limit">20</span></span></div>
-      <div><b id="left">0</b><span>places left</span></div>
-      <div><b id="arrived">0</b><span>arrived</span></div>
-    </div>
-    <div id="closed" class="closed" hidden></div>
-  </section>
-
-  <section class="card"><div id="list"></div></section>
-
-  <section class="card">
-    <details id="addbox"><summary>Add a booking (phone or walk-in)</summary>
-      <form id="af" style="margin-top:12px">
-        <div class="grid2">
-          <div><label for="a-date">Date</label><input id="a-date" type="date" required></div>
-          <div><label for="a-adults">Adults (13+)</label><input id="a-adults" type="number" min="1" value="2" required></div>
-          <div><label for="a-children">Children (4–12)</label><input id="a-children" type="number" min="0" value="0"></div>
-          <div><label for="a-infants">Little ones (0–3)</label><input id="a-infants" type="number" min="0" value="0"></div>
-        </div>
-        <div class="grid2" style="margin-top:10px">
-          <div><label for="a-name">Name</label><input id="a-name" required></div>
-          <div><label for="a-phone">Phone</label><input id="a-phone" type="tel"></div>
-          <div><label for="a-email">Email (optional)</label><input id="a-email" type="email"></div>
-        </div>
-        <div style="margin-top:10px"><label for="a-notes">Notes</label><input id="a-notes"></div>
-        <p><label><input type="checkbox" id="a-notify" style="width:auto"> Email the guest a confirmation</label>
-           <label><input type="checkbox" id="a-over" style="width:auto"> Allow over the daily limit</label></p>
-        <button class="b p">Add booking</button> <span class="err" id="aerr"></span>
-      </form>
-    </details>
-  </section>
-
-  <section class="card">
-    <h2>Find a booking</h2>
-    <input id="q" placeholder="Name, email, phone or code (DP-…)" aria-label="Search">
-    <table id="res"></table>
-  </section>
-
-  <section class="card">
-    <details><summary>Closed days</summary>
-      <p style="color:var(--soft);font-size:14px">24 December – 1 January is always closed. Close a day for a private event or holiday; guests can’t book it.</p>
-      <div class="bar"><input type="date" id="c-date" aria-label="Date to close"><input id="c-reason" placeholder="Reason (e.g. private event)" style="flex:1;min-width:180px"><button class="b p" id="c-add" type="button">Close this day</button></div>
-      <p class="err" id="cerr"></p>
-      <table id="clist"></table>
-    </details>
-  </section>
-
-  <section class="card">
-    <details><summary>Limits and monthly numbers</summary>
-      <div class="grid2" style="margin-top:12px">
-        <div><label for="s-limit">People per day</label><input id="s-limit" type="number" min="1"></div>
-        <div><label for="s-max">People per booking</label><input id="s-max" type="number" min="1"></div>
-      </div>
-      <p><button class="b p" id="s-save" type="button">Save limits</button> <span id="smsg"></span></p>
-      <div class="bar" style="margin-top:10px"><input type="month" id="x-month" aria-label="Month" style="max-width:200px"><button class="b" id="x-go" type="button">Download the month (CSV)</button></div>
-    </details>
-  </section>
-</main>
+  <header class="top">
+    <div class="ttl">FootePrints <em>Online Desk</em></div>
+    <img src="/img/logo-white.png" alt="Negril FootePrints Hotel">
+    <div class="me"><label for="who">Working today</label><input id="who" class="top-name" maxlength="30" placeholder="Your name" autocomplete="given-name"><button class="ghost" id="out" type="button">Sign out</button></div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="Sections"></nav>
+  <main id="page"></main>
 </div>
-
-<script>
-(function(){
-  var $ = function(id){ return document.getElementById(id); }, day = null;
-  var jmToday = function(){ return new Date(Date.now() - 5 * 3600e3).toISOString().slice(0,10); };
-  var add = function(d, n){ var x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0,10); };
-  function api(path, body){
-    return fetch('/api/desk/' + path, { method: body ? 'POST' : 'GET', headers: body ? { 'content-type':'application/json' } : {}, body: body ? JSON.stringify(body) : undefined, credentials:'same-origin' })
-      .then(function(r){ return r.json().then(function(j){ if (r.status === 401 && j.error === 'signin') { showLogin(); throw j; } return j; }); });
-  }
-  function showLogin(){ $('app').hidden = true; $('login').hidden = false; $('pw').focus(); }
-  function esc(s){ return String(s == null ? '' : s).replace(/[&<>"]/g, function(c){ return { '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]; }); }
-
-  $('lf').onsubmit = function(e){ e.preventDefault();
-    fetch('/api/desk/login', { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify({ password:$('pw').value }) })
-      .then(function(r){ return r.json(); }).then(function(j){
-        if (!j.ok){ $('lerr').textContent = j.error === 'wait' ? 'Too many tries. Please wait 15 minutes.' : j.error === 'not_set_up' ? 'The desk password isn’t set up yet.' : 'That password isn’t right.'; return; }
-        $('pw').value = ''; $('login').hidden = true; $('app').hidden = false; go(jmToday()); loadClosures(); loadSettings();
-      });
-  };
-  $('out').onclick = function(){ api('logout', {}).then(showLogin); };
-
-  function go(d){
-    day = d; $('date').value = d; $('a-date').value = $('a-date').value || d;
-    api('day?date=' + d).then(function(j){
-      $('app').hidden = false; $('login').hidden = true;
-      $('pretty').textContent = j.pretty + (d === jmToday() ? ' · today' : '');
-      $('booked').textContent = j.booked; $('limit').textContent = j.limit; $('left').textContent = Math.max(0, j.limit - j.booked); $('arrived').textContent = j.arrived;
-      $('closed').hidden = !j.closed; $('closed').textContent = j.closed ? 'Closed to day visitors: ' + j.closed : '';
-      var box = $('list'); box.innerHTML = '';
-      if (!j.bookings.length){ box.innerHTML = '<p style="color:var(--soft);margin:0">No Day Pass bookings for this day.</p>'; return; }
-      j.bookings.forEach(function(b){
-        var el = document.createElement('div'); el.className = 'bk' + (b.status === 'cancelled' ? ' cancelled' : '');
-        el.innerHTML = '<div><span class="nm">' + esc(b.name) + '</span><span class="tag t-' + b.status + '">' + (b.status === 'noshow' ? 'no-show' : b.status) + '</span>'
-          + (b.is_test ? '<span class="tag t-test">test</span>' : '')
-          + '<div class="meta">' + esc(b.guestsText) + ' · ' + (b.due ? '$' + b.due + ' to pay' : 'free') + ' · ' + esc(b.code) + (b.channel === 'desk' ? ' · added at desk' : '') + '</div>'
-          + '<div class="meta">' + (b.phone ? '<a href="tel:' + esc(b.phone.replace(/[^\d+]/g,'')) + '">' + esc(b.phone) + '</a>' : '') + (b.email ? ' · ' + esc(b.email) : '') + (b.heard ? ' · heard via ' + esc(b.heard) : '') + '</div>'
-          + (b.notes ? '<div class="notes">' + esc(b.notes) + '</div>' : '') + '</div><div class="acts"></div>';
-        var acts = el.querySelector('.acts');
-        function btn(label, cls, status, notify){ var x = document.createElement('button'); x.type = 'button'; x.className = 'b ' + cls; x.textContent = label;
-          x.onclick = function(){
-            if (status === 'cancelled' && x.dataset.sure !== '1'){ x.dataset.sure = '1'; x.textContent = 'Tap again to cancel'; return; }
-            x.disabled = true; api('status', { id:b.id, status:status, notify:notify }).then(function(r){ if (!r.ok) alertLine(r); go(day); });
-          }; acts.appendChild(x); }
-        if (b.status === 'confirmed'){ btn('Arrived', 's', 'arrived'); btn('No-show', '', 'noshow'); btn('Cancel', 'd', 'cancelled', true); }
-        else if (b.status === 'cancelled'){ btn('Restore', '', 'confirmed'); }
-        else { btn('Undo', '', 'confirmed'); }
-        box.appendChild(el);
-      });
-    }).catch(function(){});
-  }
-  function alertLine(r){ $('aerr').textContent = r.error === 'full' ? 'No room left that day (' + (r.left || 0) + ' places).' : 'Couldn’t save: ' + r.error; }
-  $('prev').onclick = function(){ go(add(day, -1)); };
-  $('next').onclick = function(){ go(add(day, 1)); };
-  $('tod').onclick = function(){ go(jmToday()); };
-  $('date').onchange = function(){ if ($('date').value) go($('date').value); };
-
-  $('af').onsubmit = function(e){ e.preventDefault(); $('aerr').textContent = '';
-    api('add', { date:$('a-date').value, adults:+$('a-adults').value, children:+$('a-children').value || 0, infants:+$('a-infants').value || 0,
-      name:$('a-name').value, phone:$('a-phone').value, email:$('a-email').value, notes:$('a-notes').value,
-      notify:$('a-notify').checked, override:$('a-over').checked, idem:String(Date.now()) + Math.random() })
-    .then(function(r){
-      if (!r.ok){ $('aerr').textContent = r.error === 'full' || r.error === 'not_enough' ? 'Not enough room that day (' + (r.left || 0) + ' left). Tick “Allow over the daily limit” to add anyway.' : r.error === 'need_adult' ? 'Add at least one adult.' : r.error === 'name' ? 'Add a name.' : 'Couldn’t add: ' + r.error; return; }
-      $('aerr').innerHTML = '<span class="ok">Added ' + esc(r.code) + '.</span>'; ['a-name','a-phone','a-email','a-notes'].forEach(function(k){ $(k).value = ''; }); go($('a-date').value);
-    });
-  };
-
-  var t = null;
-  $('q').oninput = function(){ clearTimeout(t); var v = $('q').value.trim(); t = setTimeout(function(){
-    if (v.length < 2){ $('res').innerHTML = ''; return; }
-    api('search?q=' + encodeURIComponent(v)).then(function(j){
-      $('res').innerHTML = j.results.map(function(b){ return '<tr><td><a href="#" data-d="' + b.date + '">' + b.date + '</a></td><td>' + esc(b.name) + '</td><td>' + b.guests + ' ppl</td><td>' + esc(b.code) + '</td><td>' + b.status + '</td></tr>'; }).join('') || '<tr><td>Nothing found.</td></tr>';
-      $('res').querySelectorAll('a').forEach(function(a){ a.onclick = function(e){ e.preventDefault(); go(a.dataset.d); window.scrollTo(0,0); }; });
-    }); }, 250); };
-
-  function loadClosures(body){
-    api('closures', body).then(function(j){
-      if (!j.ok){ $('cerr').textContent = 'Couldn’t save.'; return; }
-      $('clist').innerHTML = j.closures.map(function(c){ return '<tr><td>' + c.date + '</td><td>' + esc(c.reason || '') + (c.booked ? ' <b style="color:var(--err)">· ' + c.booked + ' already booked</b>' : '') + '</td><td><button class="b" type="button" data-d="' + c.date + '">Reopen</button></td></tr>'; }).join('');
-      $('clist').querySelectorAll('button').forEach(function(b){ b.onclick = function(){ loadClosures({ date:b.dataset.d, remove:true }); }; });
-    });
-  }
-  $('c-add').onclick = function(){ if (!$('c-date').value){ $('cerr').textContent = 'Choose a date.'; return; } $('cerr').textContent = ''; loadClosures({ date:$('c-date').value, reason:$('c-reason').value }); $('c-reason').value = ''; };
-
-  function loadSettings(body){ api('settings', body).then(function(j){ if (!j.ok){ $('smsg').textContent = 'Couldn’t save.'; return; } $('s-limit').value = j.settings.limit; $('s-max').value = j.settings.max; if (body) $('smsg').innerHTML = '<span class="ok">Saved.</span>'; }); }
-  $('s-save').onclick = function(){ loadSettings({ limit:+$('s-limit').value, max:+$('s-max').value }); };
-  $('x-month').value = jmToday().slice(0,7);
-  $('x-go').onclick = function(){ location.href = '/api/desk/export?month=' + $('x-month').value; };
-
-  go(jmToday()); loadClosures(); loadSettings();
-})();
-</script>
+<div id="toast" role="status" hidden></div>
+<script src="/assets/plan.js"></script>
+<script src="/assets/desk.js"></script>
 </body>
 </html>

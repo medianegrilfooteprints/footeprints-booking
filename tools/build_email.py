@@ -3,7 +3,7 @@
 One template for every Day Pass email. The service sends a field only when it applies:
 moved (new date), cancelled, reminder (the evening before). Paste the file into the autoresponder of
 both Day Pass forms, "Your Day Pass" and "Your Day Pass tomorrow"; the subject lines are in emails/subjects.txt.
-table.html goes into the form "Your table": booked, moved, reminder, cancelled, and group (a request for 6 or more).
+table.html goes into the form "Your table": booked, moved, reminder, cancelled, group (a request for 6 or more) and waitlist (a special evening that isn't open yet).
 """
 import os
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'emails')
@@ -65,11 +65,15 @@ t_intro = group(p('Thank you for choosing us for your group. Your table isn’t 
     pick(p('Your table is reserved, and we look forward to welcoming you for dinner.'), p('Your table has moved to the time below. We look forward to welcoming you.'),
          p('A quick note before dinner tomorrow. Everything you need is below.'), p('Your table below has been cancelled. If you’d like to come another evening, you’re always welcome.')))
 t_details = ''.join(['{{#if data.booking}}' + row('Booking', '{{data.booking}}') + '{{/if}}', row('Name', '{{data.name}}'), '{{#if data.evening}}' + row('Evening', '{{data.evening}}') + '{{/if}}', row('Date', '{{data.date}}'), row('Time', '{{data.time}}'), row('Guests', '{{data.guests}}'),
-    row('Where', '{{data.where}}'), '{{#if data.seating}}' + row('Seating', '{{data.seating}}') + '{{/if}}', '{{#if data.menu}}' + row('Menu', '{{data.menu}}') + '{{/if}}'])
+    '{{#if data.where}}' + row('Where', '{{data.where}}') + '{{/if}}', '{{#if data.seating}}' + row('Seating', '{{data.seating}}') + '{{/if}}', '{{#if data.menu}}' + row('Menu', '{{data.menu}}') + '{{/if}}'])
 t_good = '{{#if data.group}}' + li('Groups of 6 or more pay a US$100 non-refundable deposit.') + '{{else}}' + li('We hold your table for 15 minutes.') + '{{#unless data.evening}}' + li('Your table is yours for two hours.') + '{{/unless}}' + '{{/if}}'
 t_good += '{{#if data.gatsbys}}' + li('The dress code is resort casual: no swimwear, cover-ups or bare feet.') + '{{/if}}' + li('The property is cashless: please pay by card.')
 t_rest = ('{{#if data.cancelled}}' + btn('{{data.book_again}}', 'Book another table') + '{{else}}' + good_list(t_good)
     + '{{#unless data.group}}' + p('Plans changed? You can change the time or cancel yourself until two hours before.') + btn('{{data.manage}}', 'Change the time or cancel') + '{{/unless}}{{/if}}')
+def wait(yes, no): return '{{#if data.waitlist}}' + yes + '{{else}}' + no + '{{/if}}'
+t_title = wait('You’re on our list', t_title)
+t_intro = wait(p('Thank you for your request. Bookings for this evening aren’t open yet. We’ll write to you as soon as they are, so you can reserve your table.'), t_intro)
+t_rest = '{{#unless data.waitlist}}' + t_rest + '{{/unless}}'
 table = page('email-table.jpg', 'The dining room at Gatsby’s Restaurant', 'Dinner', t_title, t_intro, t_details, t_rest)
 
 os.makedirs(OUT, exist_ok=True)

@@ -551,12 +551,12 @@ async function importBooking(env, d) {
   const adults = int(d.adults, 0, 100), children = int(d.children || 0, 0, 100), infants = int(d.infants || 0, 0, 100), name = clean(d.name, 80), t = Date.parse(d.created || '');
   if (!ref || !from || !DAY.test(date) || adults === null || children === null || infants === null || !(adults + children + infants) || !name || (product === 'table' && !HM.test(slot))) return bad('format');
   const status = ['confirmed', 'arrived', 'noshow', 'cancelled'].includes(d.status) ? d.status : 'confirmed';
-  const venue = product === 'table' ? evening(await eveningRules(env), date, (await settings(env)).table).venue : null;
+  const venue = product !== 'table' ? null : clean(d.venue, 60) || (date < jmParts().date ? GATSBYS : evening(await eveningRules(env), date, (await settings(env)).table).venue);
   for (let i = 0; i < 4; i++) {
-    const r = await env.DB.prepare(`INSERT OR IGNORE INTO bookings (code, token, idem, product, date, slot, adults, children, infants, guests, name, email, phone, notes, status, channel, source, is_test, created_at, reminder_at, venue)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(randomCode(product === 'table' ? 'GT-' : 'DP-'), randomToken(), from + '-' + ref, product, date, product === 'table' ? slot : null,
+    const r = await env.DB.prepare(`INSERT OR IGNORE INTO bookings (code, token, idem, product, date, slot, adults, children, infants, guests, name, email, phone, notes, status, channel, source, is_test, created_at, reminder_at, venue, heard)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`).bind(randomCode(product === 'table' ? 'GT-' : 'DP-'), randomToken(), from + '-' + ref, product, date, product === 'table' ? slot : null,
       adults, children, infants, adults + children + infants, name, clean(d.email, 120).toLowerCase() || null, clean(d.phone, 40) || null, clean(d.notes, 500) || null, status, from, JSON.stringify({ ref }),
-      /\btest\b/i.test(name) ? 1 : 0, Number.isFinite(t) ? new Date(t).toISOString() : nowIso(), nowIso(), venue).run();
+      /\btest\b/i.test(name) ? 1 : 0, Number.isFinite(t) ? new Date(t).toISOString() : nowIso(), nowIso(), venue, HEARD.includes(d.heard) ? d.heard : null).run();
     if (r.meta.changes === 1) return json({ ok: true, added: true });
     if (await env.DB.prepare('SELECT 1 FROM bookings WHERE idem = ?').bind(from + '-' + ref).first()) return json({ ok: true, added: false });
   }

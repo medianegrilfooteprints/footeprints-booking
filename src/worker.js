@@ -609,7 +609,7 @@ async function deskHome(env, S) {
     env.DB.prepare(`SELECT product, date, slot, name, guests, status, is_test FROM bookings WHERE date IN (?, ?) AND status IN ('confirmed', 'arrived') ORDER BY slot, name`).bind(today, tomorrow).all(),
     env.DB.prepare('SELECT product, date, reason FROM closures WHERE date IN (?, ?)').bind(today, tomorrow).all(),
     eveningRules(env),
-    env.DB.prepare(`SELECT ${REQ_COLS} FROM requests WHERE status = 'new' AND purged_at IS NULL ORDER BY kind != 'unfinished', received_at LIMIT 40`).all(),
+    env.DB.prepare(`SELECT ${REQ_COLS} FROM requests WHERE status = 'new' AND purged_at IS NULL ORDER BY kind != 'unfinished', received_at LIMIT 200`).all(),
     env.DB.prepare(`SELECT kind, COUNT(*) AS n FROM requests WHERE status = 'new' AND purged_at IS NULL GROUP BY kind`).all(),
     env.DB.prepare('SELECT kind, status, channel, received_at, first_reply_at FROM requests WHERE received_at >= ? AND is_test = 0').bind(monthStart).all(),
   ]);
@@ -631,6 +631,61 @@ async function deskHome(env, S) {
       reply_hours: t.length ? Math.round((t.length % 2 ? t[(t.length - 1) / 2] : (t[t.length / 2 - 1] + t[t.length / 2]) / 2) * 10) / 10 : null };
   });
   return json({ ok: true, today: day(today), tomorrow: day(tomorrow), waiting: waiting.results, counts: n, month: month_, limit: S.limit });
+}
+// A month of Day Pass or dinner bookings for the calendar on the desk: people, bookings and closed days.
+async function deskMonth(env, S, url) {
+  const product = url.searchParams.get('product') === 'table' ? 'table' : 'daypass', T = S.table;
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : jmParts().date.slice(0, 7), from = month + '-01', to = month + '-31';
+  const [taken, closed, rules] = await Promise.all([
+    env.DB.prepare(`SELECT date, COUNT(*) AS bookings, SUM(guests) AS people FROM bookings WHERE product = ? AND date BETWEEN ? AND ? AND status IN ('confirmed', 'arrived') GROUP BY date`).bind(product, from, to).all(),
+    env.DB.prepare('SELECT date, reason FROM closures WHERE product = ? AND date BETWEEN ? AND ?').bind(product, from, to).all(),
+    product === 'table' ? eveningRules(env) : {}]);
+  const n = {}, c = {}, days = []; for (const r of taken.results) n[r.date] = r; for (const r of closed.results) c[r.date] = r.reason || 'Closed';
+  for (let d = from; d.slice(0, 7) === month; d = addDays(d, 1)) {
+    const e = product === 'table' ? evening(rules, d, T) : null, b = n[d] || { people: 0, bookings: 0 };
+    days.push({ date: d, people: b.people, bookings: b.bookings, limit: e ? e.cap : S.limit, closed: product === 'daypass' && annualClosure(d) ? '24 December – 1 January' : c[d] || null,
+      title: e && e.title || undefined, event: e && e.event || undefined, theme: e && e.theme || undefined });
+  }
+  return json({ ok: true, month, product, days });
+}
+// Everything that came in during a month, by section: room requests, Day Pass, dinner, celebrations, retreats, spa.
+// done = booked or confirmed, talk = answered or held, wait = not answered yet, gone = cancelled, declined or closed. Tests are left out.
+async function deskOverview(env, url) {
+  const month = /^\d{4}-(0[1-9]|1[0-2])$/.test(url.searchParams.get('month') || '') ? url.searchParams.get('month') : jmParts().date.slice(0, 7);
+  const start = new Date(Date.parse(month + '-01T00:00:00Z') - JM).toISOString(), end = new Date(Date.parse(addDays(month + '-28', 4).slice(0, 7) + '-01T00:00:00Z') - JM).toISOString();
+  const [b, r] = await Promise.all([
+    env.DB.prepare('SELECT product, status, COUNT(*) AS n, SUM(guests) AS people FROM bookings WHERE is_test = 0 AND created_at >= ? AND created_at < ? GROUP BY product, status').bind(start, end).all(),
+    env.DB.prepare('SELECT kind, status, COUNT(*) AS n FROM requests WHERE is_test = 0 AND received_at >= ? AND received_at < ? GROUP BY kind, status').bind(start, end).all()]);
+  const out = {}, row = k => out[k] = out[k] || { done: 0, talk: 0, wait: 0, gone: 0, people: 0 };
+  for (const k of ['rooms', 'unfinished', 'daypass', 'table', 'celebrations', 'retreats', 'spa']) row(k);
+  for (const x of b.results) { const o = row(x.product), dead = x.status === 'cancelled'; o[dead ? 'gone' : 'done'] += x.n; if (!dead) o.people += x.people; }
+  const to = { new: 'wait', replied: 'talk', held: 'talk', confirmed: 'done' };
+  for (const x of r.results) row(x.kind === 'group' ? 'table' : x.kind)[to[x.status] || 'gone'] += x.n;
+  return json({ ok: true, month, rows: out });
+}
+// The year for the events team: the hotel's own events, special dinners, days closed to the Day Pass (public holidays),
+// and every open celebration, retreat and group request that names a date.
+const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+function readDates(text) {                               // "Sat, May 22, 2027" or "Tue, Feb 2, 2027 – Sat, Feb 6, 2027 (4 nights)"
+  const found = [...String(text || '').matchAll(/\b([A-Z][a-z]{2})[a-z]*\.? (\d{1,2}), (\d{4})\b/g)].map(m => {
+    const i = MON.indexOf(m[1].toLowerCase()), d = m[3] + '-' + String(i + 1).padStart(2, '0') + '-' + m[2].padStart(2, '0'); return i >= 0 && DAY.test(d) && +m[2] >= 1 && +m[2] <= 31 ? d : null; }).filter(Boolean);
+  return found.length ? { date: found[0], end: found[1] && found[1] > found[0] ? found[1] : found[0] } : null;
+}
+async function deskPlanner(env) {
+  const from = jmParts().date.slice(0, 4) + '-01-01';
+  const [ev, dinners, closed, req] = await Promise.all([
+    env.DB.prepare('SELECT id, date, end_date, title, note, blocks FROM events WHERE end_date >= ? ORDER BY date').bind(from).all(),
+    env.DB.prepare(`SELECT key, title FROM evenings WHERE key NOT LIKE 'dow%' AND key >= ? ORDER BY key`).bind(from).all(),
+    env.DB.prepare(`SELECT date, reason FROM closures WHERE product = 'daypass' AND date >= ? ORDER BY date`).bind(from).all(),
+    env.DB.prepare(`SELECT id, kind, name, about, when_text, guests, status, is_test FROM requests WHERE kind IN ('celebrations', 'retreats') AND status IN ('new', 'replied', 'held', 'confirmed') AND purged_at IS NULL ORDER BY received_at`).all()]);
+  const events = ev.results.map(e => ({ type: 'event', id: e.id, date: e.date, end: e.end_date, title: e.title, note: e.note, blocks: !!e.blocks }));
+  const all = req.results.map(q => ({ type: 'request', ...q, ...(readDates(q.when_text) || { date: null, end: null }), flexible: /flexible/i.test(q.when_text || '') }));
+  for (const q of all) if (q.date) {                     // what already stands on the same days
+    const same = x => x.date && x.date <= q.end && x.end >= q.date;
+    q.clash = [...events.filter(e => e.blocks && same(e)).map(e => e.title), ...all.filter(x => x !== q && x.status === 'confirmed' && same(x)).map(x => (x.about || 'Event') + ', ' + x.name + ' (confirmed)')];
+  }
+  return json({ ok: true, today: jmParts().date, events, requests: all, dinners: dinners.results.map(d => ({ type: 'dinner', date: d.key, end: d.key, title: d.title })),
+    closed: closed.results.map(d => ({ type: 'closed', date: d.date, end: d.date, title: d.reason || 'Closed' })) });
 }
 async function deskTables(env, S, url) {
   const date = DAY.test(url.searchParams.get('date') || '') ? url.searchParams.get('date') : jmParts().date;
@@ -656,6 +711,21 @@ async function deskMore(env, request, url, path, S, method, body, who) {
   const T = S.table;
   if (path === '/api/desk/home') return deskHome(env, S);
   if (path === '/api/desk/tables') return deskTables(env, S, url);
+  if (path === '/api/desk/month') return deskMonth(env, S, url);
+  if (path === '/api/desk/overview') return deskOverview(env, url);
+  if (path === '/api/desk/planner') {
+    if (method === 'POST') {
+      const id = int(body.id, 1, 1e9);
+      if (body.remove) { if (!id) return bad('format'); await env.DB.prepare('DELETE FROM events WHERE id = ?').bind(id).run(); }
+      else {
+        const date = clean(body.date, 10), end = clean(body.end, 10) || date, title = clean(body.title, 80);
+        if (!DAY.test(date) || !DAY.test(end) || end < date || end > addDays(date, 60)) return bad('date'); if (!title) return bad('title');
+        await env.DB.prepare('INSERT INTO events (date, end_date, title, note, blocks, added_at, added_by) VALUES (?, ?, ?, ?, ?, ?, ?)').bind(date, end, title, clean(body.note, 300) || null, body.blocks ? 1 : 0, nowIso(), who).run();
+      }
+      await log(env, null, 'event', who, { id, title: clean(body.title, 80), removed: !!body.remove });
+    }
+    return deskPlanner(env);
+  }
   if (path === '/api/desk/tables/add' && method === 'POST') {
     const date = clean(body.date, 10), slot = clean(body.slot, 5), guests = int(body.guests, 1, 100), name = clean(body.name, 80);
     if (!DAY.test(date)) return bad('date'); if (!HM.test(slot)) return bad('slot'); if (!guests) return bad('party'); if (name.length < 2) return bad('name');

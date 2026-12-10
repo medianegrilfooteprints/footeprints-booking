@@ -64,3 +64,15 @@ h3.sub{font-size:19px;margin:18px 0 8px}
 .steps{list-style:none;display:flex;gap:4px;padding:0;margin:12px 0 0;font-size:12.5px;color:var(--soft)}
 .steps li{flex:1;border-top:4px solid var(--line);padding-top:6px}.steps li.did{border-color:var(--seafoam)}.steps li.now{border-color:var(--ocean);color:var(--ink);font-weight:600}
 @media (max-width:760px){.ord{grid-template-columns:1fr}.ord .acts{flex-direction:row;min-width:0}.ord .acts>*{flex:1}}
+
+/* your room: Do not disturb, allergies (10 Dec 2026) */
+.room .dnd{display:flex;gap:14px;align-items:center;justify-content:space-between}.room .dnd small{display:block;color:var(--soft);font-size:14px;margin-top:4px;line-height:1.45}
+.room.on{border:2px solid #b5523b}.room.on .dnd b::before{content:"● ";color:#b5523b}
+.room .dnd .b{flex:none;min-width:112px}.alg{display:flex;flex-direction:column;gap:8px;margin-top:8px}.alg textarea{min-height:64px}.alg .b{align-self:flex-start}
+/* rating after delivery */
+.rate{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--sand,#EFEBE3)}.rate>b{display:block;font-size:15px}
+.stars{display:flex;gap:6px;margin-top:6px}.star{font-size:30px;line-height:1;width:44px;height:44px;border:0;border-radius:12px;background:#fff;color:#cfc8ba;cursor:pointer}.star.on{color:#0F3D44}
+.rnext{display:flex;flex-direction:column;gap:8px;margin-top:10px}.rnext textarea{min-height:60px}.rnext .b{align-self:flex-start}
+.thanks{display:flex;flex-direction:column;gap:6px}.thanks span{color:var(--soft);font-size:14px}.thanks .b{align-self:flex-start;text-decoration:none;margin-top:4px}
+.rated{margin-top:8px;font-size:13px;color:var(--soft)}
+.room details summary{font:600 15px/1.35 var(--sans);margin-top:14px}

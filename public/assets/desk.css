@@ -240,3 +240,14 @@ td.r,th.r{text-align:right}
 .deps{margin-top:6px}
 .speed table{margin-top:8px}
 @media (max-width:760px){.ob{grid-template-columns:1fr}.ob-act{flex-direction:row;min-width:0}.ob-act .b{flex:1}}
+
+/* guest notes, Do not disturb, ratings (10 Dec 2026) */
+.gnote{font-size:13.5px;line-height:1.45;margin-top:6px;color:var(--ink,#16343A)}.gnote.alg{color:#9a3b26}.gnote.alg b{font-weight:700}
+.gnotes{padding:10px 14px;border-bottom:1px solid var(--line,#e3ddd2);background:#fbf8f2}.gnotes .gnote:first-child{margin-top:0}
+.tag.t-dnd{background:#b5523b;color:#fff;border-color:#b5523b}
+.dndstrip{margin:4px 0 12px;padding:10px 14px;border-radius:14px;background:#f8e9e4;color:#7a2f1e;font-size:14px}
+.mgr{margin-top:16px}.mgr details{margin-top:10px}.lowc{color:#b5523b}
+.rat{padding:10px 0;border-top:1px solid var(--line,#e3ddd2);font-size:14px}.rat.low{background:#fbefeb;padding:10px 12px;border-radius:12px;border:0;margin-top:6px}.rq{margin:4px 0;font-style:italic}
+.stars-s{color:#0F3D44;letter-spacing:1px}.stars-s i{font-style:normal;color:#cfc8ba}
+.rep table{width:100%;border-collapse:collapse;font-size:14px}.rep th,.rep td{padding:6px 4px;border-bottom:1px solid var(--line,#e3ddd2);text-align:left}.rep .r{text-align:right}
+.lowc{font:inherit;font-weight:600}

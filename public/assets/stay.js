@@ -57,6 +57,9 @@
     var c = el('<section class="card"><h2>Right now</h2><div class="nowl"></div></section>'); page.appendChild(c);
     on.forEach(function(x){ var r = el('<div class="nowi"><b></b><span></span></div>'); r.firstChild.textContent = x[0]; r.lastChild.textContent = x[1]; c.querySelector('.nowl').appendChild(r); });
     var lv = live(); if (lv.length){ var o = el('<section class="card"><div class="dayh"><h2>On its way</h2><button type="button" class="link">All my orders</button></div><div class="list"></div></section>'); o.querySelector('.link').onclick = function(){ go('orders'); }; lv.slice(0, 3).forEach(function(x){ o.querySelector('.list').appendChild(orderRow(x)); }); page.appendChild(o); }
+    var un = ME.orders.filter(function(o){ return o.status === 'done' && (!o.rating || Object.prototype.hasOwnProperty.call(THX, o.id)) && o.created_at > new Date(Date.now() - 2 * 864e5).toISOString(); })[0];
+    if (un){ var rc = el('<section class="card"><h2>How was it?</h2><div class="list"></div></section>'); rc.querySelector('.list').appendChild(orderRow(un)); page.appendChild(rc); }
+    page.appendChild(roomCard());
     var q = el('<section class="card"><h2>What would you like?</h2><div class="tiles"></div></section>'), g = q.querySelector('.tiles'); page.appendChild(q);
     var T = [['food', now ? 'Order ' + now.title.toLowerCase() : 'Pre-order ' + nextMeal().title.toLowerCase(), 'Delivered to your room'], ['spa', 'Book Audrey’s Spa', 'Massage, facials, body treatments'], ['towels', 'Fresh towels', 'We bring them to your room'],
       ['cleaning', 'Room cleaning', 'Choose a good time'], ['latecheckout', 'Late check-out', 'Until 3 PM or 6 PM'], ['transfer', 'Airport transfer', 'A private car to Montego Bay'], ['table', 'Reserve a table at Gatsby’s', 'Dinner 6 – 10 PM'], ['wa', 'Message the front desk', 'WhatsApp']];
@@ -65,6 +68,32 @@
       g.appendChild(b); });
     var k = el('<section class="card"><h2>Good to know</h2><div class="info"></div></section>'); page.appendChild(k);
     M.info.forEach(function(x){ var d = el('<details class="more"><summary></summary><p></p></details>'); d.firstChild.textContent = x.t; d.lastChild.textContent = x.d; k.querySelector('.info').appendChild(d); });
+  }
+
+  // ---------- your room: Do not disturb, allergies ----------
+  function roomCard(){
+    var c = el('<section class="card room"><div class="dnd"><div><b>Do not disturb</b><small></small></div><button type="button" class="b"></button></div>'
+      + '<details class="more"><summary>Allergies or food we should know about</summary><div class="alg"><textarea maxlength="300" placeholder="For example: no nuts, no shellfish"></textarea><button type="button" class="b s">Save</button></div></details></section>');
+    var on = !!ME.dnd, b = c.querySelector('.dnd button'), t = c.querySelector('textarea');
+    c.classList.toggle('on', on); b.textContent = on ? 'Turn off' : 'Turn on'; b.className = 'b ' + (on ? 'd' : 's');
+    c.querySelector('small').textContent = on ? 'On. Please also hang the sign on your door. We won’t knock or come to clean; anything you order still comes to you.' : 'Turn it on and we won’t knock or come to clean. Please also hang the sign on your door.';
+    b.onclick = function(){ b.disabled = true; api('prefs', { dnd: !on }).then(function(){ return api('me'); }).then(function(j){ ME = j; toast(ME.dnd ? 'Do not disturb is on.' : 'Do not disturb is off.'); draw(); }).catch(function(){ b.disabled = false; toast('Something went wrong. Please try again.', 1); }); };
+    t.value = ME.allergies || ''; if (ME.allergies) c.querySelector('details').open = true;
+    c.querySelector('.alg button').onclick = function(){ api('prefs', { allergies: t.value }).then(function(){ ME.allergies = t.value.trim(); toast(ME.allergies ? 'Saved. The kitchen and the spa will see it.' : 'Removed.'); }).catch(function(){ toast('Something went wrong. Please try again.', 1); }); };
+    return c;
+  }
+  var THX = {};                                                              // rated in this visit: keep the thank-you (and the Google link) on screen
+  function thanksEl(review){ var t = review ? el('<div class="rate"><div class="thanks"><b>Thank you, we’re so glad!</b><span>Would you share a few words on Google? It helps other travellers find us.</span><a class="b s" target="_blank" rel="noopener">Review us on Google</a></div></div>') : el('<div class="rate"><div class="thanks"><b>Thank you for telling us.</b><span>Our manager will look at this today and may get in touch.</span></div></div>');
+    if (review) t.querySelector('a').href = review; return t; }
+  function rateBox(o){
+    var w = el('<div class="rate"><b>How was it?</b><div class="stars" role="group" aria-label="Your rating"></div><div class="rnext" hidden><textarea maxlength="400" placeholder="Anything to tell us? (optional)"></textarea><button type="button" class="b s">Send</button></div></div>'), st = 0, S = w.querySelector('.stars');
+    for (var i = 1; i <= 5; i++) (function(n){ var x = el('<button type="button" class="star" aria-label="' + n + ' of 5">★</button>'); x.onclick = function(){ st = n; S.querySelectorAll('.star').forEach(function(y, k){ y.classList.toggle('on', k < n); y.setAttribute('aria-pressed', k < n); }); w.querySelector('.rnext').hidden = false; w.querySelector('textarea').placeholder = n <= 3 ? 'What went wrong? Our manager reads this today.' : 'Anything to tell us? (optional)'; }; S.appendChild(x); })(i);
+    w.querySelector('.rnext button').onclick = function(){ var btn = this; btn.disabled = true;
+      api('rate', { id:o.id, stars:st, note:w.querySelector('textarea').value }).then(function(j){
+        if (!j.ok){ btn.disabled = false; toast('Something went wrong. Please try again.', 1); return; }
+        o.rating = st; THX[o.id] = j.review || ''; w.replaceWith(thanksEl(THX[o.id]));
+      }).catch(function(){ btn.disabled = false; toast('Something went wrong. Please try again.', 1); }); };
+    return w;
   }
 
   // ---------- food and drinks: every menu any time, now or for later ----------
@@ -179,6 +208,9 @@
     r.querySelector('.meta').textContent = [o.kind === 'food' ? o.items.map(function(x){ return x[1] + ' × ' + x[0]; }).join(', ') : o.kind === 'request' ? o.items.map(function(x){ return x[0] + ': ' + x[1]; }).join(' · ') : o.items.length > 1 ? o.items.slice(1).map(function(x){ return '+ ' + x[0]; }).join(', ') : '', o.kind === 'spa' ? o.when_text : '', o.total ? money(o.total) + ' on your room bill' : '', o.note].filter(Boolean).join(' · ');
     if (o.status === 'new'){ var b = el('<button type="button" class="b d">Cancel</button>'); b.onclick = function(){ if (!b.dataset.sure){ b.dataset.sure = 1; b.textContent = 'Tap again to cancel'; return; }
       api('cancel', { id:o.id }).then(function(j){ toast(j.ok ? 'Cancelled.' : 'It’s already being prepared. Please message the front desk.', !j.ok); return api('me'); }).then(function(r){ ME = r; draw(); }).catch(function(){}); }; r.querySelector('.acts').appendChild(b); }
+    if (Object.prototype.hasOwnProperty.call(THX, o.id)) r.firstChild.appendChild(thanksEl(THX[o.id]));
+    else if (o.status === 'done' && !o.rating) r.firstChild.appendChild(rateBox(o));
+    else if (o.rating) r.firstChild.appendChild(el('<div class="rated">You rated it ' + o.rating + ' of 5</div>'));
     return r;
   }
   function orders(){

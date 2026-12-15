@@ -8,10 +8,17 @@
     { "binding": "DB", "database_name": "footeprints-booking", "database_id": "9fc924c6-5709-444b-ae4e-04cfd9638822" }
   ],
   "triggers": { "crons": ["0 23 * * *", "0 12 * * *", "0 9 1 * *"] },
-  "workers_dev": true,
+  "workers_dev": true,          // the old test address keeps working, for links already emailed
+  // The hotel's own addresses (Karina's yes, 15 December 2026). Cloudflare adds their DNS records itself; mail records are not touched.
+  "routes": [
+    { "pattern": "reserve.negrilfooteprints.com", "custom_domain": true },
+    { "pattern": "desk.negrilfooteprints.com", "custom_domain": true }
+  ],
   "vars": {
-    // Address the guest links in emails point to. Changes when the booking moves to the hotel's domain.
-    "PUBLIC_URL": "https://footeprints-booking.media-negrilfooteprints.workers.dev",
+    // Address the guest links in emails point to.
+    "PUBLIC_URL": "https://reserve.negrilfooteprints.com",
+    // The Online Desk's own address: the team works here, guests book on PUBLIC_URL.
+    "DESK_URL": "https://desk.negrilfooteprints.com",
     // Formspark form ids (submit-form.com/<id>); empty = that email is not sent yet.
     "FS_BOOKING": "F5qqbCoyD",
     "FS_REMINDER": "iCYuHPA6I",

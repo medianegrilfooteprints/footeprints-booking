@@ -131,7 +131,7 @@ function mailFields(env, b, S) {
   const due = totalDue(b, S);
   return {
     booking: b.code, name: b.name, first_name: b.name.split(/\s+/)[0], email: b.email, phone: b.phone || '',
-    date: prettyDate(b.date).replace(/ (\d+), (\d{4})$/, '\u00a0$1,\u00a0$2'), hours: '9 AM – 5 PM',
+    date: prettyDate(b.date).replace(/ (\d+), (\d{4})$/, '\u00a0$1,\u00a0$2'), hours: '7 AM – 10 PM',
     guests: guestsText(b),
     pay_at_hotel: due ? money(due) + ', by card on the day' : 'Free',
     notes: b.notes || '', heard: b.heard || '',
@@ -475,7 +475,7 @@ async function bookTable(env, request) {
     venue: saved.venue, area: areaText(saved.area), table: saved.table_no });
 }
 
-const priceText = x => (x.menu ? x.menu.title + ', ' : '') + 'US$' + x.price + ' per person, plus 10% tax and 15% service charge';
+const priceText = x => (x.menu ? x.menu.title + ', ' : '') + '$' + x.price + ' per person, plus 10% tax and 15% service charge';
 // One email about a table. extra: { moved, previous } | { cancelled } | { reminder } | {}
 async function sendTable(env, b, subject, extra) {
   const r = (await eveningRules(env))[b.date], x = r && r.extra ? JSON.parse(r.extra) : {};      // a special dinner: its name, and the price when there is one

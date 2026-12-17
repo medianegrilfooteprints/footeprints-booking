@@ -25,7 +25,7 @@ intro = pick(p('Your day on Seven Mile Beach is reserved, and we look forward to
              p('Your Day Pass below has been cancelled. Nothing was charged online, so there is nothing to refund.') + p('If you’d like to come another day, you’re always welcome.'))
 details = ''.join([row('Booking', '{{data.booking}}'), row('Name', '{{data.name}}'), row('Date', '{{data.date}}'), row('Hours', '{{data.hours}}'),
                    row('Guests', '{{data.guests}}'), '{{#unless data.cancelled}}' + row('To pay at the hotel', '{{data.pay_at_hotel}}') + '{{/unless}}'])
-good = ''.join([li('Arrive any time from 9 AM and give your name at the front desk.'), li('Pay by card on the day. The property is cashless.'),
+good = ''.join([li('Arrive any time from 7 AM and give your name at the front desk. Your Day Pass runs until 10 PM.'), li('The infinity pool is open 9 AM – 5 PM, with a lifeguard on duty.'), li('Pay by card on the day. The property is cashless.'),
                 li('The Day Pass goes ahead rain or shine.'),
                 li('Food and drinks are extra. Order from Blushy’s Bar &amp; Grill and they’re brought to your lounger.')])
 A = 'style="color:#0C4A3F;font-weight:600;text-decoration:underline;"'
@@ -56,7 +56,7 @@ def page(img, alt, eyebrow, title, intro, details, rest):
 
 daypass = page('email-daypass.jpg', 'The infinity pool, the Skywalk and the sea', 'Day Pass', title, intro, details,
     '{{#if data.cancelled}}' + btn('{{data.book_again}}', 'Book another day') + '{{else}}' + good_list(good)
-    + p('Plans changed? You can move or cancel your Day Pass yourself until one hour before 9 AM on the day.') + btn('{{data.manage}}', 'Change the date or cancel') + '{{/if}}')
+    + p('Plans changed? You can move or cancel your Day Pass yourself until 8 AM on the day.') + btn('{{data.manage}}', 'Change the date or cancel') + '{{/if}}')
 
 # ---------- tables ----------
 def group(yes, no): return '{{#if data.group}}' + yes + '{{else}}' + no + '{{/if}}'
@@ -66,7 +66,7 @@ t_intro = group(p('Thank you for choosing us for your group. Your table isn’t 
          p('A quick note before dinner tomorrow. Everything you need is below.'), p('Your table below has been cancelled. If you’d like to come another evening, you’re always welcome.')))
 t_details = ''.join(['{{#if data.booking}}' + row('Booking', '{{data.booking}}') + '{{/if}}', row('Name', '{{data.name}}'), '{{#if data.evening}}' + row('Evening', '{{data.evening}}') + '{{/if}}', row('Date', '{{data.date}}'), row('Time', '{{data.time}}'), row('Guests', '{{data.guests}}'),
     '{{#if data.where}}' + row('Where', '{{data.where}}') + '{{/if}}', '{{#if data.seating}}' + row('Seating', '{{data.seating}}') + '{{/if}}', '{{#if data.menu}}' + row('Menu', '{{data.menu}}') + '{{/if}}'])
-t_good = '{{#if data.group}}' + li('Groups of 6 or more pay a US$100 non-refundable deposit.') + '{{else}}' + li('We hold your table for 15 minutes.') + '{{#unless data.evening}}' + li('Your table is yours for two hours.') + '{{/unless}}' + '{{/if}}'
+t_good = '{{#if data.group}}' + li('Groups of 6 or more pay a $100 non-refundable deposit.') + '{{else}}' + li('We hold your table for 15 minutes.') + '{{#unless data.evening}}' + li('Your table is yours for two hours.') + '{{/unless}}' + '{{/if}}'
 t_good += '{{#if data.gatsbys}}' + li('The dress code is resort casual: no swimwear, cover-ups or bare feet.') + '{{/if}}' + li('The property is cashless: please pay by card.')
 t_rest = ('{{#if data.cancelled}}' + btn('{{data.book_again}}', 'Book another table') + '{{else}}' + good_list(t_good)
     + '{{#unless data.group}}' + p('Plans changed? You can change the time or cancel yourself until two hours before.') + btn('{{data.manage}}', 'Change the time or cancel') + '{{/unless}}{{/if}}')

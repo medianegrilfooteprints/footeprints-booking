@@ -21,17 +21,46 @@
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--shell);color:var(--ink);font:400 17px/1.55 var(--sans)}
 main a{color:var(--seafoam-ink)}
-.hero{position:relative;color:var(--white);background:var(--deep);min-height:clamp(400px,62vh,620px);display:grid;align-content:end;overflow:hidden}
-.hero picture,.hero picture img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%;display:block}
-.hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(10,44,50,0) 38%,rgba(10,44,50,.46) 66%,rgba(10,44,50,.88) 100%)}
-@media (max-width:719px){.hero::after{background:linear-gradient(180deg,rgba(10,44,50,0) 30%,rgba(10,44,50,.6) 58%,rgba(10,44,50,.9) 100%)}}
-.hero-in{position:relative;z-index:1;max-width:760px;width:100%;margin:0 auto;padding:22px 20px 32px}
-.eyebrow{font:600 12px/1.3 var(--sans);letter-spacing:.28em;text-transform:uppercase;opacity:.88;margin:0 0 10px}
-h1{font:300 clamp(38px,8vw,56px)/1.04 var(--serif);letter-spacing:-.01em;margin:0}
-h1 em{font-style:italic;font-weight:300;background:linear-gradient(transparent 88%,var(--seafoam) 88%,var(--seafoam) 96%,transparent 96%)}
-.lead{margin:12px 0 0;max-width:34em;color:rgba(255,255,255,.88)}
+.hero{color:var(--ink);background:var(--sand) url(/img/d-daypass-waves-sand.webp) center top/cover no-repeat}
+.hero-in{max-width:1240px;margin:0 auto;padding:30px 18px 44px;display:grid;gap:30px}
+.h-text{min-width:0}
+.eyebrow{margin:0 0 16px;font:600 12px/1.4 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--seafoam-ink)}
+h1{font:400 clamp(33px,8.6vw,44px)/1.1 var(--serif);letter-spacing:-.012em;margin:0;text-wrap:balance}
+h1 em{font-style:italic;font-weight:320;background:linear-gradient(var(--seafoam),var(--seafoam)) 0 96%/100% 2px no-repeat;padding-bottom:2px}
+.lead{margin:18px 0 0;max-width:46ch;font-size:17px;line-height:1.55;color:var(--soft)}
+.h-notes{list-style:none;margin:22px 0 0;padding:18px 0 0;border-top:1px solid rgba(22,52,58,.16);display:grid;gap:7px;font-size:14.5px;line-height:1.45;color:var(--soft);max-width:46ch}
+.h-notes .lim{display:flex;gap:10px;align-items:baseline;color:var(--ink);font-weight:500}
+.h-notes .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ocean);box-shadow:0 0 0 4px rgba(15,61,68,.14);transform:translateY(-1px)}
+.ticket{display:grid;width:100%;max-width:520px;margin:0 auto;filter:drop-shadow(0 18px 30px rgba(10,44,50,.16))}
+.t-main,.t-stub{background:var(--shell);color:var(--ink);min-width:0}
+.t-main{border-radius:22px 22px 0 0;overflow:hidden}
+.t-ph{display:block;width:100%;height:150px;object-fit:cover;object-position:50% 60%}
+.t-mid{padding:20px 22px 22px}
+.t-mid .eyebrow{margin:0 0 8px;font-size:11px}
+.t-title{margin:0;font:400 clamp(24px,6.4vw,30px)/1.15 var(--serif);letter-spacing:-.012em}
+.t-title em{display:block;width:fit-content;font-size:.82em;margin-top:2px;font-style:italic;font-weight:320;background:linear-gradient(var(--seafoam),var(--seafoam)) 0 96%/100% 2px no-repeat;padding-bottom:2px}
+.rows{margin:16px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.rows div{min-width:0}
+.rows dt{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;color:var(--soft);margin-bottom:2px}
+.rows dd{margin:0;font-size:14.5px;font-weight:500;line-height:1.4}
+.t-stub{border-radius:0 0 22px 22px;border-top:2px dashed rgba(22,52,58,.3);padding:16px 22px 22px;display:flex;flex-direction:column;
+  -webkit-mask:radial-gradient(circle 13px at 0 0,transparent 12.5px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 0,transparent 12.5px,#000 13px) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 13px at 0 0,transparent 12.5px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 0,transparent 12.5px,#000 13px) right/51% 100% no-repeat}
+.pr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid rgba(22,52,58,.12);font-size:14.5px;color:var(--soft)}
+.pr b{font:400 26px/1.1 var(--serif);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.t-note{margin:12px 0 0;font-size:13px;line-height:1.45;color:var(--soft)}
+.ticket.solo .t-main{border-radius:22px}
+@media (min-width:600px){.hero-in{padding:44px 28px 56px}.ticket{grid-template-columns:minmax(0,1fr) 236px;max-width:700px}.ticket.solo{grid-template-columns:minmax(0,1fr)}.t-main{border-radius:22px 0 0 22px}.t-ph{height:164px}.t-title{font-size:27px}
+  .t-stub{border-radius:0 22px 22px 0;border-top:0;border-left:2px dashed rgba(22,52,58,.3);padding:26px 24px 24px;justify-content:center;
+    -webkit-mask:radial-gradient(circle 13px at 0 0,transparent 12.5px,#000 13px) top/100% 51% no-repeat,radial-gradient(circle 13px at 0 100%,transparent 12.5px,#000 13px) bottom/100% 51% no-repeat;
+    mask:radial-gradient(circle 13px at 0 0,transparent 12.5px,#000 13px) top/100% 51% no-repeat,radial-gradient(circle 13px at 0 100%,transparent 12.5px,#000 13px) bottom/100% 51% no-repeat}
+  .pr{flex-direction:column;align-items:flex-start;gap:1px;padding:10px 0}.pr b{order:-1;font-size:28px}}
+@media (min-width:960px){.hero-in{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:44px;align-items:center;padding:56px 40px 72px}h1{font-size:clamp(38px,3.7vw,52px)}h1 em{display:block;width:fit-content}.lead{font-size:18.5px}.ticket{margin-left:auto;margin-right:0}}
+@media (min-width:960px) and (max-width:1139px){.rows{grid-template-columns:1fr}.ticket{grid-template-columns:minmax(0,1fr) 214px}.ticket.solo{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:1140px){.t-ph{height:178px}.t-title{font-size:30px}}
+@media (max-width:599px){.t-ph{height:120px}.t-mid .eyebrow,.t-title{display:none}.rows{margin-top:0}}
 main{max-width:760px;margin:0 auto;padding:22px 16px 60px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
-.card{background:var(--white);border:1px solid var(--line);border-radius:28px;padding:22px 20px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:22px;padding:22px 20px}
 .card h2{font:400 26px/1.15 var(--serif);margin:0 0 4px;letter-spacing:-.01em}
 .step{font:600 11px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--seafoam-ink);margin:0 0 8px;display:flex;align-items:center;gap:10px}
 .step::after{content:"";flex:1;height:1px;background:var(--line)}
@@ -104,7 +133,8 @@ p,li{text-wrap:pretty}
 #d-line{white-space:pre-line;line-height:1.7}
 [hidden]{display:none!important}
 /* table page */
-.hero picture img{object-position:50% 60%}
+.t-ph{object-position:50% 85%}
+@media (max-width:599px){.t-ph{height:210px;object-position:50% 75%}}
 .pick{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .pick button,.time button,.seat button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:var(--shell);color:var(--ink);font:500 17px/1.2 var(--sans);cursor:pointer;padding:6px}
 .pick button[aria-pressed=true],.time button[aria-pressed=true],.seat button[aria-pressed=true]{background:var(--ocean);border-color:var(--ocean);color:#fff}
@@ -187,13 +217,20 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
 </head>
 <body>
 <!--TOP--><div class="topbar"><div class="tb-in"><button class="mb" type="button" aria-haspopup="dialog" aria-controls="fp-menu" aria-label="Menu"><i class="ham" aria-hidden="true"><b></b><b></b><b></b></i><span class="mb-l">Menu</span></button><a class="brand" href="https://full.footeprints.pages.dev/"><img src="/img/logo-horiz-ocean.png" alt="Negril FootePrints Hotel" width="152" height="34"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div></div>
-<div class="ov" id="fp-menu" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="ov-top"><button class="x" type="button"><svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Close</button><a class="ov-logo" href="https://full.footeprints.pages.dev/"><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="118"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div><nav class="ov-nav" aria-label="Pages"><a href="https://full.footeprints.pages.dev/"><span class="n">Home</span><span class="d">Back to the main page</span></a><a href="https://full.footeprints.pages.dev/stay/"><span class="n">Stay</span><span class="d">Rooms by the sea, breakfast included</span></a><a href="https://full.footeprints.pages.dev/day-pass/"><span class="n">Day Pass</span><span class="d">Beach, infinity pool and loungers, 9 AM – 5 PM</span></a><a href="https://full.footeprints.pages.dev/dining/" aria-current=page><span class="n">Dining</span><span class="d">Blushy’s on the sand, Gatsby’s for dinner</span></a><a href="https://full.footeprints.pages.dev/spa/"><span class="n">Spa</span><span class="d">Audrey’s Spa, open to everyone</span></a><a href="https://full.footeprints.pages.dev/soundscape/"><span class="n">Soundscape</span><span class="d">Music, wellness and food by the sea</span></a><a href="https://full.footeprints.pages.dev/celebrations/"><span class="n">Celebrations</span><span class="d">Weddings, birthdays, private dinners</span></a><a href="https://full.footeprints.pages.dev/retreats/"><span class="n">Retreats</span><span class="d">Wellness, corporate and group stays</span></a><a href="https://full.footeprints.pages.dev/work-with-us/"><span class="n">Work with us</span><span class="d">Creators, press and careers</span></a></nav><div class="ov-c"><a href="https://wa.me/18558223591" target="_blank" rel="noopener">WhatsApp +1 855 822-3591</a><a href="tel:+17187850558">Call +1 718 785-0558</a></div></div><!--/TOP-->
+<div class="ov" id="fp-menu" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="ov-top"><button class="x" type="button"><svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Close</button><a class="ov-logo" href="https://full.footeprints.pages.dev/"><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="118"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div><nav class="ov-nav" aria-label="Pages"><a href="https://full.footeprints.pages.dev/"><span class="n">Home</span><span class="d">Back to the main page</span></a><a href="https://full.footeprints.pages.dev/stay/"><span class="n">Stay</span><span class="d">Rooms by the sea, breakfast included</span></a><a href="https://full.footeprints.pages.dev/all-inclusive/"><span class="n">All-Inclusive Plan</span><span class="d">Optional: meals and drinks for your whole stay</span></a><a href="https://full.footeprints.pages.dev/airport-transfer/"><span class="n">Airport transfer</span><span class="d">Private car from Montego Bay airport</span></a><a href="https://full.footeprints.pages.dev/day-pass/"><span class="n">Day Pass</span><span class="d">Beach, infinity pool and loungers · 7 AM – 10 PM</span></a><a href="https://full.footeprints.pages.dev/dining/" aria-current=page><span class="n">Dining</span><span class="d">Blushy’s on the sand, Gatsby’s for dinner</span></a><a href="https://full.footeprints.pages.dev/spa/"><span class="n">Spa</span><span class="d">Audrey’s Spa, open to everyone</span></a><a href="https://full.footeprints.pages.dev/soundscape/"><span class="n">Soundscape</span><span class="d">Music, wellness and food by the sea</span></a><a href="https://full.footeprints.pages.dev/celebrations/"><span class="n">Celebrations</span><span class="d">Weddings, birthdays, private dinners</span></a><a href="https://full.footeprints.pages.dev/retreats/"><span class="n">Retreats</span><span class="d">Wellness, corporate and group stays</span></a><a href="https://full.footeprints.pages.dev/work-with-us/"><span class="n">Work with us</span><span class="d">Creators, press and careers</span></a></nav><div class="ov-c"><a href="https://wa.me/18558223591" target="_blank" rel="noopener">WhatsApp +1 (855) 822-3591</a><a href="tel:+17187850558">Call +1 (718) 785-0558</a></div></div>
+<div class="backbar"><div><a href="https://full.footeprints.pages.dev/dining/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Back to the hotel site</a></div></div><!--/TOP-->
 <header class="hero">
-  <picture><source media="(max-width:719px)" srcset="/img/table-gatsbys-m.webp"><img src="/img/table-gatsbys.webp" alt="The dining room at Gatsby’s Restaurant" width="2048" height="1365" fetchpriority="high"></picture>
   <div class="hero-in">
-    <p class="eyebrow">Gatsby’s · dinner from 6 PM</p>
-    <h1>Reserve <em>your table</em></h1>
-    <p class="lead">Jamaican and Caribbean cooking, inside with air-conditioning or at a table under the stars. Nothing is charged online.</p>
+    <div class="h-text">
+      <p class="eyebrow">Gatsby’s · dinner from 6 PM</p>
+      <h1>Reserve <em>your table</em></h1>
+      <p class="lead">Jamaican and Caribbean cooking, inside with air-conditioning or at a table under the stars. Nothing is charged online.</p>
+    </div>
+    <div class="ticket solo">
+      <div class="t-main"><img class="t-ph" src="/img/table-gatsbys.webp" alt="The dining room at Gatsby’s Restaurant" width="2048" height="1365" fetchpriority="high">
+        <div class="t-mid"><p class="eyebrow">Negril FootePrints Hotel</p><p class="t-title">Gatsby’s Restaurant <em>dinner and special evenings</em></p>
+          <dl class="rows"><div><dt>Dinner</dt><dd>From 6 PM</dd></div><div><dt>Where</dt><dd>On Seven Mile Beach, Negril</dd></div><div><dt>Your table</dt><dd>Inside, or under the stars</dd></div><div><dt>Paying</dt><dd>Nothing is charged online</dd></div></dl></div></div>
+    </div>
   </div>
 </header>
 
@@ -204,7 +241,7 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
     <p class="hint">Please count children too.</p>
     <div class="pick" id="pick" role="group" aria-labelledby="h-who"></div>
     <div class="grp" id="grp" hidden><div class="f"><label for="many">Number of guests</label><input id="many" type="number" inputmode="numeric" min="6" max="100" value="6" aria-describedby="m-many"><p class="msg" id="m-many"></p></div>
-      <p style="margin:12px 0 0">For a bigger table, send us a request and we’ll reply by email to confirm it. Groups of <span id="gmin">6</span> or more pay a US$100 non-refundable deposit.</p></div>
+      <p style="margin:12px 0 0">For a bigger table, send us a request and we’ll reply by email to confirm it. Groups of <span id="gmin">6</span> or more pay a $100 non-refundable deposit.</p></div>
   </section>
 
   <section class="card" id="date-card" aria-labelledby="h-date">
@@ -270,7 +307,7 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
     <p class="sum-sub" id="sum-people"></p>
     <button class="cta" id="go" type="button">Reserve my table</button>
     <p class="err" id="err" role="alert"></p>
-    <p class="fine">We use your details only for this booking. <span id="fine-x">You can change the time or cancel up to two hours before.</span> <a href="https://visit.negrilfooteprints.com/privacy-policy/">Privacy policy</a></p>
+    <p class="fine">We use your details only for this booking. <span id="fine-x">You can change the time or cancel up to two hours before.</span> <a href="https://full.footeprints.pages.dev/privacy-policy/" data-site="/privacy-policy/">Privacy policy</a></p>
   </section>
 </main>
 
@@ -286,7 +323,7 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
   </section>
 </main>
 
-<!--FOOT--><footer><div class="foot"><div class="pills"><a class="pill" href="https://www.instagram.com/negrilfooteprintshotel/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg><span>Hotel</span></a><a class="pill" href="https://www.instagram.com/footeprints_dining/" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="12" cy="12" r="4.1" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="17.3" cy="6.7" r="1.2" fill="currentColor"/></svg><span>Dining</span></a><a class="pill" href="https://www.tiktok.com/@negrilfooteprintshotel" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M16.6 3c.4 2.3 1.8 3.8 4.1 4.1v3.2c-1.5 0-2.9-.4-4.1-1.2v6.4a5.6 5.6 0 1 1-5.6-5.6c.3 0 .6 0 .9.1v3.3a2.4 2.4 0 1 0 1.5 2.2V3h3.2z"/></svg><span>TikTok</span></a><a class="pill" href="https://www.facebook.com/footeprintsnegril" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.6 21v-7.6h2.6l.4-3.1h-3V8.4c0-.9.3-1.5 1.5-1.5h1.6V4.1c-.3 0-1.2-.1-2.3-.1-2.3 0-3.9 1.4-3.9 4v2.3H7.9v3.1h2.6V21h3.1z"/></svg><span>Facebook</span></a></div><p>Family-owned on Seven Mile Beach since 1985<br>Owned and operated by <span class="nw">Foote Prints on the Sands Hotel Limited</span><br>Norman Manley Boulevard, Negril, Jamaica<br>AAA Three Diamond · All prices in US dollars (USD)</p><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="140"><div class="credit"><span>© 2026 Negril FootePrints Hotel. All rights reserved. <a class="nw" href="https://full.footeprints.pages.dev/privacy-policy/">Privacy policy</a></span><span>Website design &amp; development by <a href="https://www.instagram.com/kari_gall_ja/" target="_blank" rel="noopener">Karina Galliamova</a></span></div></div></footer>
+<!--FOOT--><footer><div class="dsw-f"><a class="dsw-f-logo" href="https://full.footeprints.pages.dev/" data-umami-event="footer-home"><img src="/img/logo-white.png" alt="Negril FootePrints Hotel — home" width="210" height="109" loading="lazy" decoding="async"></a><p class="dsw-f-fam">Family-owned on Seven Mile Beach since 1985</p><p class="dsw-f-aaa"><svg viewBox="0 0 40 14" aria-hidden="true"><path d="M7 1l5 6-5 6-5-6zM20 1l5 6-5 6-5-6zM33 1l5 6-5 6-5-6z"/></svg><span>AAA Three Diamond</span></p><nav class="dsw-f-nav" aria-label="Sections of the site"><a href="https://full.footeprints.pages.dev/stay/" data-umami-event="footer-stay">Stay</a><a href="https://full.footeprints.pages.dev/all-inclusive/" data-umami-event="footer-allinclusive">All-Inclusive Plan</a><a href="https://full.footeprints.pages.dev/airport-transfer/" data-umami-event="footer-transfer">Airport transfer</a><a href="https://full.footeprints.pages.dev/day-pass/" data-umami-event="footer-daypass">Day Pass</a><a href="https://full.footeprints.pages.dev/dining/" data-umami-event="footer-dining">Dining</a><a href="https://full.footeprints.pages.dev/spa/" data-umami-event="footer-spa">Spa</a><a href="https://full.footeprints.pages.dev/soundscape/" data-umami-event="footer-soundscape">Soundscape</a><a href="https://full.footeprints.pages.dev/celebrations/" data-umami-event="footer-events">Celebrations</a><a href="https://full.footeprints.pages.dev/retreats/" data-umami-event="footer-retreats">Retreats</a><a href="https://full.footeprints.pages.dev/work-with-us/" data-umami-event="footer-work">Work with us</a></nav><div class="dsw-f-contact"><p class="dsw-f-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Norman Manley Boulevard, Negril, Jamaica</span></p><a class="dsw-f-ic" href="mailto:reservations@negrilfooteprints.com" data-umami-event="footer-email"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><span>reservations@negrilfooteprints.com</span></a><a class="dsw-f-ic r2-tel" href="tel:+18766010028" data-umami-event="footer-phone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.7l1.4 4-1.9 1.4a12 12 0 0 0 6.3 6.3l1.4-1.9 4 1.4v2.7a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span>+1 (876) 601-0028</span></a><a class="dsw-f-btn" href="https://full.footeprints.pages.dev/stay/#rooms" data-umami-event="footer-book">Book a room <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><div class="dsw-f-soc"><a class="dsw-f-pill" href="https://www.instagram.com/negrilfooteprintshotel/" target="_blank" rel="noopener" data-umami-event="ig-hotel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01"/></svg><span>Instagram · Hotel</span></a><a class="dsw-f-pill" href="https://www.instagram.com/footeprints_dining/" target="_blank" rel="noopener" data-umami-event="ig-dining"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01"/></svg><span>Instagram · Dining</span></a><a class="dsw-f-pill" href="https://www.tiktok.com/@negrilfooteprintshotel" target="_blank" rel="noopener" data-umami-event="tiktok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5M14 4c.4 2.6 2 4.2 4.5 4.5"/></svg><span>TikTok</span></a><a class="dsw-f-pill" href="https://www.facebook.com/footeprintsnegril" target="_blank" rel="noopener" data-umami-event="facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 21v-8h3l.5-3.5H14V7.5c0-1 .5-1.5 1.6-1.5h1.9V3h-2.6C12.5 3 11 4.5 11 7v2.5H8V13h3v8"/></svg><span>Facebook</span></a></div><div class="dsw-f-legal"><p><span>Owned and operated by <span class="dsw-nw">Foote Prints on the Sands Hotel Limited</span></span><i aria-hidden="true"> · </i><span>All prices in US dollars (USD)</span></p><p><span>© 2026 Negril FootePrints Hotel. All rights reserved.</span> <span><a href="https://full.footeprints.pages.dev/privacy-policy/" data-umami-event="footer-privacy">Privacy policy</a></span><i aria-hidden="true"> · </i><span>Website design &amp; development by <a href="https://www.instagram.com/kari_gall_ja/" target="_blank" rel="noopener" data-umami-event="credit-karina">Karina Galliamova</a></span></p></div></div></footer>
 <script src="/assets/shell.js"></script><!--/FOOT-->
 <script src="/assets/plan.js"></script>
 <script src="/assets/themes.js"></script>
@@ -348,7 +385,7 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
     $('sp-card').hidden = !M; $('menu-card').hidden = !!(D && (M || D.event || !D.areas && !D.places));
     if (!D) return;
     if (T && $('evb').dataset.d !== D.date){ $('evb').dataset.d = D.date; $('evb').innerHTML = FPTheme.art(T) + '<div><b></b><p></p></div>'; $('evb').querySelector('b').textContent = D.title; $('evb').querySelector('p').textContent = (D.note || '').replace(/(\d) (AM|PM)/g, '$1\u00a0$2');
-      if (D.price){ var pr = document.createElement('span'); pr.className = 'pr'; pr.textContent = 'US$' + D.price + ' per person'; $('evb').lastChild.appendChild(pr); } }
+      if (D.price){ var pr = document.createElement('span'); pr.className = 'pr'; pr.textContent = '$' + D.price + ' per person'; $('evb').lastChild.appendChild(pr); } }
     if (M && $('sp-card').dataset.d !== D.date){ $('sp-card').dataset.d = D.date; special(); }
     if (D.title && !T){ $('eve-t').textContent = D.title; $('eve-n').textContent = D.note || D.venue; var fire = /bonfire/i.test(D.title + (D.note || '')); $('eve').classList.toggle('np', !fire); $('eve').querySelector('img').hidden = !fire; }
     if (S.slot && !D.slots.some(function(s){ return s.t === S.slot && fits(s); })) S.slot = S.table = null;
@@ -367,7 +404,7 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
   function special(){                                       // the menu of that evening
     var m = D.menu, c = $('sp-card'), t = TONE[D.theme] || ['#0f3d44','#0a2c32'], add = function(p, tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; p.appendChild(e); return e; };
     c.style.setProperty('--c1', t[0]); c.style.setProperty('--c2', t[1]); c.innerHTML = ''; add(c, 'h2', '', m.title);
-    if (D.price){ var p = add(c, 'div', 'price'); add(p, 'b', '', 'US$' + D.price); add(p, 'span', '', 'per person, plus 10% tax and 15% service charge (US$' + (D.price * 1.25).toFixed(2) + ' in all)'); }
+    if (D.price){ var p = add(c, 'div', 'price'); add(p, 'b', '', '$' + D.price); add(p, 'span', '', 'per person, plus 10% tax and 15% service charge ($' + (D.price * 1.25).toFixed(2) + ' in all)'); }
     var g = add(c, 'div', 'secs'); m.sections.forEach(function(s){ var x = add(g, 'div'); add(x, 'h3', '', s.t); if (s.h) add(x, 'p', 'h', s.h); s.items.forEach(function(i){ var d = add(x, 'div', 'dish'); add(d, 'b', '', i[0]); if (i[1]) add(d, 'span', '', i[1]); }); if (s.sides){ var k = add(x, 'div', 'dish'); add(k, 'b', '', 'Sides'); add(k, 'span', '', s.sides); } });
     var f = add(c, 'p', 'fine2', 'Prefer fish or a vegan dish? Our dinner menu is served this evening too: '), a = add(f, 'a', '', 'see the dinner menu'); a.href = 'https://menus.negrilfooteprints.com/#dinner'; a.target = '_blank'; a.rel = 'noopener'; f.appendChild(document.createTextNode('. Any allergies? Please tell us in your booking.'));
   }
@@ -422,10 +459,10 @@ body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-
       $('d-line').textContent = when + '\n' + S.guests + (S.guests === 1 ? ' guest' : ' guests') + '\n' + (D.theme ? D.title + (w ? '' : '\n') : '') + (w ? '' : j.venue || (D.places && S.place ? S.place : D.venue)) + (j.table ? ', table ' + j.table : S.area && D.areas && !w ? ', ' + S.area : '');
       $('d-mail').textContent = w ? 'You’re on our list. Bookings for this evening aren’t open yet: we’ll write to ' + email + ' as soon as they are.' : j.emailed === false ? (g ? 'We have your request.' : 'Your table is saved, but we couldn’t send the email. Please take a screenshot of this page.')
         : g ? 'Your table isn’t confirmed yet. We’ll reply to ' + email + ' to confirm it and explain how to pay the deposit.' : 'We’ve emailed your confirmation to ' + email + '. If it isn’t there in a few minutes, please check spam.';
-      var know = w ? [] : (g ? ['Groups of ' + (S.max + 1) + ' or more pay a US$100 non-refundable deposit.'] : ['We hold your table for 15 minutes.'].concat(D.theme ? [] : ['Your table is yours for two hours.'])).concat(D.price ? [(D.menu ? D.menu.title + ': ' : '') + 'US$' + D.price + ' per person, plus 10% tax and 15% service charge.'] : []).concat(D.areas ? ['The dress code is resort casual: no swimwear, cover-ups or bare feet.'] : [], ['The property is cashless: please pay by card.']);
+      var know = w ? [] : (g ? ['Groups of ' + (S.max + 1) + ' or more pay a $100 non-refundable deposit.'] : ['We hold your table for 15 minutes.'].concat(D.theme ? [] : ['Your table is yours for two hours.'])).concat(D.price ? [(D.menu ? D.menu.title + ': ' : '') + '$' + D.price + ' per person, plus 10% tax and 15% service charge.'] : []).concat(D.areas ? ['The dress code is resort casual: no swimwear, cover-ups or bare feet.'] : [], ['The property is cashless: please pay by card.']);
       $('d-know').innerHTML = ''; know.forEach(function(t){ var li = document.createElement('li'); li.textContent = t; $('d-know').appendChild(li); });
       $('d-manage').parentNode.hidden = g; if (!g) $('d-manage').href = j.manage;
-      $('form-area').hidden = true; $('done-area').hidden = false; window.scrollTo(0, 0);
+      $('form-area').hidden = true; $('done-area').hidden = false; document.querySelector('.hero').hidden = true; window.scrollTo(0, 0);
     }).catch(function(){ $('go').disabled = false; update(); $('err').textContent = MSG.server; });
   };
 

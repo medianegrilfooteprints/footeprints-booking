@@ -1,8 +1,9 @@
-"""Writes emails/daypass.html and emails/table.html: the guest emails for Formspark's autoresponder (Handlebars, code mode).
+"""Writes emails/daypass.html, emails/table.html, emails/stay.html and emails/spa.html: the guest emails for Formspark's autoresponder (Handlebars, code mode).
 
 One template for every Day Pass email. The service sends a field only when it applies:
 moved (new date), cancelled, reminder (the evening before). Paste the file into the autoresponder of
 both Day Pass forms, "Your Day Pass" and "Your Day Pass tomorrow"; the subject lines are in emails/subjects.txt.
+spa.html goes into the form "Your treatment" (var FS_SPA): booked, moved, reminder, cancelled, and request (a treatment for two, which the team confirms).
 table.html goes into the form "Your table": booked, moved, reminder, cancelled, group (a request for 6 or more) and waitlist (a special evening that isn't open yet).
 """
 import os
@@ -31,8 +32,8 @@ good = ''.join([li('Arrive any time from 7 AM and give your name at the front de
 A = 'style="color:#0C4A3F;font-weight:600;text-decoration:underline;"'
 def good_list(items): return (f'<p style="margin:0 0 6px;font:400 20px/1.3 {SERIF};color:#16343A;">Good to know</p>'
                               f'<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">{items}</table>')
-def page(img, alt, eyebrow, title, intro, details, rest):
-    return f'''<div style="display:none;max-height:0;overflow:hidden;">{{{{data.date}}}} &middot; {{{{data.guests}}}}</div>
+def page(img, alt, eyebrow, title, intro, details, rest, pre='{{data.date}} &middot; {{data.guests}}'):
+    return f'''<div style="display:none;max-height:0;overflow:hidden;">{pre}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#EFEBE3;"><tr><td align="center" style="padding:24px 10px;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;max-width:600px;background:#FFFFFF;">
 <tr><td align="center" style="background:#0F3D44;padding:22px 24px;"><img src="{IMG}logo-white.png" width="140" alt="Negril FootePrints Hotel" style="display:block;width:140px;height:auto;border:0;color:#FFFFFF;font:600 16px {SANS};"></td></tr>
@@ -83,7 +84,21 @@ s_good = li('Everything goes on your room bill: you sign the check when it arriv
 s_rest = btn('{{data.link}}', 'Open my page') + p('Or open <a href="{{data.site}}" ' + A + '>{{data.site}}</a> and enter your room number and code.') + good_list(s_good)
 stay = page('email-daypass.jpg', 'The infinity pool, the Skywalk and the sea', 'Your stay', 'Welcome, {{data.first_name}}', s_intro, s_details, s_rest)
 
+# ---------- Audrey's Spa: a treatment booked on the website (/spa/) ----------
+def ask(yes, no): return '{{#if data.request}}' + yes + '{{else}}' + no + '{{/if}}'
+a_title = ask('We have your request', pick('Your treatment is booked', 'Your treatment has a new time', 'See you tomorrow', 'Your treatment is cancelled'))
+a_intro = ask(p('Thank you for choosing Audrey’s Spa. Your time isn’t confirmed yet: we’ll reply by email to confirm it.'),
+    pick(p('Your time at Audrey’s Spa is reserved, and we look forward to welcoming you.'), p('Your treatment has moved to the time below. We look forward to welcoming you.'),
+         p('A quick note before your treatment tomorrow. Everything you need is below.'), p('Your treatment below has been cancelled. Nothing was charged online, so there is nothing to refund.') + p('If you’d like to come another day, you’re always welcome.')))
+a_details = ''.join(['{{#if data.booking}}' + row('Booking', '{{data.booking}}') + '{{/if}}', row('Name', '{{data.name}}'), row('Treatment', '{{data.treatment}}'), '{{#if data.addons}}' + row('Added', '{{data.addons}}') + '{{/if}}',
+    row('Date', '{{data.date}}'), ask(row('Preferred time', 'From {{data.time}}'), row('Time', '{{data.time}}')), '{{#unless data.cancelled}}' + row('To pay at the spa', '{{data.pay_at_spa}}') + '{{/unless}}'])
+a_good = ''.join([li('Please arrive 10 minutes early for a short consultation with your therapist.'), li('Wear something comfortable: we provide the linens.'), li('You pay at the spa, by card. The property is cashless.'),
+    li('If you arrive late, your treatment may be shortened so the next guest starts on time.')])
+a_rest = ('{{#if data.cancelled}}' + btn('{{data.book_again}}', 'Book another treatment') + '{{else}}' + good_list(a_good)
+    + '{{#unless data.request}}' + p('Plans changed? You can change the time or cancel yourself.') + btn('{{data.manage}}', 'Change the time or cancel') + '{{/unless}}{{/if}}')
+spa = page('email-spa.jpg', 'The treatment room at Audrey’s Spa', 'Audrey’s Spa', a_title, a_intro, a_details, a_rest, '{{data.treatment}} &middot; {{data.date}}')
+
 os.makedirs(OUT, exist_ok=True)
-for name, html in (('daypass', daypass), ('table', table), ('stay', stay)):
+for name, html in (('daypass', daypass), ('table', table), ('stay', stay), ('spa', spa)):
     open(os.path.join(OUT, name + '.html'), 'w', encoding='utf-8').write(html); print(name, len(html), 'characters')
 open(os.path.join(OUT, 'subjects.txt'), 'w', encoding='utf-8').write('Subject of every guest email (the service writes the text):\n{{data.update}}\n')

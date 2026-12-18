@@ -1,4 +1,4 @@
-"""Puts the same top bar, menu and footer on the guest pages (public/daypass, public/table, public/manage).
+"""Puts the same top bar, menu and footer on the guest pages (public/daypass, public/table, public/spa, public/manage).
 
 They copy the multi-page website (branch "full" of the footeprints repository). Run after changing anything here:
     python3 tools/build_shell.py
@@ -34,7 +34,7 @@ FOOT = f'''<footer><div class="dsw-f"><a class="dsw-f-logo" href="{SITE}/" data-
 <script src="/assets/shell.js"></script>'''
 
 # back = where "Back to the hotel site" leads from that page
-for page, here, back in (('daypass', '/day-pass/', '/day-pass/'), ('table', '/dining/', '/dining/'), ('manage', None, '/')):
+for page, here, back in (('daypass', '/day-pass/', '/day-pass/'), ('table', '/dining/', '/dining/'), ('spa', '/spa/', '/spa/'), ('manage', None, '/')):
     f = os.path.join(ROOT, page, 'index.html'); s = open(f, encoding='utf-8').read()
     for name, html in (('TOP', TOP), ('FOOT', FOOT)):
         s, n = re.subn(rf'<!--{name}-->.*?<!--/{name}-->', lambda m: f'<!--{name}-->' + re.sub(r'@@(.*?)@@', lambda x: ' aria-current=page' if x.group(1) == here else '', html).replace('%%BACK%%', back) + f'<!--/{name}-->', s, flags=re.S)

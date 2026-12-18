@@ -3,11 +3,12 @@
 //
 // Guest:  /daypass/          booking page        -> POST /api/daypass/book
 //         /table/            table at Gatsby's    -> GET /api/table/calendar, /day, POST /api/table/book, /group (6 or more)
+//         /spa/              Audrey's Spa         -> GET /api/spa/menu, /calendar, /day, POST /api/spa/book, /request (a treatment for two)
 //         /manage/?c=&t=     the guest's booking  -> GET /api/booking, POST /api/booking/cancel, /move
 // Desk:   /desk/             FootePrints Online Desk (password in the secret DESK_PASSWORD)
 // Hooks:  /api/form/<form id>             requests from the website forms (Formspark webhook)
 //         /api/hook/<hook_secret>/<kind>  anything else that adds requests, kind = unfinished, rooms, celebrations, retreats, spa, group
-// Emails: Formspark forms (vars FS_BOOKING, FS_REMINDER, FS_TABLE, FS_SUMMARY). Formspark emails the guest
+// Emails: Formspark forms (vars FS_BOOKING, FS_REMINDER, FS_TABLE, FS_SUMMARY, FS_SPA). Formspark emails the guest
 //         (autoresponder, templates in emails/) and notifies the hotel inbox.
 // Cron:   23:00 UTC = 6 PM Jamaica  reminders for tomorrow
 //         12:00 UTC = 7 AM Jamaica  today's list to the hotel
@@ -75,8 +76,12 @@ async function settings(env) {
     },
     roomFee: s.room_service_fee ? +s.room_service_fee : 20,             // per room service order; Karina, 10 Dec 2026: “I think $20”, to confirm
     spaRooms: +s.spa_rooms || 1,                                          // treatments at the same time
+    // Website guests at Audrey's Spa: how many hours ahead they can book, and until how many hours before they can change or cancel.
+    // Both are PROVISIONAL (set by the chat, 17 Dec 2026), to confirm with the hotel; changed on the desk, Spa -> Online booking rules.
+    spa: { lead: hoursOr(s.spa_lead_hours, 2), cancel: hoursOr(s.spa_cancel_hours, 2) },
   };
 }
+function hoursOr(v, d) { const n = Number(v); return v != null && v !== '' && Number.isFinite(n) && n >= 0 ? n : d; }
 function totalDue(b, S) { return b.adults * S.adult + b.children * S.child; }
 
 // Can a guest (not the desk) still book this date?
@@ -92,6 +97,7 @@ function bookable(date, S, closed) {
 // Guest may cancel or move until cancelMin minutes before 9 AM on the day (Day Pass) or before the table's time.
 function canChange(b, S) {
   if (b.product === 'table') return b.status === 'confirmed' && Date.now() < slotTime(b.date, b.slot) - S.table.cancelMin * 60e3;
+  if (b.product === 'spa') return b.status === 'confirmed' && Date.now() < slotTime(b.date, b.slot) - S.spa.cancel * 36e5;
   const cut = Date.parse(b.date + 'T09:00:00Z') - JM - S.cancelMin * 60e3;
   return b.status === 'confirmed' && Date.now() < cut;
 }
@@ -260,6 +266,8 @@ async function findByToken(env, url, body) {
   return b && b.token === t && !b.purged_at ? b : null;
 }
 function publicView(b, S) {
+  if (b.product === 'spa') { const x = spaExtra(b); return { product: 'spa', code: b.code, date: b.date, slot: b.slot, time: to12(b.slot), until: x.end ? to12(x.end) : '', name: b.name, treatment: x.title || SPA,
+    addons: spaAdds(x), min: x.min, price: x.price, due: x.total, status: b.status, canChange: canChange(b, S), cancelHours: S.spa.cancel }; }
   if (b.product === 'table') return { product: 'table', code: b.code, date: b.date, slot: b.slot, time: to12(b.slot), name: b.name, guests: guestsWord(b.guests), people: b.guests,
     venue: b.venue, area: areaText(b.area), table: b.table_no, status: b.status, canChange: canChange(b, S), cancelMin: S.table.cancelMin };
   return { code: b.code, date: b.date, pretty: prettyDate(b.date), name: b.name, guests: guestsText(b),
@@ -277,9 +285,10 @@ async function guestCancel(env, request, url) {
   if (!canChange(b, S)) return bad('too_late');
   await env.DB.prepare(`UPDATE bookings SET status = 'cancelled', cancelled_at = ?, cancelled_by = 'guest', updated_at = ? WHERE id = ?`)
     .bind(nowIso(), nowIso(), b.id).run();
+  if (b.product === 'spa') await env.DB.prepare('DELETE FROM spa_busy WHERE booking_id = ?').bind(b.id).run();   // the time is free again for everyone
   await log(env, b.id, 'cancelled', 'guest');
   const gone = { cancelled: 'By the guest' };
-  const emailed = b.product === 'table' ? await sendTable(env, b, 'Table cancelled', gone) : await sendBooking(env, b, S, 'Day Pass cancelled', gone);
+  const emailed = b.product === 'spa' ? await sendSpa(env, b, 'Spa booking cancelled', gone) : b.product === 'table' ? await sendTable(env, b, 'Table cancelled', gone) : await sendBooking(env, b, S, 'Day Pass cancelled', gone);
   return json({ ok: true, emailed });
 }
 async function guestMove(env, request, url) {
@@ -288,6 +297,7 @@ async function guestMove(env, request, url) {
   if (!b) return bad('not_found', 404);
   if (!canChange(b, S)) return bad('too_late');
   if (b.product === 'table') return moveTable(env, S, b, body);
+  if (b.product === 'spa') return moveSpa(env, S, b, body);
   const date = clean(body.date, 10);
   if (date === b.date) return bad('same_date');
   const closed = await env.DB.prepare(`SELECT 1 FROM closures WHERE product = 'daypass' AND date = ?`).bind(date).first();
@@ -740,6 +750,11 @@ async function deskMore(env, request, url, path, S, method, body, who, me) {
   if (path === '/api/desk/tables') return deskTables(env, S, url);
   if (path === '/api/desk/month') return deskMonth(env, S, url);
   if (path === '/api/desk/overview') return deskOverview(env, url, me);
+  if (path === '/api/desk/spa/settings' && method === 'POST') {     // website guests: hours ahead to book, hours before to change or cancel
+    const lead = int(body.lead, 0, 168), cancel = int(body.cancel, 0, 168); if (lead === null || cancel === null) return bad('format');
+    await env.DB.batch([setSetting(env, 'spa_lead_hours', lead), setSetting(env, 'spa_cancel_hours', cancel)]);
+    await log(env, null, 'spa_settings', who, { lead, cancel }); return json({ ok: true });
+  }
   if (path === '/api/desk/planner') {
     if (method === 'POST') {
       const id = int(body.id, 1, 1e9);
@@ -944,11 +959,17 @@ async function stayLogin(env, request) {
 const toMinJ = hm => +hm.slice(0, 2) * 60 + +hm.slice(3, 5);
 async function staySettings(env) { const S = await settings(env); return { fee: S.roomFee, rooms: S.spaRooms }; }
 // Free start times at the spa: every 30 minutes within opening hours, while fewer than `rooms` treatments overlap.
-async function spaFree(env, date, minutes, rooms, hours, notice = 1) {
-  const b = await env.DB.prepare(`SELECT start, end FROM spa_busy WHERE date = ?`).bind(date).all(), out = [], soon = Date.now() + notice * 36e5;
+// skip = a website booking whose own time counts as free (the guest is moving it).
+async function spaFree(env, date, minutes, rooms, hours, notice = 1, skip = 0) {
+  const b = skip ? await env.DB.prepare('SELECT start, end FROM spa_busy WHERE date = ? AND booking_id IS NOT ?').bind(date, skip).all()
+    : await env.DB.prepare(`SELECT start, end FROM spa_busy WHERE date = ?`).bind(date).all();
+  return spaTimes(b.results, date, minutes, rooms, hours, notice);
+}
+function spaTimes(busy, date, minutes, rooms, hours, notice) {
+  const out = [], soon = Date.now() + notice * 36e5;
   for (let t = toMinJ(hours[0]); t + minutes <= toMinJ(hours[1]); t += 30) {
     if (Date.parse(date + 'T' + toHm(t) + ':00Z') - JM < soon) continue;        // an hour's notice, a day for a couples massage
-    if (b.results.filter(x => toMinJ(x.start) < t + minutes && toMinJ(x.end) > t).length < rooms) out.push(toHm(t));
+    if (busy.filter(x => toMinJ(x.start) < t + minutes && toMinJ(x.end) > t).length < rooms) out.push(toHm(t));
   }
   return out;
 }
@@ -1040,6 +1061,152 @@ async function stayApi(env, request, url, p) {
   }
   return bad('not_found', 404);
 }
+// ---------- Audrey's Spa for website guests (/spa/) ----------
+// The same spa day as the in-house page: a booked time is a row in spa_busy, so a website guest, an in-house guest and
+// a time the spa blocked can never overlap. One treatment is booked at once and paid at the spa. A treatment for two
+// (the ones with `notice` in the menu, today the Couples Massage) stays a request that the team answers.
+// Needs migrations/2026-12-17-spa-online.sql (spa_busy.booking_id, bookings.extra).
+const SPA = 'Audrey’s Spa';
+const spaExtra = b => { try { return JSON.parse(b.extra || '{}') || {}; } catch (e) { return {}; } };
+const spaAdds = x => (x.items || []).slice(1).map(i => i[0].replace(' (add-on)', ''));
+const usd = n => '$' + (n % 1 ? n.toFixed(2) : n);
+const withTax = n => Math.round(n * 1.25 * 100) / 100;                          // 10% government tax and 15% service charge, as on the room bill
+function spaChoice(M, body, addons = true) {                                    // the treatment and its add-ons, priced from the menu, never from the page
+  const it = M.spa.flatMap(g => g.items).find(x => x.n === body.treatment && x.min === +body.min);
+  const add = (addons && Array.isArray(body.addons) ? body.addons : []).slice(0, 6).map(n => M.addons.find(a => a.n === n));
+  if (!it || add.some(a => !a) || new Set(add).size !== add.length) return null;
+  const min = it.min + add.reduce((n, a) => n + a.min, 0), price = it.p + add.reduce((n, a) => n + a.p, 0);
+  return { it, add, min, price, total: withTax(price), title: it.n + ', ' + it.min + ' min' };
+}
+function spaDateWhy(date) { const today = jmParts().date; return !DAY.test(date) ? 'date' : date < today ? 'past' : date > lastDay() ? 'too_far' : null; }
+const either = (fresh, old) => fresh().catch(old);                             // until the migration has run, the statement from before it still works
+async function spaMenu(env) {
+  const [S, M] = await Promise.all([settings(env), roomMenu(env)]);
+  return json({ ok: true, today: jmParts().date, last: lastDay(), hours: M.spaHours, note: M.spaNote, lead: S.spa.lead, cancelHours: S.spa.cancel, addons: M.addons,
+    groups: M.spa.map(g => ({ t: g.t, items: g.items.map(x => ({ n: x.n, min: x.min, p: x.p, d: x.d, ...(x.notice ? { request: x.notice } : {}) })) })) });
+}
+// min = the whole visit in minutes, add-ons included. req = hours of notice for a treatment that is a request: any time of the spa day can be asked for.
+async function spaCalendar(env, url) {
+  const [S, M] = await Promise.all([settings(env), roomMenu(env)]), today = jmParts().date;
+  const from = DAY.test(url.searchParams.get('from') || '') ? url.searchParams.get('from') : today;
+  const days = Math.min(62, Math.max(1, +url.searchParams.get('days') || 42)), to = addDays(from, days - 1);
+  const min = int(url.searchParams.get('min'), 15, 480), req = int(url.searchParams.get('req') || 0, 1, 72); if (!min) return bad('format');
+  const busy = req ? [] : (await env.DB.prepare('SELECT date, start, end FROM spa_busy WHERE date BETWEEN ? AND ?').bind(from, to).all()).results, by = {}, out = [];
+  for (const x of busy) (by[x.date] = by[x.date] || []).push(x);
+  for (let i = 0; i < days; i++) {
+    const d = addDays(from, i), left = spaDateWhy(d) ? 0 : spaTimes(by[d] || [], d, min, req ? 1 : S.spaRooms, M.spaHours, req || S.spa.lead).length;
+    out.push({ date: d, open: left > 0, left });
+  }
+  return json({ ok: true, today, last: lastDay(), days: out });
+}
+async function spaSlots(env, url) {                                             // every start of the spa day; open = free and far enough ahead
+  const date = url.searchParams.get('date') || '', why = spaDateWhy(date); if (why) return bad(why);
+  const min = int(url.searchParams.get('min'), 15, 480), req = int(url.searchParams.get('req') || 0, 1, 72); if (!min) return bad('format');
+  const [S, M] = await Promise.all([settings(env), roomMenu(env)]), mine = await findByToken(env, url);   // the guest's own booking, when they are moving it
+  const free = req ? spaTimes([], date, min, 1, M.spaHours, req) : await spaFree(env, date, min, S.spaRooms, M.spaHours, S.spa.lead, mine && mine.product === 'spa' ? mine.id : 0);
+  return json({ ok: true, date, slots: spaTimes([], date, min, 1, M.spaHours, -1e6).map(t => ({ t, label: to12(t), open: free.includes(t) })) });
+}
+function spaAnswer(env, b, emailed) {
+  const x = spaExtra(b);
+  return json({ ok: true, emailed, code: b.code, manage: manageLink(env, b), date: b.date, time: to12(b.slot), until: to12(x.end), treatment: x.title, addons: spaAdds(x), price: x.price, due: x.total });
+}
+async function bookSpa(env, request) {
+  let body; try { body = await request.json(); } catch (e) { return bad('format'); }
+  if (body.website) return json({ ok: true, code: 'SP-OK' });                 // honeypot
+  if (!await humanOk(env, body)) return bad('check');
+  const [S, M] = await Promise.all([settings(env), roomMenu(env)]), c = spaChoice(M, body); if (!c) return bad('format');
+  if (c.it.notice) return bad('request');                                       // for two: the team arranges it, see spaRequest
+  const date = clean(body.date, 10), start = clean(body.start, 5), why = spaDateWhy(date); if (why) return bad(why);
+  if (!HM.test(start)) return bad('slot');
+  const g = readGuest(body); if (g.error) return bad(g.error);
+  const idem = clean(body.idem, 64) || null, again = () => idem ? env.DB.prepare(`SELECT * FROM bookings WHERE idem = ? AND product = 'spa'`).bind(idem).first() : null;
+  const prev = await again(); if (prev) return spaAnswer(env, prev, true);    // a double tap never makes a second booking
+  const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM bookings WHERE email = ? AND created_at > ?').bind(g.email, new Date(Date.now() - 864e5).toISOString()).first();
+  if (recent.n >= 5) return bad('too_many_today');
+  if (!(await spaFree(env, date, c.min, S.spaRooms, M.spaHours, S.spa.lead)).includes(start)) return bad('taken', 409);
+  // The time is taken first, in one statement: it goes in only while fewer than `rooms` treatments overlap it.
+  const end = toHm(toMinJ(start) + c.min), now = nowIso();
+  const busy = await env.DB.prepare(`INSERT INTO spa_busy (date, start, end, note, created_by, created_at) SELECT ?1, ?2, ?3, ?4, 'website', ?5
+    WHERE (SELECT COUNT(*) FROM spa_busy WHERE date = ?1 AND start < ?3 AND end > ?2) < ?6`).bind(date, start, end, c.title, now, S.spaRooms).run();
+  if (busy.meta.changes !== 1) return bad('taken', 409);
+  const busyId = busy.meta.last_row_id, back = () => env.DB.prepare('DELETE FROM spa_busy WHERE id = ?').bind(busyId).run();
+  const extra = JSON.stringify({ title: c.title, min: c.min, end, items: [[c.it.n, c.it.p], ...c.add.map(a => [a.n + ' (add-on)', a.p])], price: c.price, total: c.total });
+  let saved = null;
+  try {
+    for (let attempt = 0; attempt < 4 && !saved; attempt++) {
+      const code = randomCode('SP-'), token = randomToken();
+      const r = await env.DB.prepare(`INSERT OR IGNORE INTO bookings (code, token, idem, product, date, slot, adults, guests, name, email, phone, heard, notes, status, channel, source, is_test, created_at, venue, extra)
+        VALUES (?, ?, ?, 'spa', ?, ?, 1, 1, ?, ?, ?, ?, ?, 'confirmed', 'online', ?, ?, ?, ?, ?)`).bind(code, token, idem, date, start, g.name, g.email, g.phone,
+        HEARD.includes(body.heard) ? body.heard : null, clean(body.notes, 500) || null, readSource(body), g.is_test, now, SPA, extra).run();
+      if (r.meta.changes === 1) saved = { id: r.meta.last_row_id, code, token, product: 'spa', date, slot: start, name: g.name, email: g.email, phone: g.phone, notes: clean(body.notes, 500) || null, extra, status: 'confirmed' };
+      else if (await again()) break;
+    }
+    if (saved) await env.DB.prepare('UPDATE spa_busy SET booking_id = ? WHERE id = ?').bind(saved.id, busyId).run();
+  } catch (e) { await back().catch(() => {}); throw e; }
+  if (!saved) { await back(); const twin = await again(); return twin ? spaAnswer(env, twin, true) : bad('server', 500); }
+  await log(env, saved.id, 'booked', 'guest', { spa: c.title });
+  return spaAnswer(env, saved, await sendSpa(env, saved, 'New spa booking', {}));
+}
+// One email about a spa booking. extra: { moved, previous } | { cancelled } | { reminder } | { request } | {}
+// Without the form (FS_SPA) nothing is sent and nothing fails: the page gives the guest their link to keep.
+async function sendSpa(env, b, subject, extra) {
+  if (!env.FS_SPA) return false;
+  const x = spaExtra(b), when = prettyDate(b.date) + ', ' + to12(b.slot), add = spaAdds(x);
+  return formspark(env, env.FS_SPA, `${subject}: ${b.name}, ${x.title}, ${when}`, {
+    update: extra.request ? 'We have your request: ' + x.title : extra.cancelled ? 'Your treatment at Audrey’s Spa is cancelled' : extra.reminder ? 'See you tomorrow at ' + to12(b.slot) + ' at Audrey’s Spa'
+      : (extra.moved ? 'Your treatment has a new time: ' : 'Your treatment is booked: ') + when,
+    ...(b.code ? { booking: b.code } : {}), name: b.name, first_name: b.name.split(/\s+/)[0], email: b.email, phone: b.phone || '', treatment: x.title, ...(add.length ? { addons: add.join(', ') } : {}),
+    date: prettyDate(b.date).replace(/ (\d+), (\d{4})$/, ' $1, $2'), time: (to12(b.slot) + (x.end && !extra.request ? ' – ' + to12(x.end) : '')).replace(/ (AM|PM)/g, ' $1'),
+    pay_at_spa: usd(x.total) + ' by card (' + usd(x.price) + ' plus 10% government tax and 15% service charge)',
+    notes: b.notes || '', ...(b.code ? { manage: manageLink(env, b) } : { desk: deskUrl(env) + '#spa' }), book_again: (env.PUBLIC_URL || '') + '/spa/', ...extra,
+  }, b.id || null, 'Spa booking');
+}
+async function moveSpa(env, S, b, body) {
+  const M = await roomMenu(env), x = spaExtra(b), date = clean(body.date, 10), start = clean(body.slot, 5);
+  if (!DAY.test(date) || !HM.test(start) || !x.min) return bad('slot');
+  if (date === b.date && start === b.slot) return bad('same_date');
+  const why = spaDateWhy(date); if (why) return bad(why);
+  if (!(await spaFree(env, date, x.min, S.spaRooms, M.spaHours, S.spa.lead, b.id)).includes(start)) return bad('taken', 409);
+  const end = toHm(toMinJ(start) + x.min);                                      // the old time is let go and the new one taken in the same statement
+  const r = await env.DB.prepare(`UPDATE spa_busy SET date = ?1, start = ?2, end = ?3 WHERE booking_id = ?4
+    AND (SELECT COUNT(*) FROM spa_busy o WHERE o.date = ?1 AND o.start < ?3 AND o.end > ?2 AND o.booking_id IS NOT ?4) < ?5`).bind(date, start, end, b.id, S.spaRooms).run();
+  if (r.meta.changes !== 1) return bad('taken', 409);
+  const extra = JSON.stringify({ ...x, end });
+  await env.DB.prepare('UPDATE bookings SET date = ?, slot = ?, extra = ?, updated_at = ?, reminder_at = NULL WHERE id = ?').bind(date, start, extra, nowIso(), b.id).run();
+  await log(env, b.id, 'moved', 'guest', { from: b.date + ' ' + b.slot, to: date + ' ' + start });
+  const moved = { ...b, date, slot: start, extra };
+  const emailed = await sendSpa(env, moved, 'Spa booking moved', { moved: 'Yes', previous: prettyDate(b.date) + ', ' + to12(b.slot) });
+  return json({ ok: true, emailed, booking: publicView(moved, S) });
+}
+// A treatment for two is a request, as it is on the website's own form: it lands in the same list (Online Desk, Spa, Requests).
+async function spaRequest(env, request) {
+  let body; try { body = await request.json(); } catch (e) { return bad('format'); }
+  if (body.website) return json({ ok: true });
+  if (!await humanOk(env, body)) return bad('check');
+  const M = await roomMenu(env), c = spaChoice(M, body, false); if (!c || !c.it.notice) return bad('format');
+  const date = clean(body.date, 10), slot = clean(body.start, 5), why = spaDateWhy(date); if (why) return bad(why);
+  if (!HM.test(slot) || !spaTimes([], date, c.min, 1, M.spaHours, c.it.notice).includes(slot)) return bad('too_late');
+  const g = readGuest(body); if (g.error) return bad(g.error);
+  const recent = await env.DB.prepare('SELECT COUNT(*) AS n FROM requests WHERE email = ? AND received_at > ?').bind(g.email, new Date(Date.now() - 864e5).toISOString()).first();
+  if (recent.n >= 5) return bad('too_many_today');
+  const notes = clean(body.notes, 500), idem = clean(body.idem, 64);
+  const id = await addRequest(env, 'spa', { Treatments: c.it.n + ' · ' + c.it.min + ' min · ' + usd(c.it.p), For: '2 people', 'Preferred date': prettyDate(date), 'Time window': 'From ' + to12(slot), Notes: notes || '-',
+    Name: g.name, email: g.email, 'Phone / WhatsApp': g.phone, 'Sent from': 'The spa booking page' }, { ext: idem ? 'web-' + idem : null });
+  const emailed = !id || await sendSpa(env, { name: g.name, email: g.email, phone: g.phone, date, slot, notes, extra: JSON.stringify({ title: c.title, price: c.price, total: c.total }) }, 'Spa request', { request: 'Yes' });
+  return json({ ok: true, emailed, request: true });
+}
+// The desk changes a website guest's spa booking: cancelling frees the time, un-cancelling takes it again if it is still free.
+async function spaDeskStatus(env, S, b, status, override) {
+  if (status === 'cancelled') await env.DB.prepare('DELETE FROM spa_busy WHERE booking_id = ?').bind(b.id).run();
+  else if (status === 'confirmed' && b.status === 'cancelled') {
+    const x = spaExtra(b), end = x.end || toHm(toMinJ(b.slot) + (x.min || 60));
+    const r = await env.DB.prepare(`INSERT INTO spa_busy (date, start, end, note, created_by, created_at, booking_id) SELECT ?1, ?2, ?3, ?4, 'website', ?5, ?6
+      WHERE ?7 = 1 OR (SELECT COUNT(*) FROM spa_busy WHERE date = ?1 AND start < ?3 AND end > ?2) < ?8`).bind(b.date, b.slot, end, x.title || SPA, nowIso(), b.id, override ? 1 : 0, S.spaRooms).run();
+    if (r.meta.changes !== 1) return bad('full', 409, { left: 0 });
+  }
+  return null;
+}
+
 // The desk side: check-in and check-out, the orders, the spa day.
 async function deskStay(env, path, method, body, url, who, me) {
   const S = await settings(env), mineDept = d => !DEPT_ACCESS[me.role] || DEPT_ACCESS[me.role].includes(d);
@@ -1111,12 +1278,17 @@ async function deskStay(env, path, method, body, url, who, me) {
     if (method === 'POST') {
       if (body.do === 'block') { const a = clean(body.start, 5), b = clean(body.end, 5); if (!HM.test(a) || !HM.test(b) || b <= a) return bad('slot');
         await env.DB.prepare('INSERT INTO spa_busy (date, start, end, note, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?)').bind(date, a, b, clean(body.note, 120) || 'Busy', who, nowIso()).run(); }
-      else if (body.do === 'free') await env.DB.prepare('DELETE FROM spa_busy WHERE id = ? AND order_id IS NULL').bind(int(body.id, 1, 1e9) || 0).run();
+      else if (body.do === 'free') { const id = int(body.id, 1, 1e9) || 0;     // a website guest's time is freed by cancelling the booking, never here
+        await either(() => env.DB.prepare('DELETE FROM spa_busy WHERE id = ? AND order_id IS NULL AND booking_id IS NULL').bind(id).run(), () => env.DB.prepare('DELETE FROM spa_busy WHERE id = ? AND order_id IS NULL').bind(id).run()); }
       else return bad('format');
     }
-    const r = await env.DB.prepare(`SELECT b.id, b.date, b.start, b.end, b.note, b.order_id, b.created_by, o.title, o.status, s.room, s.name FROM spa_busy b LEFT JOIN orders o ON o.id = b.order_id LEFT JOIN stays s ON s.id = o.stay
-      WHERE b.date = ? ORDER BY b.start`).bind(date).all();
-    return json({ ok: true, date, rooms: S.spaRooms, list: r.results.filter(x => x.status !== 'cancelled') });
+    const old = `SELECT b.id, b.date, b.start, b.end, b.note, b.order_id, b.created_by, o.title, o.status, s.room, s.name FROM spa_busy b LEFT JOIN orders o ON o.id = b.order_id LEFT JOIN stays s ON s.id = o.stay
+      WHERE b.date = ? ORDER BY b.start`;
+    // w_ = a guest who booked on the website (/spa/): name, contacts and what they pay at the spa
+    const r = await either(() => env.DB.prepare(old.replace(' FROM spa_busy b', `, b.booking_id, w.code AS w_code, w.name AS w_name, w.email AS w_email, w.phone AS w_phone, w.notes AS w_notes, w.status AS w_status, w.is_test AS w_test, w.extra AS w_extra
+      FROM spa_busy b LEFT JOIN bookings w ON w.id = b.booking_id`)).bind(date).all(), () => env.DB.prepare(old).bind(date).all());
+    return json({ ok: true, date, rooms: S.spaRooms, lead: S.spa.lead, cancel: S.spa.cancel, list: r.results.filter(x => x.status !== 'cancelled').map(x => { if (!x.booking_id) return x;
+      const e = spaExtra({ extra: x.w_extra }); return { ...x, w_extra: undefined, title: e.title || x.note, w_addons: spaAdds(e), w_due: e.total }; }) });
   }
   return bad('not_found', 404);
 }
@@ -1157,6 +1329,7 @@ async function allowed(env, me, path, method, url, body) {
     case 'stays': return see('guests');
     case 'orders': return see('orders') || see('spa');
     case 'spa': return see('spa');
+    case 'spa/settings': return man('spa');
     case 'export-requests': return me.role === 'admin' || me.role === 'owner';
     case 'team': return me.role === 'admin';
     default: return false;
@@ -1257,7 +1430,8 @@ async function deskApi(env, request, url, path, me) {
     const status = ['confirmed', 'arrived', 'noshow', 'cancelled'].includes(body.status) ? body.status : null;
     const id = int(body.id, 1, 1e9); if (!status || !id) return bad('format');
     const b = await env.DB.prepare('SELECT * FROM bookings WHERE id = ?').bind(id).first(); if (!b) return bad('not_found', 404);
-    if (status === 'confirmed' && b.status === 'cancelled') {             // un-cancel only if the day still has room
+    if (b.product === 'spa') { const no = await spaDeskStatus(env, S, b, status, !!body.override); if (no) return no; }
+    else if (status === 'confirmed' && b.status === 'cancelled') {             // un-cancel only if the day still has room
       const left = b.product === 'table' ? await tableDay(env, S, b.date).then(d => d.cap - d.booked) : await placesLeft(env, S, b.date);
       if (left < b.guests && !body.override) return bad('full', 409, { left });
       if (b.table_no) await env.DB.prepare('UPDATE bookings SET table_no = NULL WHERE id = ?').bind(id).run();   // someone else may have that table now
@@ -1268,7 +1442,7 @@ async function deskApi(env, request, url, path, me) {
     await log(env, id, 'status:' + status, who);
     if (status === 'cancelled' && b.email && body.notify && !OLD[b.channel]) {
       const gone = { cancelled: 'By the front desk' };
-      await (b.product === 'table' ? sendTable(env, b, 'Table cancelled', gone) : sendBooking(env, b, S, 'Day Pass cancelled', gone));
+      await (b.product === 'spa' ? sendSpa(env, b, 'Spa booking cancelled', gone) : b.product === 'table' ? sendTable(env, b, 'Table cancelled', gone) : sendBooking(env, b, S, 'Day Pass cancelled', gone));
     }
     return json({ ok: true });
   }
@@ -1331,7 +1505,7 @@ async function reminders(env) {                          // Day Pass and tables,
   const r = await env.DB.prepare(`SELECT * FROM bookings WHERE date = ? AND status = 'confirmed'
     AND reminder_at IS NULL AND email IS NOT NULL AND purged_at IS NULL ORDER BY id LIMIT 40`).bind(tomorrow).all();
   for (const b of r.results) {
-    const ok = b.product === 'table' ? await sendTable(env, b, 'Table reminder', { reminder: 'Yes' })
+    const ok = b.product === 'spa' ? await sendSpa(env, b, 'Spa reminder', { reminder: 'Yes' }) : b.product === 'table' ? await sendTable(env, b, 'Table reminder', { reminder: 'Yes' })
       : await formspark(env, env.FS_REMINDER, 'Day Pass reminder: ' + b.name, { update: 'See you tomorrow at Negril FootePrints Hotel', ...mailFields(env, b, S), reminder: 'Yes' }, b.id);
     if (ok) sent.push(b.id);
   }
@@ -1374,7 +1548,7 @@ export default {
     const team = env.DESK_URL && url.origin === env.DESK_URL;
     if (env.DESK_URL && !p.startsWith('/api/') && !/^\/(assets|img)\//.test(p)) {
       if (team && p.startsWith('/desk')) return Response.redirect(env.DESK_URL + '/', 302);
-      if (team && /^\/(table|daypass|manage|stay)\b/.test(p)) return Response.redirect(env.PUBLIC_URL + p + url.search, 302);
+      if (team && /^\/(table|daypass|manage|stay|spa)\b/.test(p)) return Response.redirect(env.PUBLIC_URL + p + url.search, 302);
       if (!team && p.startsWith('/desk')) return Response.redirect(env.DESK_URL + '/', 302);
       if (!team && url.origin !== env.PUBLIC_URL) return Response.redirect(env.PUBLIC_URL + p + url.search, 302);
     }
@@ -1386,6 +1560,11 @@ export default {
       if (p === '/api/table/day') return await tableSlots(env, url);
       if (p === '/api/table/book' && request.method === 'POST') return await bookTable(env, request);
       if (p === '/api/table/group' && request.method === 'POST') return await groupTable(env, request);
+      if (p === '/api/spa/menu') return await spaMenu(env);
+      if (p === '/api/spa/calendar') return await spaCalendar(env, url);
+      if (p === '/api/spa/day') return await spaSlots(env, url);
+      if (p === '/api/spa/book' && request.method === 'POST') return await bookSpa(env, request);
+      if (p === '/api/spa/request' && request.method === 'POST') return await spaRequest(env, request);
       if (p.startsWith('/api/form/') && request.method === 'POST') return await formHook(env, request, p);
       if (p.startsWith('/api/hook/') && request.method === 'POST') return await hook(env, request, p);
       if (p === '/api/booking') return await getBooking(env, url);

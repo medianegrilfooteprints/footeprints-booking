@@ -24,7 +24,8 @@
     "FS_REMINDER": "iCYuHPA6I",
     "FS_TABLE": "JYa1tOidP",
     "FS_SUMMARY": "TFFhYeJ2z",
-    "FS_STAY": "7Pfl2JLC0"      // the welcome email at check-in: the guest's code and link (Online Desk, In-house)
+    "FS_STAY": "7Pfl2JLC0",     // the welcome email at check-in: the guest's code and link (Online Desk, In-house)
+    "FS_SPA": "jF9Dl8w9X"              // "Your treatment": spa bookings on /spa/ (template emails/spa.html). The form isn't made yet: while empty, no spa email is sent
   }
   // Secrets, set in the Cloudflare dashboard (Settings -> Variables and secrets), never in this file:
   //   DESK_PASSWORD   the front desk password (Karina sets it)

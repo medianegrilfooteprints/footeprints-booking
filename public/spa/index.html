@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Book your treatment · Audrey’s Spa, Negril FootePrints Hotel</title>
+<meta name="description" content="Book a massage, facial or body treatment at Audrey’s Spa, Negril FootePrints Hotel. Choose your treatment, your day and a free time. You pay at the spa.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600&family=Fraunces:ital,opsz,wght@0,9..144,300..500;1,9..144,300..400&display=swap">
+<link rel="stylesheet" href="/assets/shell.css">
+<script defer src="https://cloud.umami.is/script.js" data-website-id="88f031e5-b5f9-4343-af8d-d07e18924fac"></script>
+<style>
+
+:root{
+  --ocean:#0f3d44; --deep:#0a2c32; --sand:#efebe3; --shell:#fdfcfa; --seafoam:#7dd3bc; --seafoam-ink:#0c4a3f;
+  --ink:#16343a; --soft:#4a5f63; --line:#ddd6c9; --white:#fff; --err:#a9432c;
+  --serif:"Fraunces",Georgia,serif; --sans:"Figtree",-apple-system,"Segoe UI",Roboto,sans-serif;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--shell);color:var(--ink);font:400 17px/1.55 var(--sans)}
+main a{color:var(--seafoam-ink)}
+.hero{color:var(--ink);background:var(--sand) url(/img/d-daypass-waves-sand.webp) center top/cover no-repeat}
+.hero-in{max-width:1240px;margin:0 auto;padding:30px 18px 44px;display:grid;gap:30px}
+.h-text{min-width:0}
+.eyebrow{margin:0 0 16px;font:600 12px/1.4 var(--sans);letter-spacing:.22em;text-transform:uppercase;color:var(--seafoam-ink)}
+h1{font:400 clamp(33px,8.6vw,44px)/1.1 var(--serif);letter-spacing:-.012em;margin:0;text-wrap:balance}
+h1 em{font-style:italic;font-weight:320;background:linear-gradient(var(--seafoam),var(--seafoam)) 0 96%/100% 2px no-repeat;padding-bottom:2px}
+.lead{margin:18px 0 0;max-width:46ch;font-size:17px;line-height:1.55;color:var(--soft)}
+.h-notes{list-style:none;margin:22px 0 0;padding:18px 0 0;border-top:1px solid rgba(22,52,58,.16);display:grid;gap:7px;font-size:14.5px;line-height:1.45;color:var(--soft);max-width:46ch}
+.h-notes .lim{display:flex;gap:10px;align-items:baseline;color:var(--ink);font-weight:500}
+.h-notes .dot{flex:none;width:8px;height:8px;border-radius:50%;background:var(--ocean);box-shadow:0 0 0 4px rgba(15,61,68,.14);transform:translateY(-1px)}
+.ticket{display:grid;width:100%;max-width:520px;margin:0 auto;filter:drop-shadow(0 18px 30px rgba(10,44,50,.16))}
+.t-main,.t-stub{background:var(--shell);color:var(--ink);min-width:0}
+.t-main{border-radius:22px 22px 0 0;overflow:hidden}
+.t-ph{display:block;width:100%;height:150px;object-fit:cover;object-position:50% 60%}
+.t-mid{padding:20px 22px 22px}
+.t-mid .eyebrow{margin:0 0 8px;font-size:11px}
+.t-title{margin:0;font:400 clamp(24px,6.4vw,30px)/1.15 var(--serif);letter-spacing:-.012em}
+.t-title em{display:block;width:fit-content;font-size:.82em;margin-top:2px;font-style:italic;font-weight:320;background:linear-gradient(var(--seafoam),var(--seafoam)) 0 96%/100% 2px no-repeat;padding-bottom:2px}
+.rows{margin:16px 0 0;display:grid;grid-template-columns:1fr 1fr;gap:14px 18px}
+.rows div{min-width:0}
+.rows dt{font-size:10.5px;letter-spacing:.18em;text-transform:uppercase;font-weight:600;color:var(--soft);margin-bottom:2px}
+.rows dd{margin:0;font-size:14.5px;font-weight:500;line-height:1.4}
+.t-stub{border-radius:0 0 22px 22px;border-top:2px dashed rgba(22,52,58,.3);padding:16px 22px 22px;display:flex;flex-direction:column;
+  -webkit-mask:radial-gradient(circle 13px at 0 0,transparent 12.5px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 0,transparent 12.5px,#000 13px) right/51% 100% no-repeat;
+  mask:radial-gradient(circle 13px at 0 0,transparent 12.5px,#000 13px) left/51% 100% no-repeat,radial-gradient(circle 13px at 100% 0,transparent 12.5px,#000 13px) right/51% 100% no-repeat}
+.pr{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid rgba(22,52,58,.12);font-size:14.5px;color:var(--soft)}
+.pr b{font:400 26px/1.1 var(--serif);color:var(--ink);white-space:nowrap;font-variant-numeric:tabular-nums}
+.t-note{margin:12px 0 0;font-size:13px;line-height:1.45;color:var(--soft)}
+.ticket.solo .t-main{border-radius:22px}
+@media (min-width:600px){.hero-in{padding:44px 28px 56px}.ticket{grid-template-columns:minmax(0,1fr) 236px;max-width:700px}.ticket.solo{grid-template-columns:minmax(0,1fr)}.t-main{border-radius:22px 0 0 22px}.t-ph{height:164px}.t-title{font-size:27px}
+  .t-stub{border-radius:0 22px 22px 0;border-top:0;border-left:2px dashed rgba(22,52,58,.3);padding:26px 24px 24px;justify-content:center;
+    -webkit-mask:radial-gradient(circle 13px at 0 0,transparent 12.5px,#000 13px) top/100% 51% no-repeat,radial-gradient(circle 13px at 0 100%,transparent 12.5px,#000 13px) bottom/100% 51% no-repeat;
+    mask:radial-gradient(circle 13px at 0 0,transparent 12.5px,#000 13px) top/100% 51% no-repeat,radial-gradient(circle 13px at 0 100%,transparent 12.5px,#000 13px) bottom/100% 51% no-repeat}
+  .pr{flex-direction:column;align-items:flex-start;gap:1px;padding:10px 0}.pr b{order:-1;font-size:28px}}
+@media (min-width:960px){.hero-in{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:44px;align-items:center;padding:56px 40px 72px}h1{font-size:clamp(38px,3.7vw,52px)}h1 em{display:block;width:fit-content}.lead{font-size:18.5px}.ticket{margin-left:auto;margin-right:0}}
+@media (min-width:960px) and (max-width:1139px){.rows{grid-template-columns:1fr}.ticket{grid-template-columns:minmax(0,1fr) 214px}.ticket.solo{grid-template-columns:minmax(0,1fr)}}
+@media (min-width:1140px){.t-ph{height:178px}.t-title{font-size:30px}}
+@media (max-width:599px){.t-ph{height:120px}.t-mid .eyebrow,.t-title{display:none}.rows{margin-top:0}}
+main{max-width:760px;margin:0 auto;padding:22px 16px 60px;display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.card{background:var(--white);border:1px solid var(--line);border-radius:22px;padding:22px 20px}
+.card h2{font:400 26px/1.15 var(--serif);margin:0 0 4px;letter-spacing:-.01em}
+.step{font:600 11px/1 var(--sans);letter-spacing:.24em;text-transform:uppercase;color:var(--seafoam-ink);margin:0 0 8px;display:flex;align-items:center;gap:10px}
+.step::after{content:"";flex:1;height:1px;background:var(--line)}
+.hint{color:var(--soft);font-size:15px;margin:0 0 14px}
+/* calendar */
+.cal-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 10px}
+.cal-head b{font:400 21px/1 var(--serif)}
+.navbtn{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--shell);color:var(--ink);font-size:20px;cursor:pointer}
+.navbtn:disabled{opacity:.35;cursor:default}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+@media (max-width:420px){.grid{gap:4px}}
+.dow{font:600 11px/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--soft);text-align:center;padding:6px 0}
+.day{height:48px;min-width:0;border-radius:14px;border:1px solid var(--line);background:var(--shell);color:var(--ink);font:500 16px/1 var(--sans);display:grid;place-items:center;align-content:center;gap:3px;cursor:pointer;padding:0}
+.day small{font:500 10px/1 var(--sans);color:var(--seafoam-ink)}
+.day:disabled{background:transparent;border-color:transparent;color:#b9b2a5;cursor:default;text-decoration:line-through;text-decoration-color:rgba(0,0,0,.18)}
+.day.blank{visibility:hidden}
+.day.sel{background:var(--ocean);border-color:var(--ocean);color:var(--white)}
+.day.sel small{color:var(--seafoam)}
+.legend{display:flex;gap:16px;flex-wrap:wrap;color:var(--soft);font-size:13px;margin-top:12px}
+/* people */
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.who b{display:block;font-weight:600}
+.who span{color:var(--soft);font-size:15px}
+.stepper{display:flex;align-items:center;gap:10px}
+.stepper button{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--shell);font-size:22px;color:var(--ink);cursor:pointer}
+.stepper button:disabled{opacity:.35;cursor:default}
+.stepper output{min-width:24px;text-align:center;font:500 20px/1 var(--sans)}
+.total{display:flex;justify-content:space-between;align-items:baseline;border-top:1px solid var(--line);padding-top:14px;margin-top:4px}
+.total b{font:400 28px/1 var(--serif)}
+/* form */
+label{display:block;font-weight:500;margin:14px 0 6px}
+label .opt{color:var(--soft);font-weight:400}
+input,select,textarea{width:100%;font:400 17px/1.4 var(--sans);color:var(--ink);background:var(--shell);border:1px solid var(--line);border-radius:14px;padding:13px 14px}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible{outline:2px solid var(--seafoam);outline-offset:2px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+@media (max-width:560px){.two{grid-template-columns:1fr}}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+/* summary */
+.summary{background:var(--ocean);color:var(--white);border:0}
+.summary .step{color:var(--seafoam)}
+.summary .step::after{background:rgba(255,255,255,.2)}
+.sum-line{font:400 22px/1.3 var(--serif);margin:0 0 4px}
+.sum-sub{color:rgba(255,255,255,.84);margin:0 0 18px;font-size:16px}
+.cta{width:100%;min-height:54px;border-radius:999px;border:0;background:var(--seafoam);color:var(--deep);font:600 18px/1 var(--sans);cursor:pointer}
+.cta:disabled{opacity:.5;cursor:default}
+.fine{font-size:13px;color:rgba(255,255,255,.75);margin:12px 0 0}
+.fine a{color:var(--seafoam)}
+.f.bad label{color:var(--err)}
+.f.bad input{border:2px solid var(--err);background:#fdf1ed;padding:12px 13px}
+.msg{display:none;color:var(--err);font-weight:500;font-size:15px;line-height:1.35;margin:7px 0 0}
+.f.bad .msg,.card.bad .msg{display:flex;gap:7px}
+.f.bad .msg::before,.card.bad .msg::before{content:"!";flex:none;width:19px;height:19px;border-radius:50%;background:var(--err);color:#fff;font:600 13px/19px var(--sans);text-align:center}
+.card.bad{border:2px solid var(--err);padding:21px 19px}
+.card.bad .msg{margin:0 0 12px}
+.err{margin:12px 0 0;background:#fdf1ed;color:#8c3420;font-weight:600;font-size:16px;line-height:1.4;border-radius:14px;padding:12px 16px}
+.err:empty{display:none}
+.card,.f{scroll-margin-top:84px}
+details{border-top:1px solid var(--line);padding-top:12px;margin-top:6px}
+summary{cursor:pointer;font-weight:600}
+ul.inc{margin:10px 0 0;padding-left:20px;color:var(--soft)}
+ul.inc li{margin:2px 0}
+.done h2{font:300 36px/1.1 var(--serif)}
+.done .code{display:inline-block;font:600 15px/1 var(--sans);letter-spacing:.12em;background:var(--sand);border-radius:999px;padding:8px 14px;margin:8px 0 14px}
+.done ul{padding-left:20px;color:var(--soft)}
+.btn-line{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:0 22px;border-radius:999px;border:1px solid var(--ocean);color:var(--ocean);text-decoration:none;font-weight:600}
+@media (max-width:420px){.card{padding:20px 14px}.card.bad{padding:19px 13px}}
+p,li{text-wrap:pretty}
+#d-line{white-space:pre-line;line-height:1.7}
+[hidden]{display:none!important}
+/* spa page */
+.t-ph{object-position:50% 30%}
+@media (max-width:599px){.t-ph{height:190px}}
+.time{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
+.time button,.durs button,.adds button{min-height:52px;border-radius:14px;border:1px solid var(--line);background:#fff;color:var(--ink);font:500 16px/1.2 var(--sans);cursor:pointer;padding:6px 4px;white-space:nowrap}
+.time button[aria-pressed=true],.durs button[aria-pressed=true],.adds button[aria-pressed=true]{background:var(--ocean);border-color:var(--ocean);color:#fff}
+.time button:disabled{background:transparent;border-color:transparent;color:#a39c8e;text-decoration:line-through;cursor:default}
+@media (max-width:640px){.time{grid-template-columns:repeat(4,minmax(0,1fr))}.time button{font-size:15px}}
+#time-card h2{margin-bottom:14px}
+.sub{font:400 20px/1.25 var(--serif);margin:24px 0 10px}
+.cats{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px}
+.cats button{min-height:42px;border-radius:999px;border:1px solid #cfc7b8;background:#fff;color:var(--ink);font:500 15px/1 var(--sans);padding:0 16px;cursor:pointer}
+.cats button[aria-pressed=true]{background:var(--ocean);border-color:var(--ocean);color:#fff;font-weight:600}
+.trt{padding:16px 0;border-top:1px solid #d3cbbb}
+.trt:first-child{border-top:0}
+.trt h3{font:400 21px/1.25 var(--serif);margin:0;letter-spacing:-.005em}
+.trt h3 small{font:600 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--seafoam-ink);border:1px solid #3f9c86;border-radius:999px;padding:4px 8px;margin-left:8px;vertical-align:3px;white-space:nowrap}
+.trt p{margin:4px 0 10px;color:var(--soft);font-size:15px;line-height:1.5;max-width:60ch}
+.durs,.adds{display:flex;flex-wrap:wrap;gap:8px}
+.durs button,.adds button{padding:6px 16px;min-height:46px;font-size:15.5px}
+.durs b,.adds b{font-weight:600}
+#add-box{border-top:1px solid #d3cbbb;margin-top:6px;padding-top:2px}
+#add-box .sub{margin-top:18px}
+.pfine{font-size:13.5px;color:var(--soft);margin:16px 0 0}
+.ask{background:#fff;border:1px solid #b4d8cd;border-radius:16px;padding:14px 16px;margin:0 0 14px;font-size:15.5px;line-height:1.5}
+.ask b{font-weight:600}
+.keep{display:block;margin:6px 0 0;padding:12px 14px;border-radius:14px;background:var(--sand);font-size:14px;line-height:1.45;word-break:break-all;color:var(--ink)}
+@media (max-width:560px){.cats{flex-wrap:nowrap;overflow-x:auto;margin-left:-14px;margin-right:-14px;padding:0 14px;scrollbar-width:none}.cats::-webkit-scrollbar{display:none}.cats button{flex:none}.durs button,.adds button{flex:1 1 auto}}
+/* every step has its own colour, and drawn waves stay still behind the page, as on the table page */
+body{background:#faf7f1}body::before{content:"";position:fixed;inset:0;z-index:-1;background:url(/img/waves-sand.svg) 50%/cover no-repeat}
+#c1{background:var(--sand);border-color:#ddd6c9}
+#time-card{background:#e2f3ee;border-color:#c5e3da}
+#c4{background:var(--sand)}
+#c4 input,#c4 select,#c4 textarea{background-color:#fff}
+#c1 .step::after,#c4 .step::after{background:#d3cbbb}#time-card .step::after{background:#b4d8cd}
+.f.bad input{background:#fdf1ed!important}
+</style>
+</head>
+<body>
+<!--TOP--><div class="topbar"><div class="tb-in"><button class="mb" type="button" aria-haspopup="dialog" aria-controls="fp-menu" aria-label="Menu"><i class="ham" aria-hidden="true"><b></b><b></b><b></b></i><span class="mb-l">Menu</span></button><a class="brand" href="https://full.footeprints.pages.dev/"><img src="/img/logo-horiz-ocean.png" alt="Negril FootePrints Hotel" width="152" height="34"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div></div>
+<div class="ov" id="fp-menu" role="dialog" aria-modal="true" aria-label="Menu" hidden><div class="ov-top"><button class="x" type="button"><svg viewBox="0 0 18 18" fill="none" aria-hidden="true"><path d="M3 3l12 12M15 3L3 15" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>Close</button><a class="ov-logo" href="https://full.footeprints.pages.dev/"><img src="/img/logo-white.png" alt="Negril FootePrints Hotel" width="118"></a><a class="bk" href="https://full.footeprints.pages.dev/stay/#rooms"><span>Book</span><span class="bk-x">&nbsp;a room</span></a></div><nav class="ov-nav" aria-label="Pages"><a href="https://full.footeprints.pages.dev/"><span class="n">Home</span><span class="d">Back to the main page</span></a><a href="https://full.footeprints.pages.dev/stay/"><span class="n">Stay</span><span class="d">Rooms by the sea, breakfast included</span></a><a href="https://full.footeprints.pages.dev/all-inclusive/"><span class="n">All-Inclusive Plan</span><span class="d">Optional: meals and drinks for your whole stay</span></a><a href="https://full.footeprints.pages.dev/airport-transfer/"><span class="n">Airport transfer</span><span class="d">Private car from Montego Bay airport</span></a><a href="https://full.footeprints.pages.dev/day-pass/"><span class="n">Day Pass</span><span class="d">Beach, infinity pool and loungers · 7 AM – 10 PM</span></a><a href="https://full.footeprints.pages.dev/dining/"><span class="n">Dining</span><span class="d">Blushy’s on the sand, Gatsby’s for dinner</span></a><a href="https://full.footeprints.pages.dev/spa/" aria-current=page><span class="n">Spa</span><span class="d">Audrey’s Spa, open to everyone</span></a><a href="https://full.footeprints.pages.dev/soundscape/"><span class="n">Soundscape</span><span class="d">Music, wellness and food by the sea</span></a><a href="https://full.footeprints.pages.dev/celebrations/"><span class="n">Celebrations</span><span class="d">Weddings, birthdays, private dinners</span></a><a href="https://full.footeprints.pages.dev/retreats/"><span class="n">Retreats</span><span class="d">Wellness, corporate and group stays</span></a><a href="https://full.footeprints.pages.dev/work-with-us/"><span class="n">Work with us</span><span class="d">Creators, press and careers</span></a></nav><div class="ov-c"><a href="https://wa.me/18558223591" target="_blank" rel="noopener">WhatsApp +1 (855) 822-3591</a><a href="tel:+17187850558">Call +1 (718) 785-0558</a></div></div>
+<div class="backbar"><div><a href="https://full.footeprints.pages.dev/spa/"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Back to the hotel site</a></div></div><!--/TOP-->
+<header class="hero">
+  <div class="hero-in">
+    <div class="h-text">
+      <p class="eyebrow">Audrey’s Spa · daily 9 AM – 5 PM</p>
+      <h1>Book <em>your treatment</em></h1>
+      <p class="lead">Massages, facials and body treatments, a few steps from the sea. Open to hotel guests, Day Pass guests and visitors. Nothing is charged online.</p>
+    </div>
+    <div class="ticket solo">
+      <div class="t-main"><img class="t-ph" src="/img/desk-spa.webp" alt="Two therapists at work in the treatment room at Audrey’s Spa" width="1680" height="700" fetchpriority="high">
+        <div class="t-mid"><p class="eyebrow">Negril FootePrints Hotel</p><p class="t-title">Audrey’s Spa <em>massage, facials and body treatments</em></p>
+          <dl class="rows"><div><dt>Open</dt><dd>Every day, 9&nbsp;AM – 5&nbsp;PM</dd></div><div><dt>Where</dt><dd>On Seven Mile Beach, Negril</dd></div><div><dt>Before you come</dt><dd>Arrive 10&nbsp;minutes early</dd></div><div><dt>Paying</dt><dd>At the spa, by card</dd></div></dl></div></div>
+    </div>
+  </div>
+</header>
+
+<main id="form-area">
+  <section class="card" id="c1" aria-labelledby="h-what">
+    <p class="step">Step 1</p>
+    <h2 id="h-what">Choose your treatment</h2>
+    <p class="msg" id="m-what" style="margin-top:8px">Please choose a treatment.</p>
+    <div class="cats" id="cats" role="group" aria-label="Kinds of treatment"></div>
+    <div id="list" aria-live="polite"><p class="hint" style="margin:14px 0 0">Loading the treatments…</p></div>
+    <div id="add-box" hidden><h3 class="sub" id="h-add">Add to your treatment <span style="font:400 15px var(--sans);color:var(--soft)">(optional)</span></h3><div class="adds" id="adds" role="group" aria-labelledby="h-add"></div></div>
+    <p class="pfine">Prices in US dollars, plus 10% government tax and 15% service charge. You pay at the spa, by card.</p>
+  </section>
+
+  <section class="card" id="date-card" aria-labelledby="h-date">
+    <p class="step">Step 2</p>
+    <h2 id="h-date">Choose your day</h2>
+    <p class="hint" id="date-hint">Choose your treatment first.</p>
+    <p class="msg" id="m-date" style="margin-top:8px">Please choose a day.</p>
+    <div id="cal" hidden>
+      <div class="cal-head" style="margin-top:12px"><button class="navbtn" id="prev" type="button" aria-label="Previous month">‹</button><b id="month" aria-live="polite"></b><button class="navbtn" id="next" type="button" aria-label="Next month">›</button></div>
+      <div class="grid" id="dow"></div>
+      <div class="grid" id="days"></div>
+      <div class="legend"><span>Crossed out: no free time that day</span></div>
+    </div>
+  </section>
+
+  <section class="card" id="time-card" aria-labelledby="h-time">
+    <p class="step">Step 3</p>
+    <h2 id="h-time">Choose your time</h2>
+    <p class="ask" id="ask" hidden><b>A treatment for two is arranged by request.</b> Choose the time you’d like and leave your details below. We’ll reply by email to confirm your time. Please give us <span id="ask-h">24</span> hours’ notice, so we can arrange two therapists and the room.</p>
+    <p class="hint" id="time-hint">Choose your day first.</p>
+    <p class="msg" id="m-time">Please choose a time.</p>
+    <div class="time" id="time" role="group" aria-labelledby="h-time"></div>
+  </section>
+
+  <section class="card" id="c4" aria-labelledby="h-you">
+    <p class="step">Step 4</p>
+    <h2 id="h-you">Your details</h2>
+    <form id="f" novalidate>
+      <div class="f"><label for="name">Full name</label><input id="name" name="name" autocomplete="name" required maxlength="80" aria-describedby="m-name"><p class="msg" id="m-name"></p></div>
+      <div class="two">
+        <div class="f"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required maxlength="120" aria-describedby="m-email"><p class="msg" id="m-email"></p></div>
+        <div class="f"><label for="email2">Email again</label><input id="email2" name="email2" type="email" autocomplete="email" required maxlength="120" aria-describedby="m-email2"><p class="msg" id="m-email2"></p></div>
+      </div>
+      <div class="two">
+        <div class="f"><label for="phone">Phone or WhatsApp</label><input id="phone" name="phone" type="tel" autocomplete="tel" required maxlength="40" placeholder="+1 …" aria-describedby="m-phone"><p class="msg" id="m-phone"></p></div>
+        <div><label for="heard">How did you hear about us? <span class="opt">(optional)</span></label><select id="heard" name="heard"><option value="">Choose one</option><option>Instagram</option><option>TikTok</option><option>Facebook</option><option>Google</option><option>Friend or family</option><option>Staying nearby</option><option>Been before</option><option>Other</option></select></div>
+      </div>
+      <label for="notes">Anything we should know? <span class="opt">(optional)</span></label>
+      <textarea id="notes" name="notes" maxlength="500" placeholder="Pregnancy, injuries, pressure you like, a celebration…"></textarea>
+      <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+    </form>
+  </section>
+
+  <section class="card summary" id="sum" aria-live="polite">
+    <p class="step" id="sum-step">Your treatment</p>
+    <p class="sum-line" id="sum-what">Choose your treatment above</p>
+    <p class="sum-sub" id="sum-sub"></p>
+    <button class="cta" id="go" type="button">Book my treatment</button>
+    <p class="err" id="err" role="alert"></p>
+    <p class="fine">We use your details only for this booking. <span id="fine-x"></span> <a href="https://full.footeprints.pages.dev/privacy-policy/" data-site="/privacy-policy/">Privacy policy</a></p>
+  </section>
+</main>
+
+<main id="done-area" hidden>
+  <section class="card done" aria-live="polite">
+    <p class="step" id="d-step">Booked</p>
+    <h2 id="d-title">Your treatment is booked.</h2>
+    <span class="code" id="d-code"></span>
+    <p id="d-line"></p>
+    <p class="hint" id="d-mail"></p>
+    <ul id="d-know"></ul>
+    <p id="d-mg"><a class="btn-line" id="d-manage" href="#">Change the time or cancel</a></p>
+    <p class="hint" id="d-keep" hidden>Your link to change or cancel: <span class="keep" id="d-link"></span></p>
+  </section>
+</main>
+
+<!--FOOT--><footer><div class="dsw-f"><a class="dsw-f-logo" href="https://full.footeprints.pages.dev/" data-umami-event="footer-home"><img src="/img/logo-white.png" alt="Negril FootePrints Hotel — home" width="210" height="109" loading="lazy" decoding="async"></a><p class="dsw-f-fam">Family-owned on Seven Mile Beach since 1985</p><p class="dsw-f-aaa"><svg viewBox="0 0 40 14" aria-hidden="true"><path d="M7 1l5 6-5 6-5-6zM20 1l5 6-5 6-5-6zM33 1l5 6-5 6-5-6z"/></svg><span>AAA Three Diamond</span></p><nav class="dsw-f-nav" aria-label="Sections of the site"><a href="https://full.footeprints.pages.dev/stay/" data-umami-event="footer-stay">Stay</a><a href="https://full.footeprints.pages.dev/all-inclusive/" data-umami-event="footer-allinclusive">All-Inclusive Plan</a><a href="https://full.footeprints.pages.dev/airport-transfer/" data-umami-event="footer-transfer">Airport transfer</a><a href="https://full.footeprints.pages.dev/day-pass/" data-umami-event="footer-daypass">Day Pass</a><a href="https://full.footeprints.pages.dev/dining/" data-umami-event="footer-dining">Dining</a><a href="https://full.footeprints.pages.dev/spa/" data-umami-event="footer-spa">Spa</a><a href="https://full.footeprints.pages.dev/soundscape/" data-umami-event="footer-soundscape">Soundscape</a><a href="https://full.footeprints.pages.dev/celebrations/" data-umami-event="footer-events">Celebrations</a><a href="https://full.footeprints.pages.dev/retreats/" data-umami-event="footer-retreats">Retreats</a><a href="https://full.footeprints.pages.dev/work-with-us/" data-umami-event="footer-work">Work with us</a></nav><div class="dsw-f-contact"><p class="dsw-f-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.2 7-11.5a7 7 0 1 0-14 0C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Norman Manley Boulevard, Negril, Jamaica</span></p><a class="dsw-f-ic" href="mailto:reservations@negrilfooteprints.com" data-umami-event="footer-email"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7 8 6 8-6"/></svg><span>reservations@negrilfooteprints.com</span></a><a class="dsw-f-ic r2-tel" href="tel:+18766010028" data-umami-event="footer-phone"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.6 3.5h2.7l1.4 4-1.9 1.4a12 12 0 0 0 6.3 6.3l1.4-1.9 4 1.4v2.7a2 2 0 0 1-2.2 2A16.5 16.5 0 0 1 4.6 5.7a2 2 0 0 1 2-2.2z"/></svg><span>+1 (876) 601-0028</span></a><a class="dsw-f-btn" href="https://full.footeprints.pages.dev/stay/#rooms" data-umami-event="footer-book">Book a room <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a></div><div class="dsw-f-soc"><a class="dsw-f-pill" href="https://www.instagram.com/negrilfooteprintshotel/" target="_blank" rel="noopener" data-umami-event="ig-hotel"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01"/></svg><span>Instagram · Hotel</span></a><a class="dsw-f-pill" href="https://www.instagram.com/footeprints_dining/" target="_blank" rel="noopener" data-umami-event="ig-dining"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><path d="M17.2 6.8h.01"/></svg><span>Instagram · Dining</span></a><a class="dsw-f-pill" href="https://www.tiktok.com/@negrilfooteprintshotel" target="_blank" rel="noopener" data-umami-event="tiktok"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4v10.5a3.5 3.5 0 1 1-3.5-3.5M14 4c.4 2.6 2 4.2 4.5 4.5"/></svg><span>TikTok</span></a><a class="dsw-f-pill" href="https://www.facebook.com/footeprintsnegril" target="_blank" rel="noopener" data-umami-event="facebook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 21v-8h3l.5-3.5H14V7.5c0-1 .5-1.5 1.6-1.5h1.9V3h-2.6C12.5 3 11 4.5 11 7v2.5H8V13h3v8"/></svg><span>Facebook</span></a></div><div class="dsw-f-legal"><p><span>Owned and operated by <span class="dsw-nw">Foote Prints on the Sands Hotel Limited</span></span><i aria-hidden="true"> · </i><span>All prices in US dollars (USD)</span></p><p><span>© 2026 Negril FootePrints Hotel. All rights reserved.</span> <span><a href="https://full.footeprints.pages.dev/privacy-policy/" data-umami-event="footer-privacy">Privacy policy</a></span><i aria-hidden="true"> · </i><span>Website design &amp; development by <a href="https://www.instagram.com/kari_gall_ja/" target="_blank" rel="noopener" data-umami-event="credit-karina">Karina Galliamova</a></span></p></div></div></footer>
+<script src="/assets/shell.js"></script><!--/FOOT-->
+<script>
+(function(){
+  var API = '/api/spa/', M = null, S = { it:null, add:[], date:null, slot:null }, D = null, shown = null, today = null, cache = {}, cat = 0;
+  var idem = crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random();
+  var $ = function(id){ return document.getElementById(id); };
+  var MSG = {
+    taken:'Sorry, that time has just been taken. Please choose another one.', past:'That date has passed. Please choose another.', too_late:'That time is too soon. Please choose a later one, or message us on WhatsApp.',
+    too_far:'That date isn’t open yet. Please choose an earlier one.', slot:'Please choose a time.', name:'Please enter your full name.', email:'Please check your email address.', phone:'Please add a phone or WhatsApp number.',
+    too_many_today:'You’ve made several bookings today. Please message us on WhatsApp and we’ll help.', check:'Please try again in a moment.', server:'Something went wrong on our side. Please try again, or message us on WhatsApp.'
+  };
+  var fmt = function(d, opt){ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', Object.assign({ timeZone:'UTC' }, opt)); };
+  var LONG = { weekday:'long', month:'long', day:'numeric', year:'numeric' };
+  var usd = function(n){ return '$' + (n % 1 ? n.toFixed(2) : n); };
+  var uk = function(t){ return String(t || '').replace(/customized/g, 'customised').replace(/moisturiz/g, 'moisturis'); };      // the menu file is shared with the in-house page
+  var hours = function(n){ return n === 1 ? 'one hour' : n + ' hours'; };
+  var req = function(){ return S.it && S.it.request ? S.it.request : 0; };          // a treatment for two: a request, with that many hours of notice
+  var mins = function(){ return S.it ? S.it.min + S.add.reduce(function(n, a){ return n + a.min; }, 0) : 0; };
+  var price = function(){ return S.it ? S.it.p + S.add.reduce(function(n, a){ return n + a.p; }, 0) : 0; };
+  var inAll = function(){ return Math.round(price() * 125) / 100; };
+  var q = function(){ return 'min=' + mins() + (req() ? '&req=' + req() : ''); };
+  ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].forEach(function(d){ var e = document.createElement('div'); e.className = 'dow'; e.textContent = d; $('dow').appendChild(e); });
+  function add(p, tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; p.appendChild(e); return e; }
+
+  // treatments: the kinds as tabs, each treatment once, its lengths as buttons
+  function drawCats(){ var box = $('cats'); box.innerHTML = '';
+    M.groups.forEach(function(g, i){ var b = add(box, 'button', '', g.t); b.type = 'button'; b.setAttribute('aria-pressed', i === cat); b.onclick = function(){ cat = i; drawCats(); drawList(); }; }); }
+  function drawList(){ var box = $('list'), seen = {}; box.innerHTML = '';
+    M.groups[cat].items.forEach(function(it){ if (seen[it.n]) return; seen[it.n] = 1;
+      var r = add(box, 'div', 'trt'), h = add(r, 'h3', '', it.n.replace(/ and /g, ' & ')); if (it.request) add(h, 'small', '', 'By request');
+      add(r, 'p', '', uk(it.d)); var d = add(r, 'div', 'durs'); d.setAttribute('role', 'group'); d.setAttribute('aria-label', it.n);
+      M.groups[cat].items.filter(function(x){ return x.n === it.n; }).forEach(function(x){ var b = add(d, 'button'); b.type = 'button'; b.innerHTML = x.min + ' min · <b>' + usd(x.p) + '</b>'; b.setAttribute('aria-pressed', S.it === x);
+        b.onclick = function(){ pick(S.it === x ? null : x); }; }); }); }
+  function drawAdds(){ var box = $('adds'); box.innerHTML = ''; $('add-box').hidden = !S.it || !!req();
+    M.addons.forEach(function(a){ var b = add(box, 'button'); b.type = 'button'; b.innerHTML = ''; b.appendChild(document.createTextNode(a.n + ' · ' + a.min + ' min · ')); add(b, 'b', '', '+' + usd(a.p)); b.setAttribute('aria-pressed', S.add.indexOf(a) >= 0);
+      b.onclick = function(){ var i = S.add.indexOf(a); if (i >= 0) S.add.splice(i, 1); else S.add.push(a); drawAdds(); again(); }; }); }
+  function pick(it){ S.it = it; if (!it || it.request) S.add = []; drawList(); drawAdds(); again(); }
+  function again(){ cache = {}; D = null; $('cal').hidden = !S.it; $('date-hint').hidden = !!S.it;       // another length: other free days and times
+    if (!S.it){ S.date = S.slot = null; drawTimes(); update(); return; }
+    draw(shown || (S.date || today).slice(0,7)).then(function(){ if (S.date) day(); else { drawTimes(); update(); } }); update(); }
+
+  // calendar
+  function load(ym){ var k = ym + '|' + q(); if (cache[k]) return Promise.resolve(cache[k]);
+    return fetch(API + 'calendar?from=' + ym + '-01&days=31&' + q()).then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw j; cache[k] = j; today = j.today; return j; }); }
+  function draw(ym){ shown = ym; var want = q();
+    return load(ym).then(function(j){ if (shown !== ym || want !== q()) return;
+      var first = new Date(ym + '-01T12:00:00Z'), box = $('days'); $('month').textContent = fmt(ym + '-01', { month:'long', year:'numeric' }); box.innerHTML = '';
+      for (var i = 0; i < first.getUTCDay(); i++) add(box, 'span', 'day blank');
+      j.days.forEach(function(d){ if (d.date.slice(0,7) !== ym) return;
+        var btn = add(box, 'button', 'day' + (d.date === S.date ? ' sel' : '')); btn.type = 'button'; btn.disabled = !d.open; add(btn, 'span', '', +d.date.slice(8));
+        btn.setAttribute('aria-label', fmt(d.date, { weekday:'long', month:'long', day:'numeric' }) + (d.open ? ', available' : ', not available'));
+        btn.onclick = function(){ S.date = d.date; S.slot = null; D = null; draw(shown); day(); update(); }; });
+      if (S.date && S.date.slice(0,7) === ym && !j.days.some(function(d){ return d.date === S.date && d.open; })){ S.date = S.slot = null; D = null; drawTimes(); update(); }
+      $('prev').disabled = ym <= today.slice(0,7); $('next').disabled = ym >= j.last.slice(0,7);
+    }).catch(function(){ $('month').textContent = 'Couldn’t load dates. Please refresh.'; }); }
+  function shift(ym, n){ var d = new Date(ym + '-01T12:00:00Z'); d.setUTCMonth(d.getUTCMonth() + n); return d.toISOString().slice(0,7); }
+  $('prev').onclick = function(){ draw(shift(shown, -1)); }; $('next').onclick = function(){ draw(shift(shown, 1)); };
+
+  // the day: every start of the spa day, the taken ones crossed out
+  function day(){ var d = S.date, want = q(); if (!d || !S.it){ D = null; drawTimes(); return; }
+    return fetch(API + 'day?date=' + d + '&' + want).then(function(r){ return r.json(); }).then(function(j){ if (S.date !== d || want !== q()) return; if (!j.ok) throw j; D = j; drawTimes(); update(); })
+      .catch(function(){ $('time-hint').hidden = false; $('time-hint').textContent = 'Couldn’t load the times. Please choose the day again.'; }); }
+  function drawTimes(){ var box = $('time'); box.innerHTML = ''; $('ask').hidden = !req(); $('ask-h').textContent = req() || 24;
+    $('h-time').textContent = req() ? 'What time would you like?' : 'Choose your time'; $('time-hint').hidden = !!D; $('time-hint').textContent = S.it ? 'Choose your day first.' : 'Choose your treatment and your day first.';
+    if (!D) return;
+    if (S.slot && !D.slots.some(function(s){ return s.t === S.slot && s.open; })) S.slot = null;
+    D.slots.forEach(function(s){ var b = add(box, 'button', '', s.label); b.type = 'button'; b.disabled = !s.open; b.setAttribute('aria-pressed', S.slot === s.t); if (!s.open) b.setAttribute('aria-label', s.label + ', not available');
+      b.onclick = function(){ S.slot = s.t; drawTimes(); update(); }; });
+    if (!D.slots.some(function(s){ return s.open; })){ $('time-hint').hidden = false; $('time-hint').textContent = 'There is no free time for this treatment that day. Please choose another day.'; } }
+  function label(t){ var s = D && D.slots.filter(function(x){ return x.t === t; })[0]; return s ? s.label : ''; }
+  function until(){ var m = +S.slot.slice(0,2) * 60 + +S.slot.slice(3) + mins(), h = Math.floor(m / 60), mm = ('0' + m % 60).slice(-2); return (h % 12 || 12) + (mm !== '00' ? ':' + mm : '') + (h < 12 ? ' AM' : ' PM'); }
+  function what(){ return S.it.n.replace(/ and /g, ' & ') + ', ' + S.it.min + ' min' + S.add.map(function(a){ return ' + ' + a.n.toLowerCase(); }).join(''); }
+  function update(){
+    var r = req(); $('go').textContent = r ? 'Send my request' : 'Book my treatment'; $('sum-step').textContent = r ? 'Your request' : 'Your treatment';
+    $('fine-x').textContent = !M ? '' : r ? 'This isn’t a booking yet. We’ll reply by email to confirm your time.' : M.cancelHours > 0 ? 'You can change the time or cancel up to ' + hours(M.cancelHours) + ' before.' : 'You can change the time or cancel until your treatment starts.';
+    $('sum-what').textContent = S.it ? what() : 'Choose your treatment above';
+    $('sum-sub').textContent = !S.it ? '' : [S.date ? fmt(S.date, { weekday:'long', month:'long', day:'numeric' }) + (S.slot ? ', ' + label(S.slot) + (r ? '' : ' – ' + until()) : '') : '', usd(price()) + ' plus tax and service (' + usd(inAll()) + ' in all), paid at the spa'].filter(Boolean).join(' · ');
+    if (S.it) $('c1').classList.remove('bad'); if (S.date) $('date-card').classList.remove('bad'); if (S.slot) $('time-card').classList.remove('bad');
+    if (!document.querySelector('.bad')) $('err').textContent = '';
+  }
+
+  // what is missing or wrong, field by field
+  var OK_EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/, FIELDS = ['name','email','email2','phone'];
+  function wrong(k){ var f = $('f'), v = f.elements[k].value.trim();
+    if (k === 'name') return v.length < 2 ? MSG.name : '';
+    if (k === 'email') return !v ? 'Please enter your email.' : OK_EMAIL.test(v) ? '' : MSG.email;
+    if (k === 'email2') return !v ? 'Please enter your email again.' : v.toLowerCase() !== f.elements.email.value.trim().toLowerCase() ? 'The two email addresses don’t match.' : '';
+    return v.replace(/\D/g,'').length < 7 ? MSG.phone : ''; }
+  function mark(k, text){ var i = $(k); i.closest('.f').classList.toggle('bad', !!text); $('m-' + k).textContent = text; if (text) i.setAttribute('aria-invalid', 'true'); else i.removeAttribute('aria-invalid'); }
+  FIELDS.forEach(function(k){ $(k).addEventListener('input', function(){ if ($(k).closest('.f').classList.contains('bad')) mark(k, wrong(k));
+    if (k === 'email' && $('email2').closest('.f').classList.contains('bad')) mark('email2', wrong('email2')); if (!document.querySelector('.bad')) $('err').textContent = ''; }); });
+  function goTo(el, focus){ el.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth', block:'start' }); if (focus) focus.focus({ preventScroll:true }); }
+
+  $('go').onclick = function(){
+    var f = $('f'), bad = FIELDS.filter(function(k){ var t = wrong(k); mark(k, t); return t; });
+    $('c1').classList.toggle('bad', !S.it); $('date-card').classList.toggle('bad', !!S.it && !S.date); $('time-card').classList.toggle('bad', !!S.date && !S.slot); $('m-time').textContent = MSG.slot; $('m-date').textContent = 'Please choose a day.';
+    if (!S.it || !S.date || !S.slot || bad.length){
+      $('err').textContent = 'Almost there. Please check the parts marked in red.';
+      if (!S.it) goTo($('c1')); else if (!S.date) goTo($('date-card')); else if (!S.slot) goTo($('time-card')); else goTo($(bad[0]).closest('.f'), $(bad[0]));
+      return; }
+    var u = new URLSearchParams(location.search), r = req(), name = f.elements.name.value.trim(), email = f.elements.email.value.trim();
+    var send = { treatment:S.it.n, min:S.it.min, addons:S.add.map(function(a){ return a.n; }), date:S.date, start:S.slot, name:name, email:email, phone:f.elements.phone.value.trim(), heard:f.heard.value, notes:f.notes.value.trim(), website:f.website.value, idem:idem };
+    ['utm_source','utm_medium','utm_campaign','utm_content'].forEach(function(k){ if (u.get(k)) send[k] = u.get(k); });
+    $('go').disabled = true; $('go').textContent = r ? 'Sending…' : 'Booking…'; $('err').textContent = '';
+    fetch(API + (r ? 'request' : 'book'), { method:'POST', headers:{ 'content-type':'application/json' }, body:JSON.stringify(send) }).then(function(x){ return x.json(); }).then(function(j){
+      $('go').disabled = false;
+      if (!j.ok){ update();
+        if (/taken|late|past|far/.test(j.error)){ S.slot = null; cache = {}; draw(shown); day(); update(); $('time-card').classList.add('bad'); $('m-time').textContent = MSG[j.error]; goTo($('time-card')); }
+        if (FIELDS.indexOf(j.error) >= 0){ mark(j.error, MSG[j.error]); goTo($(j.error).closest('.f'), $(j.error)); }
+        $('err').textContent = MSG[j.error] || MSG.server; return; }
+      try { window.umami && umami.track(r ? 'spa-request' : 'spa-booked', { treatment:S.it.n, source:u.get('utm_source') || 'direct' }); } catch(e){}
+      var first = name.split(' ')[0];
+      $('d-step').textContent = r ? 'Request sent' : 'Booked'; $('d-title').textContent = r ? 'Thank you, ' + first + '.' : 'Your treatment is booked, ' + first + '.';
+      $('d-code').hidden = !!r; $('d-code').textContent = 'Booking ' + (j.code || '');
+      $('d-line').textContent = fmt(S.date, LONG) + '\n' + (r ? 'From ' + label(S.slot) : label(S.slot) + ' – ' + until()) + '\n' + what() + '\n' + SPA_AT;
+      $('d-mail').textContent = r ? 'Your time isn’t confirmed yet. We’ll reply to ' + email + ' to confirm it.' : j.emailed === false ? 'Your treatment is booked and your time is kept. Please save the link below, or take a screenshot of this page: it’s how you change the time or cancel.'
+        : 'We’ve emailed your confirmation to ' + email + '. If it isn’t there in a few minutes, please check spam.';
+      var know = (M.note || '').split(/(?<=\.)\s+/).filter(Boolean).concat(['You pay at the spa, by card: ' + usd(price()) + ' plus 10% government tax and 15% service charge' + (r ? '.' : ', ' + usd(j.due || inAll()) + ' in all.'), 'If you arrive late, your treatment may be shortened so the next guest starts on time.']);
+      $('d-know').innerHTML = ''; know.forEach(function(t){ add($('d-know'), 'li', '', t); });
+      $('d-mg').hidden = !!r; if (!r) $('d-manage').href = j.manage; $('d-keep').hidden = !!r || j.emailed !== false; $('d-link').textContent = j.manage || '';
+      $('form-area').hidden = true; $('done-area').hidden = false; document.querySelector('.hero').hidden = true; window.scrollTo(0, 0);
+    }).catch(function(){ $('go').disabled = false; update(); $('err').textContent = MSG.server; });
+  };
+  var SPA_AT = 'Audrey’s Spa, Negril FootePrints Hotel';
+
+  fetch(API + 'menu').then(function(r){ return r.json(); }).then(function(j){ if (!j.ok) throw j; M = j; today = j.today;
+    var want = (new URLSearchParams(location.search).get('treatment') || '').toLowerCase(), found = null;        // a link to one treatment: /spa/?treatment=Hot Stone Massage
+    if (want) M.groups.forEach(function(g, i){ g.items.forEach(function(x){ if (!found && x.n.toLowerCase().indexOf(want) === 0){ found = x; cat = i; } }); });
+    drawCats(); drawList(); drawAdds(); update(); if (found) pick(found);
+  }).catch(function(){ $('list').innerHTML = '<p class="hint" style="margin:14px 0 0">Couldn’t load the treatments. Please refresh.</p>'; });
+})();
+</script>
+</body>
+</html>

@@ -74,25 +74,29 @@ p{text-wrap:pretty}
     too_far:'That date isn’t open yet.', same_date:'That’s already your date.', not_found:'We couldn’t find this booking. Please use the link from your email.' };
   Object.assign(MSG, { evening_full:'That evening is fully booked. Please try another date.', slot_full:'That time is fully booked. Please try another one.', too_late_slot:'That time is too soon to book online. Please choose a later one.', slot:'Please choose a time.' });
   var fmt = function(d){ return new Date(d + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone:'UTC', weekday:'long', month:'long', day:'numeric', year:'numeric' }); };
-  var B = null, table = false, what = 'Day Pass';
+  Object.assign(MSG, { taken:'That time has just been taken. Please choose another one.' });
+  var B = null, table = false, spa = false, what = 'Day Pass', usd = function(n){ return '$' + (n % 1 ? n.toFixed(2) : n); }, hrs = function(n){ return n === 1 ? 'one hour' : n + ' hours'; };
   function show(b){
-    B = b; table = b.product === 'table'; what = table ? 'table' : 'Day Pass';
+    B = b; spa = b.product === 'spa'; table = b.product === 'table' || spa; what = spa ? 'treatment' : table ? 'table' : 'Day Pass';      // table = a booking with a time
     $('kind').textContent = 'Your ' + what; document.title = 'Your ' + what + ' · Negril FootePrints Hotel';
-    $('title').textContent = b.status === 'cancelled' ? 'This ' + (table ? 'table booking' : 'Day Pass') + ' is cancelled' : 'See you soon, ' + b.name.split(' ')[0] + '.';
+    $('title').textContent = b.status === 'cancelled' ? 'This ' + (spa ? 'treatment' : table ? 'table booking' : 'Day Pass') + ' is cancelled' : 'See you soon, ' + b.name.split(' ')[0] + '.';
     $('code').textContent = 'Booking ' + b.code; $('code').hidden = false;
-    $('line').textContent = fmt(b.date) + '\n' + (table ? b.time + '\n' + b.guests + '\n' + b.venue + (b.area ? ', ' + b.area.toLowerCase() : '') + (b.table ? ', table ' + b.table : '')
+    $('line').textContent = fmt(b.date) + '\n' + (spa ? b.time + (b.until ? ' – ' + b.until : '') + '\n' + [b.treatment].concat(b.addons || []).join(' + ') + '\nAudrey’s Spa' + (b.due ? '\n' + usd(b.due) + ' to pay at the spa by card (' + usd(b.price) + ' plus 10% government tax and 15% service charge)' : '') : table ? b.time + '\n' + b.guests + '\n' + b.venue + (b.area ? ', ' + b.area.toLowerCase() : '') + (b.table ? ', table ' + b.table : '')
       : '7 AM – 10 PM\n' + b.guests + '\n' + (b.due ? '$' + b.due + ' to pay at the hotel by card' : 'free'));
     $('state').textContent = b.status === 'cancelled' ? 'If you’d like to come another day, you’re welcome to book again.'
-      : b.status !== 'confirmed' ? '' : b.canChange ? (table ? 'You can change the time or cancel here until two hours before.' : 'You can move or cancel your Day Pass here until 8 AM on the day.')
+      : b.status !== 'confirmed' ? '' : b.canChange ? (spa ? (b.cancelHours > 0 ? 'You can change the time or cancel here until ' + hrs(b.cancelHours) + ' before.' : 'You can change the time or cancel here until your treatment starts.') : table ? 'You can change the time or cancel here until two hours before.' : 'You can move or cancel your Day Pass here until 8 AM on the day.')
       : 'It’s too close to your visit to change it online. Please message us on WhatsApp.';
     $('change').hidden = !(b.status === 'confirmed' && b.canChange);
-    $('mv-h').textContent = table ? 'Another date or time' : 'Move to another date'; $('move').textContent = table ? 'Move my table' : 'Move my Day Pass'; $('cancel').textContent = 'Cancel my ' + what;
-    $('tbox').hidden = !table; $('again').href = table ? '/table/' : '/daypass/'; $('again').textContent = table ? 'Book another table' : 'Book another day';
+    $('mv-h').textContent = table ? 'Another date or time' : 'Move to another date'; $('move').textContent = spa ? 'Move my treatment' : table ? 'Move my table' : 'Move my Day Pass'; $('cancel').textContent = 'Cancel my ' + what;
+    $('tbox').hidden = !table; $('again').href = spa ? '/spa/' : table ? '/table/' : '/daypass/'; $('again').textContent = spa ? 'Book another treatment' : table ? 'Book another table' : 'Book another day';
     $('newdate').min = new Date(Date.now() - 5 * 3600e3).toISOString().slice(0,10);
     if (table){ $('newdate').value = b.date; times(); }
   }
   function times(){
     var d = $('newdate').value, sel = $('newtime'); if (!table || !d) return; $('err').textContent = '';
+    if (spa){ fetch('/api/spa/day?date=' + d + '&min=' + B.min + '&c=' + encodeURIComponent(c) + '&t=' + encodeURIComponent(t)).then(function(r){ return r.json(); }).then(function(j){ if ($('newdate').value !== d) return; sel.innerHTML = '<option value="">Choose a time</option>';
+        (j.slots || []).forEach(function(s){ if (!s.open || (d === B.date && s.t === B.slot)) return; var o = document.createElement('option'); o.value = s.t; o.textContent = s.label; sel.appendChild(o); });
+        if (sel.options.length === 1) sel.options[0].textContent = 'No free times that day'; }); return; }
     fetch('/api/table/day?date=' + d).then(function(r){ return r.json(); }).then(function(j){ if ($('newdate').value !== d) return; sel.innerHTML = '<option value="">Choose a time</option>';
       (j.slots || []).forEach(function(s){ var mine = d === B.date, o = document.createElement('option'); o.value = s.t; o.textContent = s.label; if (mine && s.t === B.slot) return; if (j.why || (!s.open && !(mine && s.left === 0)) || (!mine && s.left < B.people)) return; sel.appendChild(o); });
       if (sel.options.length === 1) sel.options[0].textContent = 'No free times that day';
@@ -115,7 +119,7 @@ p{text-wrap:pretty}
     call('/move', { date:d, slot:$('newtime').value }).then(function(j){
       $('move').disabled = false;
       if (!j.ok){ $('err').textContent = MSG[j.error] || 'Something went wrong. Please try again.'; return; }
-      show(j.booking); $('state').innerHTML = '<span class="ok">Done. Your ' + (table ? 'table has a new time' : 'Day Pass is now on the new date') + (j.emailed ? ', and we’ve emailed you the details.' : '.') + '</span>';
+      show(j.booking); $('state').innerHTML = '<span class="ok">Done. Your ' + (spa ? 'treatment has a new time' : table ? 'table has a new time' : 'Day Pass is now on the new date') + (j.emailed ? ', and we’ve emailed you the details.' : '.') + '</span>';
     });
   };
   $('cancel').onclick = function(){
@@ -123,7 +127,7 @@ p{text-wrap:pretty}
     if ($('cancel').dataset.sure !== '1'){ $('cancel').dataset.sure = '1'; $('cancel').disabled = false; $('cancel').textContent = 'Tap again to cancel'; return; }
     call('/cancel', {}).then(function(j){
       if (!j.ok){ $('cancel').disabled = false; $('err').textContent = MSG[j.error] || 'Something went wrong. Please try again.'; return; }
-      $('change').hidden = true; $('title').textContent = 'Your ' + (table ? 'table booking' : 'Day Pass') + ' is cancelled'; $('state').textContent = (j.emailed ? 'We’ve emailed you a confirmation. ' : '') + 'We hope to see you another day.';
+      $('change').hidden = true; $('title').textContent = 'Your ' + (spa ? 'treatment' : table ? 'table booking' : 'Day Pass') + ' is cancelled'; $('state').textContent = (j.emailed ? 'We’ve emailed you a confirmation. ' : '') + 'We hope to see you another day.';
     });
   };
 })();

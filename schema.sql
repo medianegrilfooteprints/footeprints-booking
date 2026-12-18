@@ -31,7 +31,8 @@ CREATE TABLE IF NOT EXISTS bookings (
   venue         TEXT,                          -- tables: Gatsby's Restaurant, or where dinner is that evening
   area          TEXT,                          -- tables: inside | outside | NULL (no preference)
   table_no      TEXT,                          -- tables: table chosen on the plan or given by the desk
-  occasion      TEXT                           -- tables: birthday, anniversary…
+  occasion      TEXT,                          -- tables: birthday, anniversary…
+  extra         TEXT                           -- spa (product 'spa', a website guest): JSON { title, min, end, items, price, total }
 );
 CREATE INDEX IF NOT EXISTS bookings_day ON bookings (product, date, status);
 CREATE INDEX IF NOT EXISTS bookings_email ON bookings (email);
@@ -250,8 +251,12 @@ CREATE TABLE IF NOT EXISTS spa_busy (
   start      TEXT NOT NULL,                    -- HH:MM
   end        TEXT NOT NULL,
   note       TEXT,
-  order_id   INTEGER,                          -- a guest's booking; NULL = time the spa blocked itself
-  created_by TEXT, created_at TEXT
+  order_id   INTEGER,                          -- an in-house guest's booking (orders.id)
+  created_by TEXT, created_at TEXT,
+  booking_id INTEGER                           -- a website guest's booking (bookings.id); both NULL = time the spa blocked itself
 );
 CREATE INDEX IF NOT EXISTS spa_day ON spa_busy (date, start);
 INSERT OR IGNORE INTO settings (key, value) VALUES ('room_service_fee', '20'), ('spa_rooms', '1');
+CREATE INDEX IF NOT EXISTS spa_booking ON spa_busy (booking_id);
+-- Website guests at the spa (/spa/). PROVISIONAL, to confirm with the hotel: hours ahead to book, hours before to change or cancel.
+INSERT OR IGNORE INTO settings (key, value) VALUES ('spa_lead_hours', '2'), ('spa_cancel_hours', '2');
